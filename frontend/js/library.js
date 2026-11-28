@@ -749,7 +749,28 @@ export const Library = (() => {
     return updates;
   }
 
+  // The book actions menu opens over the cover, so it has to close the way a menu does: on a
+  // click anywhere else, and on Escape (which returns focus to the menu button).
+  let cardMenuDismissInstalled = false;
+  function installCardMenuDismiss() {
+    if (cardMenuDismissInstalled || typeof document === 'undefined') return;
+    cardMenuDismissInstalled = true;
+    document.addEventListener('click', event => {
+      document.querySelectorAll('.library-card-disclosure[open]').forEach(menu => {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+      });
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      const open = document.querySelector('.library-card-disclosure[open]');
+      if (!open) return;
+      open.removeAttribute('open');
+      open.querySelector('summary')?.focus();
+    });
+  }
+
   function renderBookCard(book) {
+    installCardMenuDismiss();
     const currentPage = Math.max(0, Number(book.currentPage) || 0);
     const pageCount = Math.max(0, Number(book.pageCount) || 0);
     const pct = Utils.readingProgress(currentPage, pageCount);
@@ -767,7 +788,7 @@ export const Library = (() => {
       .map(genre => `<span class="badge badge-genre">${Utils.sanitize(genre)}</span>`).join('');
     const progressText = isReading
       ? `${currentPage} / ${pageCount || '?'} pages`
-      : isFinished && pageCount ? `${pageCount} / ${pageCount} pages` : pageCount ? `${pageCount} pages` : 'Page count unavailable';
+      : pageCount ? `${pageCount} pages` : 'Page count unavailable';
 
     card.innerHTML = `
       ${Utils.buildCover(book, 'cover-md')}
@@ -788,12 +809,12 @@ export const Library = (() => {
             <span class="progress-text">${progressText}</span>
             <span class="progress-pct">${isReading ? pageCount ? `${pct}%` : '' : isFinished && pageCount ? '100%' : ''}</span>
           </div>
-          ${isReading || isFinished ? `<div class="progress-bar" role="progressbar" aria-label="Reading progress for ${Utils.sanitize(book.title)}" aria-valuemin="0" aria-valuemax="100" ${pageCount ? `aria-valuenow="${isFinished ? 100 : pct}"` : ''} aria-valuetext="${progressText}">
+          ${isReading || isFinished ? `<div class="progress-bar" role="progressbar" aria-label="Reading progress for ${Utils.sanitize(book.title)}" aria-valuemin="0" aria-valuemax="100" ${pageCount ? `aria-valuenow="${isFinished ? 100 : pct}"` : ''} aria-valuetext="${isFinished ? 'Finished' : progressText}">
             <div class="progress-fill" style="width:${pageCount ? isFinished ? 100 : pct : 0}%"></div>
           </div>` : ''}
         </div>
         <details class="library-card-disclosure">
-          <summary>Book actions</summary>
+          <summary><span class="sr-only">Book actions</span></summary>
           ${genreBadges ? `<div class="library-card-extra">${genreBadges}</div>` : ''}
           <div class="book-card-actions">
             ${isReading ? '<button type="button" class="btn btn-secondary btn-sm card-progress-btn" data-action="update-progress">Update Progress</button>' : ''}

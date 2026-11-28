@@ -35,7 +35,7 @@ function _handleImageError(event) {
   const cover = img.closest?.('[data-cover-fallback]');
   if (cover) {
     img.dataset.fallbackTriggered = '1';
-    cover.innerHTML = Utils.buildCoverPlaceholder(cover.dataset.coverTitle || '');
+    cover.innerHTML = Utils.buildCoverPlaceholder(cover.dataset.coverTitle || '', cover.dataset.coverAuthor || '');
     return;
   }
   if (img.dataset.fallbackSrc) {
@@ -49,6 +49,18 @@ function _handleStarClick(event) {
   const star = event.target?.closest?.('[data-action="set-star-rating"]');
   if (!star) return;
   globalThis.Library?.setRating?.(star.dataset.bookId, Number(star.dataset.rating));
+}
+
+// A book with no cover image gets a typeset one: tinted by its title, with the title and
+// author on it, like a plain paperback. Dark enough for light text in either theme.
+const COVER_PALETTES = [
+  ['#2b2f6b', '#1b1e45'], ['#1f4d45', '#13312c'], ['#6b2a3e', '#451b28'],
+  ['#6e4b1e', '#47300f'], ['#2f3b4d', '#1c2430'], ['#4b2a66', '#2f1a42'],
+];
+function _coverPalette(key) {
+  let hash = 0;
+  for (const ch of String(key)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return COVER_PALETTES[hash % COVER_PALETTES.length];
 }
 
 let _delegatedHandlersInstalled = false;
@@ -218,7 +230,7 @@ export const Utils = {
       // Whoever renders a cover gets the fallback listener, even without the app boot.
       if (typeof document !== 'undefined') Utils.installDelegatedHandlers(document);
       return `
-        <div class="book-cover ${sizeClass}" data-cover-fallback="true" data-cover-title="${Utils.sanitize(book.title)}">
+        <div class="book-cover ${sizeClass}" data-cover-fallback="true" data-cover-title="${Utils.sanitize(book.title)}" data-cover-author="${Utils.sanitize(book.author || '')}">
           <img ${coverImgAttrs(coverUrl, sizeClass, Utils.sanitize)}
                alt="Cover of ${Utils.sanitize(book.title)}"
                loading="lazy"
@@ -228,7 +240,7 @@ export const Utils = {
     }
     return `
       <div class="book-cover ${sizeClass}">
-        ${Utils.buildCoverPlaceholder(book.title)}
+        ${Utils.buildCoverPlaceholder(book.title, book.author)}
       </div>`;
   },
 
@@ -241,12 +253,10 @@ export const Utils = {
     doc.addEventListener('click', _handleStarClick);
   },
 
-  buildCoverPlaceholder(title) {
-    return `
-      <div class="book-cover-placeholder">
-        <i class="ph ph-book" aria-hidden="true"></i>
-        <span class="cover-title">${Utils.sanitize(title)}</span>
-      </div>`;
+  buildCoverPlaceholder(title, author = '') {
+    const [from, to] = _coverPalette(`${title}|${author}`);
+    const initial = [...String(title ?? '').trim()][0] || '';
+    return `<div class="book-cover-placeholder" style="--cover-from:${from};--cover-to:${to}"><span class="cover-initial" aria-hidden="true">${Utils.sanitize(initial.toUpperCase())}</span><span class="cover-title">${Utils.sanitize(title)}</span>${author ? `<span class="cover-author">${Utils.sanitize(author)}</span>` : ''}</div>`;
   },
 
   buildStars(rating, interactive = false, bookId = null) {

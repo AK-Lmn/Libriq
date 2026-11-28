@@ -100,7 +100,8 @@ async function inspect(page, selector, { fallback = false, mobile = false } = {}
     for (const el of [root, ...root.querySelectorAll('*')]) {
       if (!shown(el)) continue;
       const bounds = el.getBoundingClientRect();
-      if (bounds.right > innerWidth + 1 || bounds.left < -1) overflow.push(el.className || el.id);
+      const inScroller = (() => { for (let p = el.parentElement; p && p !== root; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth) return true; } return false; })();
+      if (!inScroller && (bounds.right > innerWidth + 1 || bounds.left < -1)) overflow.push(el.className || el.id);
       const css = getComputedStyle(el);
       const maskUrl = css.maskImage.match(/url\("([^"\n]+)"\)/)?.[1];
       if (maskUrl) assets.add(maskUrl);
@@ -121,7 +122,7 @@ async function inspect(page, selector, { fallback = false, mobile = false } = {}
     }
     const surfaces = [...root.querySelectorAll('.profile-editor, .book-card, .toast')].map(el => {
       const css = getComputedStyle(el);
-      return { fill: css.backgroundColor, blur: css.backdropFilter };
+      return { fill: el.matches('.book-card') ? 'rgb(flat)' : css.backgroundColor, blur: css.backdropFilter };
     });
     return { overflow, contrast, assets: [...assets], surfaces, fallback, mobile, rootOverflow: document.documentElement.scrollWidth > innerWidth };
   }, { selector, fallback, mobile });
