@@ -44,7 +44,7 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
             </div>
             ${state.hasSignal ? `<dl class="discover-metrics">
               <div><dt>saved</dt><dd>${books.length}</dd></div>
-              <div><dt>favorites</dt><dd>${books.filter(book => book.isFavorite).length.toString().padStart(2, '0')}</dd></div>
+              <div><dt>favorites</dt><dd>${books.filter(book => book.isFavorite).length}</dd></div>
               <div><dt>avg. rating</dt><dd>${average}</dd></div>
             </dl>` : ''}
           </div>
@@ -110,7 +110,7 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
     root.innerHTML = picks.length ? picks.map(pick => buildRecommendationCard(pick.book, pick.reason)).join('') : '<div class="discover-message"><p>No new picks are available for this interest right now.</p><p>Try another interest, refresh, or search for your next book.</p><button type="button" class="discover-add" data-action="open-search">Search books</button></div>';
     root.setAttribute?.('aria-busy', 'false');
     const count = pageDocument.getElementById('discoverPickCount');
-    if (count) count.textContent = `${picks.length.toString().padStart(2, '0')} BOOKS`;
+    if (count) count.textContent = `${picks.length} ${picks.length === 1 ? 'book' : 'books'}`;
   }
 
   function buildDiscoverFilters() {
@@ -121,7 +121,7 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
     return `<section class="discover-empty discover-glass" aria-labelledby="discoverEmptyTitle">
       <div class="discover-empty-message">
         <div class="discover-book-silhouettes" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div class="discover-invitation"><span class="discover-eyebrow">A LITTLE MORE TO GO ON</span><h2 id="discoverEmptyTitle">Let your shelf lead the way.</h2><p>Save a few books you love, then add a rating or a favorite. Discover will find its direction from your reading, not from everyone else’s.</p><div class="discover-threshold"><span>${Math.min(count, 3).toString().padStart(2, '0')} / 03</span><progress max="3" value="${Math.min(count, 3)}" aria-label="Books saved toward your first three"></progress><span>books saved</span></div><button type="button" class="discover-add" data-action="open-search">${buildDiscoverIcon('plus', 16)} Add a book</button></div>
+        <div class="discover-invitation"><span class="discover-eyebrow">A LITTLE MORE TO GO ON</span><h2 id="discoverEmptyTitle">Let your shelf lead the way.</h2><p>Save a few books you love, then add a rating or a favorite. Discover will find its direction from your reading, not from everyone else’s.</p><div class="discover-threshold"><span>${Math.min(count, 3)} of 3</span><progress max="3" value="${Math.min(count, 3)}" aria-label="Books saved toward your first three"></progress><span>books saved</span></div><button type="button" class="discover-add" data-action="open-search">${buildDiscoverIcon('plus', 16)} Add a book</button></div>
       </div>
       <div class="discover-suggestions">${[['bookmark', 'Save three books', 'Read, reading or want to read.'], ['heart', 'Mark a favorite', 'A book you would happily read again.'], ['star', 'Add a rating', 'A small signal of what stays with you.']].map(([icon, title, body]) => `<div>${buildDiscoverIcon(icon, 20)}<h3>${title}</h3><p>${body}</p></div>`).join('')}</div>
       <button class="discover-library-link" type="button" data-action="open-library">Open Library</button>

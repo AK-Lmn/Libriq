@@ -153,7 +153,7 @@ export function createStatisticsPage({ storage, utils, constants, actions, docum
 
   function buildRatedBookList(books) {
     const rows = books.map((book, index) => buildRatedBookRow(book, index + 1));
-    return `<div class="rated-book-list">${rows.slice(0, 3).join('')}</div>${rows.length > 3 ? `<details class="stats-more-ratings"><summary>Show ${rows.length - 3} more rated books</summary><div class="rated-book-list">${rows.slice(3).join('')}</div></details>` : ''}`;
+    return `<div class="rated-book-list">${rows.slice(0, 3).join('')}</div>${rows.length > 3 ? `<details class="stats-more-ratings"><summary>Show ${rows.length - 3} more rated ${rows.length - 3 === 1 ? 'book' : 'books'}</summary><div class="rated-book-list">${rows.slice(3).join('')}</div></details>` : ''}`;
   }
 
   function buildPagesChart(monthlyPages) {

@@ -41,7 +41,7 @@ assert.match(nodes.get('gutenbergDiscoveryRoot').innerHTML, /Loading free classi
 await pending;
 assert.equal(subjectCalls, 1);
 assert.equal(classicCalls, 1);
-assert.equal(nodes.get('discoverPickCount').textContent, '02 BOOKS');
+assert.equal(nodes.get('discoverPickCount').textContent, '2 books', 'counts are plain numbers, not zero padded');
 assert.equal(nodes.get('subjectDiscoveryRoot').attributes['aria-busy'], 'false');
 assert.match(nodes.get('subjectDiscoveryRoot').innerHTML, /New &lt;Book&gt;/);
 assert.match(nodes.get('subjectDiscoveryRoot').innerHTML, /Project Gutenberg/);
@@ -94,7 +94,8 @@ await render();
 release([pick]);
 await stale;
 assert.match(main.innerHTML, /Let your shelf lead the way/);
-assert.match(main.innerHTML, /00 \/ 03/);
+assert.match(main.innerHTML, /0 of 3/);
+assert.doesNotMatch(main.innerHTML, /00 \/ 03/, 'no zero padded progress');
 assert.match(main.innerHTML, /data-action="open-search"/);
 assert.match(main.innerHTML, /data-action="open-library"/);
 assert.doesNotMatch(main.innerHTML, /data-book-id="new"/);

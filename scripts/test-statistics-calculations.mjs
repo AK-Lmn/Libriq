@@ -37,4 +37,18 @@ assert.equal(buildYearlyRecap(books, 2026, options).finishedCount, 1);
 assert.deepEqual(getRecapYears(books, 2027, 'finished'), [2027, 2026, 2025]);
 assert.deepEqual(rankRatedBooks(books).map(book => book.id), ['top', 'boundary', 'reading', 'second', 'fallback']);
 
+// The top rating wins whatever order the library stores the books in. The list
+// used to compare against the first book in storage order, so a lower-rated
+// book first made Highest Rated show the wrong books.
+const stored = [
+  { id: 'three', status: 'finished', dateFinished: '2025-03-01T00:00:00Z', rating: 3 },
+  { id: 'four-a', status: 'finished', dateFinished: '2025-04-01T00:00:00Z', rating: 4 },
+  { id: 'five-old', status: 'finished', dateFinished: '2025-05-01T00:00:00Z', rating: 5 },
+  { id: 'four-b', status: 'finished', dateFinished: '2025-06-01T00:00:00Z', rating: 4 },
+  { id: 'five-new', status: 'finished', dateFinished: '2025-09-01T00:00:00Z', rating: 5 },
+];
+assert.deepEqual(buildYearlyRecap(stored, 2025, options).highestRatedBooks.map(book => book.id), ['five-new', 'five-old']);
+assert.deepEqual(buildYearlyRecap(stored.slice().reverse(), 2025, options).highestRatedBooks.map(book => book.id), ['five-new', 'five-old'], 'the same in any order');
+assert.deepEqual(buildYearlyRecap(stored.slice(0, 2), 2025, options).highestRatedBooks.map(book => book.id), ['four-a'], 'a lone top rating is not mixed with lower ones');
+
 console.log('Statistics calculation tests passed');

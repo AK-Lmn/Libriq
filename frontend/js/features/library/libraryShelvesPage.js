@@ -82,7 +82,7 @@ export function createLibraryShelvesPage({ storage, library, utils, actions = {}
       else grid.innerHTML = buildLibraryShelfEmpty(state.status, state.query, { ...state, sanitize: pageUtils.sanitize, isShelfPage: true });
     }
     const count = pageDocument.getElementById('shelfResultCount');
-    if (count) count.textContent = `${String(filtered.length).padStart(2, '0')} books${state.status === 'reading' ? ' in progress' : ' on this shelf'}`;
+    if (count) count.textContent = `${filtered.length} ${filtered.length === 1 ? 'book' : 'books'}${state.status === 'reading' ? ' in progress' : ' on this shelf'}`;
     const total = pageDocument.getElementById('shelfPageTotal');
     if (total) total.textContent = `${books.reduce((sum, book) => sum + Math.max(0, Number(book.currentPage) || 0), 0)} / ${books.reduce((sum, book) => sum + Math.max(0, Number(book.pageCount) || 0), 0)} pages · No rush`;
   }
@@ -142,7 +142,7 @@ export function createLibraryShelvesPage({ storage, library, utils, actions = {}
       <div class="library-filters shelf-filters" aria-label="Bookshelves">
         ${Object.entries(shelfCopy).map(([status, [label]]) => {
           const count = status === 'favorites' ? storage.getBooks().filter(book => book.isFavorite).length : storage.getBooksByStatus(status).length;
-          return `<button type="button" class="chip${state.status === status ? ' active' : ''}" data-action="switch-shelf" data-status="${status}" aria-pressed="${state.status === status}">${status === 'dnf' ? 'Did Not Finish' : label}<span>${String(count).padStart(2, '0')}</span></button>`;
+          return `<button type="button" class="chip${state.status === status ? ' active' : ''}" data-action="switch-shelf" data-status="${status}" aria-pressed="${state.status === status}">${status === 'dnf' ? 'Did Not Finish' : label}<span>${count}</span></button>`;
         }).join('')}
       </div>
       <div class="library-grid-summary"><span id="shelfResultCount" role="status"></span>${libraryIcon('grid')}</div>

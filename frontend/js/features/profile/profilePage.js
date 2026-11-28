@@ -73,7 +73,6 @@ export function createProfilePage({ storage, utils, constants, actions = {}, doc
               <h2>${utils.sanitize(displayName)}</h2>
               <p>${utils.sanitize(user?.email || 'Account email unavailable')}</p>
             </div>
-            <span class="profile-private">${icon('lock-keyhole1')} Private account</span>
           </div>
           <div class="profile-membership">${icon('calendar-days')} ${utils.sanitize(joined)}</div>
         </section>
