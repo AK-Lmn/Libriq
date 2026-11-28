@@ -9,6 +9,7 @@ import { buildMonthlyChart, buildGenreRow } from './dashboard.js';
 import { LibriqFirebase } from './firebase-client.js';
 import { LibriqCloudBackup } from './cloudBackup.js';
 import { Router } from './app/router.js';
+import { Motion } from './motion.js';
 import { createDashboardPage } from './features/dashboard/dashboardPage.js';
 import { createLibraryPage } from './features/library/libraryPage.js';
 import { createActivityPage } from './features/activity/activityPage.js';
@@ -490,6 +491,7 @@ export const Navigation = (() => {
       window.dispatchEvent(new CustomEvent('libriq:page-changed', { detail: { page: name } }));
       syncUrlForRoute(name);
       announceRoute(root, name, _hasNavigated && previousRoute !== name);
+      if (_hasNavigated && previousRoute !== name) Motion.enterPage(root);
       _hasNavigated = true;
     },
     renderError: ({ error, name, root }) => {
