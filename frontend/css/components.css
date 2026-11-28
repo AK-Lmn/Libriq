@@ -3106,6 +3106,13 @@ html[data-theme="dark"] .whats-new-footer {
   color: var(--gold);
 }
 
+/* A keyboard hint means nothing on a touch screen, and it squeezed the placeholder. Show a close icon there. */
+.search-close-btn .search-close-x { display: none; }
+@media (hover: none), (pointer: coarse) {
+  .search-close-btn kbd { display: none; }
+  .search-close-btn .search-close-x { display: inline-block; font-size: 20px; }
+}
+
 @media (max-width: 640px) {
   .modal-close,
   .search-close-btn {
@@ -7574,7 +7581,10 @@ html[data-theme="light"] #goalsPage.goals-page .activity-item:nth-child(2) .acti
 
 html[data-theme] #bookDetailsModal {
   align-items: flex-start;
-  padding: 108px 112px var(--space-16);
+  /* No bottom padding: a sticky bar sticks above the scroll container's padding, which left it
+     64px off the bottom of the screen with content showing underneath. The space moves to the
+     dialog's margin below. */
+  padding: 108px 112px 0;
   overflow-y: auto;
   background: var(--bg) linear-gradient(180deg, rgba(11,14,20,.72), rgba(11,14,20,.92) 30%, var(--bg));
   backdrop-filter: blur(calc(var(--glass-blur-modal) / 2));
@@ -7583,6 +7593,7 @@ html[data-theme] #bookDetailsModal {
 
 html[data-theme] #bookDetailsModal .book-details-modal {
   flex-shrink: 0;
+  margin-bottom: var(--space-16);
   color-scheme: dark;
   max-width: 1216px;
   max-height: none;
@@ -7599,7 +7610,8 @@ html[data-theme] #bookDetailsModal .book-details-modal {
 
 html[data-theme] #bookDetailsModal .modal-header {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto;
+  align-items: center;
   gap: var(--space-6);
   padding: 0;
   border: 0;
@@ -7908,8 +7920,10 @@ html[data-theme] #bookDetailsModal .book-details-footer {
   bottom: 0;
   z-index: 2;
   margin-top: var(--space-2);
-  padding: var(--space-4) 0 var(--space-3);
+  padding: var(--space-4) 0 calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--glass-border);
   background: var(--glass-solid-2, var(--bg-elevated));
+  box-shadow: 0 -12px 16px -12px rgba(0, 0, 0, .35);
 }
 html[data-theme] #bookDetailsModal .btn.btn-danger { border-color: var(--danger); color: var(--text-danger, var(--danger)); background: var(--glass-fill-1); }
 html[data-theme] #bookDetailsModal .btn.btn-danger:hover { background: var(--color-danger-dim); color: var(--text-strong); }
@@ -7930,8 +7944,8 @@ html[data-theme="light"] #bookDetailsModal .book-details-modal { color-scheme: l
 }
 
 @media (max-width: 767px) {
-  html[data-theme] #bookDetailsModal { padding: 84px var(--space-4) calc(var(--space-8) + env(safe-area-inset-bottom)); backdrop-filter: blur(min(6px, var(--glass-blur-modal))); -webkit-backdrop-filter: blur(min(6px, var(--glass-blur-modal))); }
-  html[data-theme] #bookDetailsModal .book-details-modal { padding: var(--space-5); gap: var(--space-6); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html[data-theme] #bookDetailsModal { padding: 84px var(--space-4) 0; backdrop-filter: blur(min(6px, var(--glass-blur-modal))); -webkit-backdrop-filter: blur(min(6px, var(--glass-blur-modal))); }
+  html[data-theme] #bookDetailsModal .book-details-modal { margin-bottom: var(--space-8); padding: var(--space-5); gap: var(--space-6); backdrop-filter: none; -webkit-backdrop-filter: none; }
   html[data-theme] #bookDetailsModal .modal-header { grid-template-columns: 1fr auto; gap: var(--space-4); }
   html[data-theme] #bookDetailsModal .modal-title { grid-row: 2; grid-column: 1 / -1; }
   html[data-theme] #bookDetailsModal .modal-close { grid-column: 2; grid-row: 1; }
@@ -8387,21 +8401,9 @@ html[data-theme] #addBookModal .progress-summary span { font: 400 12px/1.5 var(-
   color: var(--text-body);
 }
 
-#quotesPage .quotes-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-6);
-  padding: var(--space-8);
-  margin-bottom: var(--space-8);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-2xl);
-  background: var(--glass-fill-2);
-  box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(var(--glass-blur-card));
-  -webkit-backdrop-filter: blur(var(--glass-blur-card));
-}
-
+/* The title block is the shared page header (components/page-header.css). It used to be wrapped
+   in a bordered box here; the shared header has no padding, so the title spilled out of it, and
+   on a phone its flex-basis became a 320px height. Only the saved-quote count is page specific. */
 #quotesPage .quotes-heading { min-width: 0; }
 #quotesPage .quotes-eyebrow { display: flex; align-items: center; gap: var(--space-2); font: 500 var(--t-xs)/1.6 var(--font-mono); color: var(--text-body); letter-spacing: .08em; text-transform: uppercase; }
 #quotesPage .page-title { color: var(--text-strong); font: 400 clamp(30px, 4vw, 40px)/1.25 var(--font-serif); margin: var(--space-3) 0 var(--space-2); }
@@ -8461,7 +8463,6 @@ html[data-theme] #addBookModal .progress-summary span { font: 400 12px/1.5 var(-
 
 @media (max-width: 768px) {
   #quotesPage { padding: var(--space-5) var(--space-4) calc(var(--space-16) + env(safe-area-inset-bottom)); }
-  #quotesPage .quotes-header { align-items: flex-start; flex-direction: column; gap: var(--space-5); padding: var(--space-6); backdrop-filter: none; -webkit-backdrop-filter: none; }
   #quotesPage .quotes-total { gap: var(--space-3); }
   #quotesPage .quotes-total > span { display: flex; align-items: baseline; gap: var(--space-2); }
   #quotesPage .quotes-total strong { font-size: 24px; }
@@ -8472,11 +8473,11 @@ html[data-theme] #addBookModal .progress-summary span { font: 400 12px/1.5 var(-
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  #quotesPage :is(.quotes-header, .quote-list-item, .quote-empty-state, .quotes-search-wrap, .chip, .quote-list-actions .btn, .quote-source) { background: var(--glass-solid-1); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+  #quotesPage :is(.quote-list-item, .quote-empty-state, .quotes-search-wrap, .chip, .quote-list-actions .btn, .quote-source) { background: var(--glass-solid-1); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  #quotesPage :is(.quotes-header, .quote-list-item, .quote-empty-state, .quotes-search-wrap, .chip, .quote-list-actions .btn, .quote-source) { background: var(--glass-solid-1); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+  #quotesPage :is(.quote-list-item, .quote-empty-state, .quotes-search-wrap, .chip, .quote-list-actions .btn, .quote-source) { background: var(--glass-solid-1); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

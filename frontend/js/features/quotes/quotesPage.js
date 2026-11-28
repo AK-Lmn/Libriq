@@ -69,7 +69,7 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
           <label class="quotes-search-label" for="quotesSearchInput">Find a saved passage</label>
           <div class="quotes-search-wrap">
             <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
-            <input type="search" id="quotesSearchInput" class="quotes-search-input" placeholder="Search quotes, notes, titles, or authors..." value="${utils.sanitize(query)}" autocomplete="off" spellcheck="false" />
+            <input type="search" id="quotesSearchInput" class="quotes-search-input" placeholder="Search quotes and notes" value="${utils.sanitize(query)}" autocomplete="off" spellcheck="false" />
             <button type="button" class="quotes-search-clear" data-action="clear-quotes-search" aria-label="Clear quote search" ${query ? '' : 'hidden'}><i class="ph ph-x" aria-hidden="true"></i></button>
           </div>
         </div>
