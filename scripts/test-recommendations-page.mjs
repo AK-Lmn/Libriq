@@ -34,7 +34,9 @@ const click = (action, extra = {}) => listeners.get('click')({ target: { closest
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 const pending = render();
 assert.match(main.innerHTML, /id="recommendationsPage"/);
+assert.match(main.innerHTML, /<h1 class="page-title">Recommendations<\/h1>/);
 assert.match(main.innerHTML, /Your next chapter/);
+assert.doesNotMatch(main.innerHTML, /discover-eyebrow|PICKING BOOKS|Just for you/, 'no tracked label, no repeated privacy line');
 assert.match(main.innerHTML, /Saved &lt;Book&gt;/);
 assert.match(nodes.get('subjectDiscoveryRoot').innerHTML, /Loading subject picks from Open Library/);
 assert.match(nodes.get('gutenbergDiscoveryRoot').innerHTML, /Loading free classics/);

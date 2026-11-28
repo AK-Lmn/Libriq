@@ -1,3 +1,5 @@
+import { pageHeader } from '../../shared/pageHeader.js';
+
 export function createRecommendationsPage({ storage, library, bookApi, utils, constants, actions, documentRoot }) {
   if (!storage || !library || !bookApi || !utils || !constants || !actions) {
     throw new TypeError('createRecommendationsPage requires storage, library, bookApi, utils, constants, and actions.');
@@ -31,13 +33,12 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
     discoveryLoading = state.hasSignal && actions.isOnline();
     main.innerHTML = `
       <div class="page recommendations-page discover-page" id="recommendationsPage">
-        <header class="discover-introduction">
-          <div class="discover-state-row">
-            <span class="discover-eyebrow">${state.hasSignal ? 'Picked from your library' : 'Getting started'}</span>
-            <span class="discover-privacy">${buildDiscoverIcon('lock-keyhole', 12)} Just for you</span>
-          </div>
-          <h1 class="discover-title">Your next chapter.</h1>
-          <div class="discover-signals discover-glass">
+        ${pageHeader({
+          title: 'Recommendations',
+          subtitle: state.hasSignal ? 'Your next chapter, picked from your library.' : 'Save a few books and your next chapter shows up here.',
+          className: 'discover-header',
+        })}
+        <div class="discover-signals discover-glass">
             <div class="discover-summary">
               <p>${state.hasSignal ? 'A few books that feel like you.' : 'A space for discoveries that feel like you.'}</p>
               <p>${state.hasSignal ? 'Drawn from your favorites, ratings, authors and want-to-read shelf.' : 'Recommendations grow from the books you save.'}</p>
@@ -47,10 +48,9 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
               <div><dt>favorites</dt><dd>${books.filter(book => book.isFavorite).length}</dd></div>
               <div><dt>avg. rating</dt><dd>${average}</dd></div>
             </dl>` : ''}
-          </div>
-        </header>
+        </div>
         ${state.hasSignal ? `<section class="discover-picks" aria-labelledby="discoverPickedTitle">
-          <div class="discover-section-header"><h2 id="discoverPickedTitle">Picked for you</h2><div class="discover-refresh-group"><span id="discoverPickCount" class="discover-eyebrow">PICKING BOOKS</span><button type="button" class="discover-refresh" data-action="refresh-recommendations">Refresh</button></div></div>
+          <div class="discover-section-header"><h2 id="discoverPickedTitle">Picked for you</h2><div class="discover-refresh-group"><span id="discoverPickCount" class="discover-count">Picking books</span><button type="button" class="discover-refresh" data-action="refresh-recommendations">Refresh</button></div></div>
           <div id="discoverFilters" class="discover-filters" aria-label="Reading interests">${buildDiscoverFilters()}</div>
           <div id="subjectDiscoveryRoot" class="recommendation-card-grid discover-grid" aria-live="polite" aria-busy="true"></div>
           <div id="gutenbergDiscoveryRoot" class="discover-sr-only" role="status"></div>
@@ -121,7 +121,7 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
     return `<section class="discover-empty discover-glass" aria-labelledby="discoverEmptyTitle">
       <div class="discover-empty-message">
         <div class="discover-book-silhouettes" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div class="discover-invitation"><span class="discover-eyebrow">A LITTLE MORE TO GO ON</span><h2 id="discoverEmptyTitle">Let your shelf lead the way.</h2><p>Save a few books you love, then add a rating or a favorite. Discover will find its direction from your reading, not from everyone else’s.</p><div class="discover-threshold"><span>${Math.min(count, 3)} of 3</span><progress max="3" value="${Math.min(count, 3)}" aria-label="Books saved toward your first three"></progress><span>books saved</span></div><button type="button" class="discover-add" data-action="open-search">${buildDiscoverIcon('plus', 16)} Add a book</button></div>
+        <div class="discover-invitation"><span class="discover-kicker">A little more to go on</span><h2 id="discoverEmptyTitle">Let your shelf lead the way.</h2><p>Save a few books you love, then add a rating or a favorite. Discover will find its direction from your reading, not from everyone else’s.</p><div class="discover-threshold"><span>${Math.min(count, 3)} of 3</span><progress max="3" value="${Math.min(count, 3)}" aria-label="Books saved toward your first three"></progress><span>books saved</span></div><button type="button" class="discover-add" data-action="open-search">${buildDiscoverIcon('plus', 16)} Add a book</button></div>
       </div>
       <div class="discover-suggestions">${[['bookmark', 'Save three books', 'Read, reading or want to read.'], ['heart', 'Mark a favorite', 'A book you would happily read again.'], ['star', 'Add a rating', 'A small signal of what stays with you.']].map(([icon, title, body]) => `<div>${buildDiscoverIcon(icon, 20)}<h3>${title}</h3><p>${body}</p></div>`).join('')}</div>
       <button class="discover-library-link" type="button" data-action="open-library">Open Library</button>

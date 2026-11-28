@@ -3,6 +3,7 @@ import { Storage } from './storage.js';
 import { Utils } from './utils.js';
 import { isPollDismissedOrVoted, detectUserOS } from './services/mobileAppPoll.js';
 import { chartDataTable, chartGroupAttrs, chartBarAttrs } from './shared/chartTable.js';
+import { pageHeader } from './shared/pageHeader.js';
 
 export const Dashboard = {
 
@@ -51,27 +52,21 @@ export const Dashboard = {
 
     main.innerHTML = `
       <div class="page dashboard-page" id="dashboardPage">
-        <div class="dashboard-topbar">
-          <div class="dashboard-page-context">
-            <time datetime="${localDate}">${now.toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</time>
-          </div>
-          <div class="dashboard-actions">
-          <div class="dashboard-sync">
-            <span class="dashboard-sync-dot"></span>
-            <span>${syncLabel}</span>
-          </div>
+        ${pageHeader({
+          title: 'Dashboard',
+          subtitle: `<time datetime="${localDate}">${now.toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</time>`,
+          aside: `<div class="dashboard-actions">
+            <div class="dashboard-sync">
+              <span class="dashboard-sync-dot"></span>
+              <span>${syncLabel}</span>
+            </div>
             <button class="btn btn-primary dashboard-add-book" type="button" data-action="open-search">
               ${dashboardIcon('plus')}
               Add Book
             </button>
-          </div>
-        </div>
-
-        <div class="dashboard-hero-shell">
-          <div class="dashboard-greeting">
-            <h1 class="greeting-title">Dashboard</h1>
-          </div>
-        </div>
+          </div>`,
+          className: 'dashboard-header',
+        })}
 
         ${buildOnboardingChecklist(books, goals)}
 
