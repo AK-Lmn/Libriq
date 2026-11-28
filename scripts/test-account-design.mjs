@@ -176,7 +176,7 @@ try {
       await page.screenshot({ path: path.join(output, `${name}.png`), fullPage: true });
       if (width < 768) {
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-        const footerClear = await page.locator(rootSelector).evaluate(root => root.querySelector('footer').getBoundingClientRect().bottom <= document.querySelector('.mobile-bottom-nav').getBoundingClientRect().top);
+        const footerClear = await page.locator(rootSelector).evaluate(root => (root.querySelector('footer') || root.lastElementChild).getBoundingClientRect().bottom <= document.querySelector('.mobile-bottom-nav').getBoundingClientRect().top);
         assert.ok(footerClear, `${name}: footer clear of sticky navigation`);
       }
       if (state === 'ready') {
