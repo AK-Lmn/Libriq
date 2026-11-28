@@ -62,6 +62,17 @@ export function createSettingsPage({ storage, utils, constants, actions, documen
               <div class="settings-solid-preview"><strong>Solid surfaces</strong><p>Reduced transparency removes blur and uses opaque surfaces. Same contrast, less visual noise.</p></div>
             </section>
 
+            <section class="goal-widget settings-panel settings-panel-account">
+              <div class="goal-header"><div><h2 class="goal-title">${_icon('user-round')} Account</h2><p class="settings-panel-subtitle">Your identity. Your personal library.</p></div></div>
+              ${_buildAccountSection(firebase)}
+              <div class="settings-session-actions"><button class="btn btn-secondary btn-sm" type="button" data-action="choose-session-mode">Account &amp; offline preferences</button></div>
+            </section>
+            <section class="goal-widget settings-panel settings-panel-sync">
+              <div class="goal-header"><div><h2 class="goal-title">${_icon('refresh-cw')} Account Sync</h2><p class="settings-panel-subtitle">Keep your own devices on the same page.</p></div></div>
+              ${_buildSyncSection(firebase)}
+            </section>
+          </div>
+          <div class="settings-column">
             <section class="goal-widget settings-panel settings-panel-cloud">
               <div class="goal-header"><div><h2 class="goal-title">${_icon('cloud-upload')} Cloud Backup</h2><p class="settings-panel-subtitle">A safe copy, ready when you need it.</p></div></div>
               ${_buildCloudBackupSection(firebase, cloudBackupMeta)}
@@ -81,17 +92,6 @@ export function createSettingsPage({ storage, utils, constants, actions, documen
               <details class="settings-backup-history"><summary>Backup history</summary><p>Last exported: ${utils.sanitize(lastExportedText)}</p><p>Last cloud backup: ${utils.sanitize(lastCloudBackupText)}</p></details>
               ${hasBooks && !backupMeta.lastExportedAt ? '<div class="settings-callout">Consider exporting a backup before making larger changes.</div>' : ''}
               <input id="importLibraryInput" type="file" accept="application/json,.json" hidden data-action="import-file" />
-            </section>
-          </div>
-          <div class="settings-column">
-            <section class="goal-widget settings-panel settings-panel-account">
-              <div class="goal-header"><div><h2 class="goal-title">${_icon('user-round')} Account</h2><p class="settings-panel-subtitle">Your identity. Your personal library.</p></div></div>
-              ${_buildAccountSection(firebase)}
-              <div class="settings-session-actions"><button class="btn btn-secondary btn-sm" type="button" data-action="choose-session-mode">Account &amp; offline preferences</button></div>
-            </section>
-            <section class="goal-widget settings-panel settings-panel-sync">
-              <div class="goal-header"><div><h2 class="goal-title">${_icon('refresh-cw')} Account Sync</h2><p class="settings-panel-subtitle">Keep your own devices on the same page.</p></div></div>
-              ${_buildSyncSection(firebase)}
             </section>
             <section class="goal-widget settings-panel settings-panel-privacy">
               <div class="goal-header"><div><h2 class="goal-title">${_icon('lock-keyhole1')} Privacy / Data</h2><p class="settings-panel-subtitle">A personal library, not a public profile.</p></div></div>
@@ -124,7 +124,6 @@ export function createSettingsPage({ storage, utils, constants, actions, documen
             </section>
           </div>
         </div>
-        <footer class="settings-footer">A quiet home for your reading life.</footer>
       </div>`;
 
     bindSettingsActions(main);

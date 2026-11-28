@@ -136,7 +136,7 @@ export function createHelpPage({ storage, actions, documentRoot }) {
       <div class="page help-page" id="helpPage">
         <aside class="help-contents">
           <nav aria-label="In this guide"><p class="help-contents-title" aria-hidden="true">IN THIS GUIDE</p>
-            ${sections.map(([title], i) => `<a href="#help-section-${i + 1}" data-action="open-guide-section" data-section-id="help-section-${i + 1}"><span>${String(i + 1).padStart(2, '0')}</span>${title}</a>`).join('')}
+            ${sections.map(([title], i) => `<a href="#help-section-${i + 1}" data-action="open-guide-section" data-section-id="help-section-${i + 1}">${title}</a>`).join('')}
           </nav>
           <div class="help-personal-note">${icon('book-heart')}<p class="help-personal-note-title">Just you and your books.</p><p>LibriQ is your personal reading space. No public profile, no shared shelves, no pressure to keep pace.</p></div>
           <p>Read at your own pace. Each section can be opened on its own.</p>
@@ -158,15 +158,14 @@ export function createHelpPage({ storage, actions, documentRoot }) {
             ${returnActions()}
           </header>
           <nav class="help-mobile-pills" aria-label="Quick jump to topic">
-            ${sections.map(([title], i) => `<a href="#help-section-${i + 1}" data-action="open-guide-section" data-section-id="help-section-${i + 1}" class="help-pill"><span>${String(i + 1).padStart(2, '0')}</span> ${title.replace(/&amp;/g, '&')}</a>`).join('')}
+            ${sections.map(([title], i) => `<a href="#help-section-${i + 1}" data-action="open-guide-section" data-section-id="help-section-${i + 1}" class="help-pill">${title.replace(/&amp;/g, '&')}</a>`).join('')}
           </nav>
           <div class="help-sections">
             ${sections.map(([title, body], i) => `<details class="help-section" id="help-section-${i + 1}" open>
-              <summary><span class="help-section-number">${String(i + 1).padStart(2, '0')}</span><h2>${title}</h2><span class="help-chevron">${icon('chevron-up')}</span></summary>
+              <summary><h2>${title}</h2><span class="help-chevron">${icon('chevron-up')}</span></summary>
               <div class="help-section-body">${body}</div>
             </details>`).join('')}
           </div>
-          <section class="help-return-card"><h2>Back to your next chapter.</h2><p>Find something new or pick up where you left off. This is your personal reading space, not a public profile or a shared shelf.</p>${returnActions()}</section>
           <footer class="help-footer"><span>LibriQ · A quiet place for your books</span><span>HELP / GUIDE</span></footer>
         </div>
       </div>`;
