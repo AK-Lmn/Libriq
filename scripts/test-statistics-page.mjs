@@ -81,4 +81,13 @@ assert.equal(sessionStorage.getItem('libriq_stats_recap_year'), String(currentYe
 assert.equal(statsReads, 2);
 listeners.get('main:click')({ target: { closest: () => ({ dataset: { action: 'open-library' } }) } });
 
+// Ties for the top rating sit behind a toggle that counts correctly.
+const tied = n => ({ id: `tied-${n}`, title: `Tied ${n}`, author: 'A', status: 'finished', dateFinished: `${currentYear}-03-0${n}T00:00:00Z`, pageCount: 100, rating: 5 });
+books.push(tied(1), tied(2), tied(3));
+render();
+assert.match(main.innerHTML, /Show 1 more rated book</, 'singular for one');
+books.push(tied(4));
+render();
+assert.match(main.innerHTML, /Show 2 more rated books</, 'plural for two');
+
 console.log('Statistics page tests passed');

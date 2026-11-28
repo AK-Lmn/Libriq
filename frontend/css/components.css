@@ -7371,7 +7371,7 @@ html[data-theme="light"] #goalsPage.goals-page .activity-item:nth-child(2) .acti
 #profilePage .profile-account-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #profilePage .profile-account-copy h2 { font: 400 32px/1.15 var(--font-serif); color: var(--text-strong); margin-bottom: 8px; }
 #profilePage .profile-account-copy p { font-size: 13px; }
-#profilePage :is(.profile-private, .profile-membership, .profile-footer) { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+#profilePage :is(.profile-membership, .profile-footer) { display: flex; gap: 8px; align-items: center; font-size: 13px; }
 #profilePage .profile-membership { padding-top: 24px; border-top: 1px solid var(--glass-border); }
 #profilePage .profile-icon { flex: 0 0 auto; }
 #profilePage .profile-stats { display: grid; gap: 20px; }
@@ -7420,7 +7420,6 @@ html[data-theme="light"] #goalsPage.goals-page .activity-item:nth-child(2) .acti
   #profilePage .profile-identity-row { gap: 16px; }
   #profilePage .profile-avatar { width: 64px; height: 64px; }
   #profilePage .profile-account-copy h2 { font-size: 24px; }
-  #profilePage .profile-private { display: none; }
   #profilePage .profile-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   #profilePage .profile-stat { padding: 16px; min-height: 180px; }
   #profilePage .profile-stat:last-child { grid-column: 1 / -1; }

@@ -61,11 +61,14 @@ export function buildYearlyRecap(books, year, { finishedStatus, monthLabels }) {
     .slice()
     .sort((a, b) => (Number(b.pageCount) || 0) - (Number(a.pageCount) || 0))[0] || null;
 
-  const highestRatedBooks = ratedBooks
+  // Highest rating first, newest first within a rating. The top rating is read
+  // from the sorted list: the library's storage order says nothing about it.
+  const byRating = ratedBooks
     .slice()
     .sort((a, b) => (b.rating || 0) - (a.rating || 0)
-      || new Date(getEffectiveFinishedDate(b, finishedStatus) || 0) - new Date(getEffectiveFinishedDate(a, finishedStatus) || 0))
-    .filter(book => book.rating === (ratedBooks[0]?.rating || null))
+      || new Date(getEffectiveFinishedDate(b, finishedStatus) || 0) - new Date(getEffectiveFinishedDate(a, finishedStatus) || 0));
+  const highestRatedBooks = byRating
+    .filter(book => book.rating === byRating[0]?.rating)
     .slice(0, 5);
 
   const genreCounts = new Map();
