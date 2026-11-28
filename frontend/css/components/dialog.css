@@ -763,6 +763,13 @@ html[data-theme="dark"] .whats-new-footer {
   color: var(--gold);
 }
 
+/* A keyboard hint means nothing on a touch screen, and it squeezed the placeholder. Show a close icon there. */
+.search-close-btn .search-close-x { display: none; }
+@media (hover: none), (pointer: coarse) {
+  .search-close-btn kbd { display: none; }
+  .search-close-btn .search-close-x { display: inline-block; font-size: 20px; }
+}
+
 @media (max-width: 640px) {
   .modal-close,
   .search-close-btn {

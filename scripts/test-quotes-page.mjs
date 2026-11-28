@@ -72,7 +72,8 @@ assert.match(page.main.innerHTML, /Only you can see them./);
 assert.match(page.main.innerHTML, /for="quotesSearchInput"/);
 assert.match(page.main.innerHTML, /aria-pressed="true"/);
 assert.equal(page.status.textContent, '4 of 4 saved quotes');
-assert.match(page.main.innerHTML, /Search quotes, notes, titles, or authors/);
+// Short enough for a phone: the longer wording was cut off mid-word at 390px.
+assert.match(page.main.innerHTML, /placeholder="Search quotes and notes"/);
 assert.match(page.list.innerHTML, /Fear is the mind-killer\./);
 assert.match(page.list.innerHTML, /Compare this with chapter two\./);
 assert.match(page.list.innerHTML, /Dune · Frank Herbert/);
