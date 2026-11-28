@@ -68,6 +68,9 @@ try {
   }));
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => Boolean(window.Navigation && window.LibriqNavigation));
+  // Module load is not auth boot. Under load the signed-out confirmation lands after the first
+  // goTo calls and sends the app to the session screen mid-loop, so wait for it to settle first.
+  await page.waitForFunction(() => { const auth = window.LibriqFirebase?.getState?.(); return Boolean(auth?.ready && !auth.restoringSession && window.Navigation.currentPage !== 'boot'); }, null, { timeout: 30000 });
   assert.equal(await page.evaluate(() => window.__libriqAppReadyCount), 1);
   assert.equal(await page.evaluate(() => window.__LIBRIQ_APP_READY__), true);
   assert.equal(await page.evaluate(() => window.LIBRIQ), undefined);
