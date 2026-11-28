@@ -509,23 +509,6 @@
   border: 1px solid var(--border-subtle);
 }
 
-.book-cover-placeholder {
-  color: var(--text-body);
-  background:
-    radial-gradient(circle at top, rgba(255,255,255,0.08), transparent 42%),
-    linear-gradient(180deg, var(--bg-elevated), var(--bg-surface));
-  border: 1px solid var(--border-subtle);
-}
-
-.book-cover-placeholder .cover-title {
-  color: var(--text-body);
-}
-
-.book-cover-placeholder i {
-  color: var(--gold);
-  opacity: 0.8;
-}
-
 .book-card-actions .btn-ghost.btn-icon,
 .reading-card-actions .btn-ghost {
   background: var(--bg-elevated);

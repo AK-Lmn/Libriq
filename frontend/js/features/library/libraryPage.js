@@ -169,6 +169,7 @@ export function createLibraryPage({ storage, library, utils, constants, actions 
           headingClass: 'library-heading',
         })}
         ${libraryTools(utils, state, shelves).replace('id="librarySearchClear"', 'id="clearLibrarySearch"')}
+        <div class="library-filterbar">
         <div class="chip-group library-filters" id="libraryFilters">
           <button class="chip${state.filter === 'all' ? ' active' : ''}" data-action="filter-library" data-filter="all">All <span>${counts.all}</span></button>
           <button class="chip${state.filter === 'reading' ? ' active' : ''}" data-action="filter-library" data-filter="reading">Reading <span>${counts.reading}</span></button>
@@ -177,6 +178,7 @@ export function createLibraryPage({ storage, library, utils, constants, actions 
           <button class="chip${state.filter === 'favorites' ? ' active' : ''}" data-action="filter-library" data-filter="favorites">Favorites <span>${counts.favorites}</span></button>
         </div>
         <div class="library-grid-summary"><span id="libraryResultCount" role="status"></span><span id="librarySortSummary"></span></div>
+        </div>
         <div class="books-grid" id="libraryGrid">${books.length === 0 ? buildEmpty() : ''}</div>
         <div class="library-more" id="libraryMore" hidden><button class="btn btn-secondary" type="button" id="libraryMoreBtn" data-action="show-more-library">Show more books</button></div>
         <footer class="library-footer"><span>${libraryIcon('shield')} Your books. Your space.</span><span id="libraryVisibleTotal"></span></footer>

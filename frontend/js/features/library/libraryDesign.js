@@ -25,7 +25,7 @@ export function libraryTools(utils, state, shelves, prefix = 'library') {
         ${librarySortOptions.map(([value, label]) => `<option value="${value}" ${state.sort === value ? 'selected' : ''}>${label}</option>`).join('')}
       </select>${libraryIcon('chevron')}
     </div>
-    <div class="library-sort-wrap">
+    <div class="library-sort-wrap"${shelves.length ? '' : ' hidden'}>
       <label class="library-sort-label" for="${prefix}ShelfSelect">Shelf</label>
       <select id="${prefix}ShelfSelect" class="library-sort-select">
         <option value="all" ${state.shelf === 'all' ? 'selected' : ''}>All shelves</option>

@@ -82,25 +82,47 @@ async function verify(page, name, { width, shelf, empty, reduced, shell }) {
   const geometry = await page.evaluate(() => {
     const grid = document.querySelector('.books-grid');
     const card = document.querySelector('.book-card');
+    // The filter chips scroll sideways on a phone on purpose. What sits inside a horizontal scroller
+    // is allowed past the edge, but the scroller itself must still fit the screen.
+    const inScroller = el => { for (let node = el.parentElement; node && node.id !== 'mainContent'; node = node.parentElement) { const x = getComputedStyle(node).overflowX; if (x === 'auto' || x === 'scroll') return true; } return false; };
     return { width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
-      overflowing: [...document.querySelectorAll('#libraryPage *, #statusPage *')].filter(el => el.getClientRects().length && getComputedStyle(el).position !== 'absolute' && el.getBoundingClientRect().right > innerWidth + 1).map(el => el.className),
+      overflowing: [...document.querySelectorAll('#libraryPage *, #statusPage *')].filter(el => el.getClientRects().length && getComputedStyle(el).position !== 'absolute' && !inScroller(el) && el.getBoundingClientRect().right > innerWidth + 1).map(el => el.className),
       columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
-      card: card && { width: card.getBoundingClientRect().width, height: card.getBoundingClientRect().height, cover: card.querySelector('.book-cover').getBoundingClientRect().height, blur: getComputedStyle(card).backdropFilter, fill: getComputedStyle(card).backgroundColor, titleFont: getComputedStyle(card.querySelector('.book-card-title')).fontFamily },
+      card: card && { width: card.getBoundingClientRect().width, height: card.getBoundingClientRect().height, cover: card.querySelector('.book-cover').getBoundingClientRect().height, coverWidth: card.querySelector('.book-cover').getBoundingClientRect().width, blur: getComputedStyle(card).backdropFilter, fill: getComputedStyle(card).backgroundColor, border: parseFloat(getComputedStyle(card).borderTopWidth), titleFont: getComputedStyle(card.querySelector('.book-card-title')).fontFamily,
+        small: [...card.querySelectorAll('*')].filter(el => el.getClientRects().length && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 12 && !el.closest('.book-cover')).map(el => `${el.className} ${getComputedStyle(el).fontSize}`),
+        summaryWidth: card.querySelector('summary').getBoundingClientRect().width },
+      tools: (() => {
+        const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
+        const search = rect('.library-search-wrap'); const view = rect('.library-view-switcher'); const chips = rect('.library-filters'); const summary = rect('.library-grid-summary');
+        return { searchTop: search?.top, viewTop: view?.top, chipsMid: chips && chips.top + chips.height / 2, summaryMid: summary && summary.top + summary.height / 2, toolsRows: new Set([...document.querySelectorAll('.library-tools > *')].filter(el => el.getClientRects().length).map(el => Math.round(el.getBoundingClientRect().top / 8))).size,
+          smallChrome: [...document.querySelectorAll('.library-tools *, .library-filters *, .library-grid-summary *')].filter(el => el.getClientRects().length && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 12).map(el => `${el.className} ${getComputedStyle(el).fontSize}`) };
+      })(),
       reduced: matchMedia('(prefers-reduced-transparency: reduce)').matches };
   });
   assert.ok(geometry.scroll <= geometry.width, `${name}: root overflow`);
   assert.deepEqual(geometry.overflowing, [], `${name}: content overflow`);
   if (!empty) {
-    const columns = shelf ? width < 768 ? 2 : width < 1024 ? 2 : width < 1200 ? 3 : 4 : width < 768 ? 1 : width < 1024 ? 2 : 3;
+    // Library and shelf pages share one cover-first grid: two columns on a phone, otherwise as many
+    // 168px columns as fit inside the page frame (40/32/20px gutters, 1280px wide at most).
+    const gutter = width <= 768 ? 20 : width < 1200 ? 32 : 40;
+    const inner = Math.min(shell ? width - 240 : width, 1280) - 2 * gutter;
+    const columns = width < 768 ? 2 : Math.floor((inner + 20) / 188);
     assert.equal(geometry.columns, columns, name);
     assert.ok(geometry.card.titleFont.includes('Lora'), `${name}: local Lora typography`);
-    assert.equal(geometry.card.cover, shelf ? width < 768 ? 190 : 264 : width < 768 ? 120 : 260, name);
-    if (!shelf && width === 390 && !shell) {
-      assert.equal(geometry.card.width, 350);
-      assert.ok(geometry.card.height >= 152 && geometry.card.height <= 156, `${name}: compact 152px card geometry`);
+    assert.ok(Math.abs(geometry.card.cover - geometry.card.coverWidth * 1.5) <= 1.5, `${name}: covers are 2:3, got ${geometry.card.coverWidth}x${geometry.card.cover}`);
+    assert.equal(geometry.card.border, 0, `${name}: the card is not a bordered box, the cover is the hero`);
+    assert.equal(geometry.card.blur, 'none', `${name}: no blur on the card`);
+    if (!reduced) assert.equal(geometry.card.fill, 'rgba(0, 0, 0, 0)', `${name}: no card fill`);
+    assert.deepEqual(geometry.card.small, [], `${name}: card text is never under 12px`);
+    assert.deepEqual(geometry.tools.smallChrome, [], `${name}: toolbar and filter text is never under 12px`);
+    assert.ok(geometry.card.summaryWidth <= 48, `${name}: the book actions menu is an icon, not a text row`);
+    if (width >= 1024) {
+      // One toolbar row, and the status filters share a row with the count.
+      assert.equal(geometry.tools.toolsRows, 1, `${name}: search, sort, shelf and view sit on one row`);
+      assert.ok(Math.abs(geometry.tools.searchTop - geometry.tools.viewTop) <= 4, `${name}: view switch is on the search row`);
+      assert.ok(Math.abs(geometry.tools.chipsMid - geometry.tools.summaryMid) <= 16, `${name}: filters and the count share a row`);
     }
-    if (width < 768) assert.equal(geometry.card.blur, 'none', `${name}: mobile blur limited`);
-    if (reduced) { assert.ok(geometry.reduced); assert.equal(geometry.card.blur, 'none'); assert.ok(geometry.card.fill.startsWith('rgb(')); }
+    if (reduced) { assert.ok(geometry.reduced); assert.equal(geometry.card.blur, 'none'); }
   }
   const masks = await page.locator('.library-icon').evaluateAll(icons => [...new Set(icons.filter(icon => icon.getClientRects().length).map(icon => getComputedStyle(icon).maskImage))]);
   for (const mask of masks) {
@@ -206,11 +228,41 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
   await setup(page, { fallback: true });
   assert.equal(await page.locator('.book-card').first().locator('.book-cover-placeholder').count(), 1);
+  // A cover that fails to load becomes a typeset cover: tinted by the title, with the title and author on it.
+  const typeset = await page.locator('.book-card').first().locator('.book-cover-placeholder').evaluate(el => ({
+    from: getComputedStyle(el).getPropertyValue('--cover-from').trim(), to: getComputedStyle(el).getPropertyValue('--cover-to').trim(),
+    title: el.querySelector('.cover-title')?.textContent.trim(), author: el.querySelector('.cover-author')?.textContent.trim(), icon: Boolean(el.querySelector('.ph-book')),
+  }));
+  assert.match(typeset.from, /^#[0-9a-f]{6}$/i, 'tinted by the title');
+  assert.match(typeset.to, /^#[0-9a-f]{6}$/i);
+  assert.equal(typeset.title, 'The Waves');
+  assert.equal(typeset.author, 'Virginia Woolf');
+  assert.equal(typeset.icon, false, 'no generic book icon on a cover');
   await page.screenshot({ path: path.join(output, 'library-cover-fallback.png'), fullPage: true });
   await setup(page, { empty: true });
   for (const action of ['open-search', 'open-manual-entry', 'import-backup']) await page.locator(`.empty-state [data-action="${action}"]`).click();
   assert.deepEqual(await page.evaluate(() => fixture.calls), ['search', 'manual', 'import']);
   await page.close();
+  // The favourite and menu buttons sit on the cover: hidden until you point at the card where
+  // there is a pointer, always shown on touch, and a favourite that is on stays visible.
+  {
+    const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await setup(desktop, {});
+    const opacity = selector => desktop.locator(selector).first().evaluate(el => getComputedStyle(el).opacity);
+    assert.equal(await desktop.locator('.book-card:not(:first-child) .card-fav-btn').first().evaluate(el => getComputedStyle(el).opacity), '0', 'hidden until the card is pointed at');
+    assert.equal(await opacity('.card-fav-btn.active'), '1', 'a favourite stays visible');
+    await desktop.locator('.book-card:not(:first-child)').first().hover();
+    // It fades in over 150ms, so wait for the end of the fade instead of reading the first frame.
+    await desktop.waitForFunction(() => getComputedStyle(document.querySelectorAll('.book-card')[1].querySelector('.card-fav-btn')).opacity === '1', null, { timeout: 3000 });
+    await desktop.close();
+    const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const phone = await touch.newPage();
+    await setup(phone, {});
+    for (const selector of ['.book-card:not(:first-child) .card-fav-btn', '.book-card:not(:first-child) summary']) {
+      assert.equal(await phone.locator(selector).first().evaluate(el => getComputedStyle(el).opacity), '1', `${selector} is always shown on touch`);
+    }
+    await touch.close();
+  }
   for (const status of ['reading', 'wishlist', 'finished', 'favorites']) {
     const page = await browser.newPage({ viewport: { width: 390, height: 900 }, reducedMotion: 'reduce' });
     await setup(page, { shelf: true, empty: true });

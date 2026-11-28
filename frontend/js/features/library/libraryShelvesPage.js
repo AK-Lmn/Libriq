@@ -139,13 +139,15 @@ export function createLibraryShelvesPage({ storage, library, utils, actions = {}
         headingClass: 'status-heading',
       })}
       ${libraryTools(pageUtils, state, customShelves(storage.getBooks()), 'shelf')}
+      <div class="library-filterbar">
       <div class="library-filters shelf-filters" aria-label="Bookshelves">
         ${Object.entries(shelfCopy).map(([status, [label]]) => {
           const count = status === 'favorites' ? storage.getBooks().filter(book => book.isFavorite).length : storage.getBooksByStatus(status).length;
           return `<button type="button" class="chip${state.status === status ? ' active' : ''}" data-action="switch-shelf" data-status="${status}" aria-pressed="${state.status === status}">${status === 'dnf' ? 'Did Not Finish' : label}<span>${count}</span></button>`;
         }).join('')}
       </div>
-      <div class="library-grid-summary"><span id="shelfResultCount" role="status"></span>${libraryIcon('grid')}</div>
+      <div class="library-grid-summary"><span id="shelfResultCount" role="status"></span></div>
+      </div>
       <div class="books-grid" id="${state.status === 'favorites' ? 'favoritesGrid' : 'statusGrid'}"></div>
       <footer class="library-footer"><span>${libraryIcon('lock')} Your pace. Your library.</span><span id="shelfPageTotal"></span></footer>
     </div>`;
