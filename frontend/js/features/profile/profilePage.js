@@ -95,7 +95,7 @@ export function createProfilePage({ storage, utils, constants, actions = {}, doc
           <div class="profile-editor-intro">
             <span class="profile-icon-well">${icon('lock-keyhole1')}</span>
             <h2>Your reading identity</h2>
-            <p>A name and a few words for your private workspace. Only you can see your profile.</p>
+            <p>A name and a few words about your reading.</p>
           </div>
           <form id="profileForm" class="add-book-form profile-editor-form" data-action="save-profile">
             <div class="form-group">
@@ -114,7 +114,6 @@ export function createProfilePage({ storage, utils, constants, actions = {}, doc
               <div id="profileBioCounter" class="field-counter">0 / 200</div>
             </div>
             <div class="profile-editor-actions">
-            <span>${icon('lock-keyhole')} Always private</span>
             <button type="submit" class="btn btn-primary">
               Save Profile
             </button>
@@ -122,7 +121,6 @@ export function createProfilePage({ storage, utils, constants, actions = {}, doc
           </form>
           </div>
         </details>
-        <footer class="profile-footer">${icon('lock-keyhole')} Your books. Your space. Always private.</footer>
       </div>`;
 
     if (boundMain === main) return;

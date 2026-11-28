@@ -12,7 +12,7 @@
 #profilePage .profile-account-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #profilePage .profile-account-copy h2 { font: 400 32px/1.15 var(--font-serif); color: var(--text-strong); margin-bottom: 8px; }
 #profilePage .profile-account-copy p { font-size: 13px; }
-#profilePage :is(.profile-membership, .profile-footer) { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+#profilePage .profile-membership { display: flex; gap: 8px; align-items: center; font-size: 13px; }
 #profilePage .profile-membership { padding-top: 24px; border-top: 1px solid var(--glass-border); }
 #profilePage .profile-icon { flex: 0 0 auto; }
 #profilePage .profile-stats { display: grid; gap: 20px; }
@@ -47,12 +47,10 @@
 #profilePage .field-counter.near-limit { color: var(--amber); }
 #profilePage .field-counter.at-limit { color: color-mix(in srgb, var(--danger) 65%, var(--text-strong)); font-weight: var(--weight-semibold); }
 #profilePage .bio-at-limit { border-color: var(--danger) !important; outline-color: var(--danger); box-shadow: 0 0 0 3px rgba(var(--danger-rgb, 220, 50, 50), 0.2); }
-#profilePage .profile-editor-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--glass-border); }
-#profilePage .profile-editor-actions > span { display: flex; gap: var(--space-2); align-items: center; font-size: 12px; }
+#profilePage .profile-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--glass-border); }
 #profilePage .profile-editor-actions .btn { min-height: 44px; background: var(--indigo); color: var(--text-inverse); border: 1px solid var(--indigo); }
 #profilePage :is(summary, input, textarea, button):focus-visible { outline: 2px solid var(--indigo); outline-offset: 4px; }
 #profilePage :is(.text-tertiary, .field-help) { color: var(--text-body); }
-#profilePage .profile-footer { color: var(--text-body); }
 @media (max-width: 1100px) { #profilePage .profile-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
   #mainContent > #profilePage { gap: 32px; padding: 24px 20px calc(88px + env(safe-area-inset-bottom)); }

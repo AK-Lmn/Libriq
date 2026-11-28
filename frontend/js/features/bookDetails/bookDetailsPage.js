@@ -207,7 +207,6 @@ export function createBookDetailsPage({
 
       <div class="book-details-notes" data-book-id="${Utils.sanitize(book.id)}">
         <h3 class="book-details-section-title">Private Notes</h3>
-        <p class="book-details-hint">A space for your thoughts. Private to your account.</p>
         <label class="book-details-notes-label" for="bookNotesTextarea">Your notes</label>
         <textarea
           id="bookNotesTextarea"
@@ -641,11 +640,6 @@ export function createBookDetailsPage({
     if (primaryActions.childElementCount) actions.appendChild(primaryActions);
     if (secondaryActions.childElementCount) actions.appendChild(secondaryActions);
     if (utilityActions.childElementCount) actions.appendChild(utilityActions);
-
-    const privacy = document.createElement('p');
-    privacy.className = 'book-details-hint book-details-privacy';
-    privacy.innerHTML = `${icon('lock')}Your notes, quotes and progress are private to your account.`;
-    actions.appendChild(privacy);
 
     if (boundModal !== modal) {
       boundModal = modal;

@@ -124,7 +124,7 @@ export function createSettingsPage({ storage, utils, constants, actions, documen
             </section>
           </div>
         </div>
-        <footer class="settings-footer">A quiet home for your reading life.<span>LIBRIQ · PRIVATE BY DESIGN</span></footer>
+        <footer class="settings-footer">A quiet home for your reading life.</footer>
       </div>`;
 
     bindSettingsActions(main);

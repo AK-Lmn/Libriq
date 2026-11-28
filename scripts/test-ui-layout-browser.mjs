@@ -63,7 +63,7 @@ try {
 
   // 2. Book Details: a compact Close button, and an action bar flush with the screen edge.
   {
-    const { context, page, errors } = await openApp({ viewport: { width: 1440, height: 700 } });
+    const { context, page, errors } = await openApp({ viewport: { width: 1440, height: 620 } });
     await page.evaluate(() => window.LibriqNavigation.goTo('dashboard'));
     await page.locator('[data-action="show-book-details"]').first().click();
     await page.waitForSelector('#bookDetailsModal .book-details-footer', { state: 'visible' });
@@ -76,7 +76,7 @@ try {
     });
     assert.ok(d.modalHeight > d.vh, 'the dialog is taller than the screen, so the bar has to stick');
     assert.ok(d.closeWidth < 200, `the Close button is ${Math.round(d.closeWidth)}px wide, it should hug its label`);
-    assert.ok(Math.abs(d.footerBottom - d.vh) <= 1, `the action bar ends ${Math.round(d.vh - d.footerBottom)}px above the bottom of the screen, it should be flush`);
+    assert.ok(Math.abs(d.footerBottom - d.vh) <= 1, `the action bar ends ${(d.vh - d.footerBottom).toFixed(2)}px above the bottom of the screen, it should be flush`);
     assert.ok(d.underFooter, 'nothing shows through below the action bar');
     // Scrolled to the end, the dialog still has room below it.
     const end = await page.evaluate(() => {

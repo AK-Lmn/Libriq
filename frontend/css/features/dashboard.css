@@ -119,8 +119,6 @@
 /* One series: neutral bars, with the leading genre in the accent. */
 .dashboard-page .genre-row .progress-fill { background: var(--text-muted); }
 .dashboard-page .genre-row[data-tone="accent"] .progress-fill { background: var(--indigo); }
-.dashboard-privacy { display: flex; align-items: center; gap: 8px; margin-top: 24px; font-size: 12px; color: var(--text-muted); }
-.dashboard-privacy .dashboard-icon { width: 12px; height: 12px; }
 .dashboard-empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px; gap: 8px; color: var(--text-body); border-radius: 16px; background: var(--glass-fill-2); }
 .dashboard-empty-state .empty-state-icon { color: var(--text-muted); font-size: 28px; }
 .dashboard-empty-state .empty-state-title { color: var(--text-strong); font-size: 14px; }
@@ -140,10 +138,7 @@
 .onboarding-step-content p { margin: 4px 0 0; font-size: 12px; }
 #dashboardPage .activity-list { gap: 16px; }
 #dashboardPage .activity-item { padding: 0; }
-.dashboard-privacy-main { margin-top: 0; }
-.dashboard-privacy-mobile { display: none; }
 [data-theme="light"] .dashboard-page .dashboard-page-context time,
-[data-theme="light"] .dashboard-page .dashboard-privacy,
 [data-theme="light"] .dashboard-page .dashboard-recent-status[data-status="finished"] { color: var(--text-body); }
 [data-theme="light"] .dashboard-recent-status[data-status="finished"]::before { color: var(--teal); }
 
@@ -290,9 +285,6 @@
   .dashboard-compact-card { padding: 4px 16px; min-height: 0; }
   .dashboard-compact-card:nth-child(odd) { border-left: 0; padding-left: 0; }
   .dashboard-goal-ring { grid-template-columns: 128px minmax(0, 1fr); gap: 16px; }
-  .dashboard-privacy { justify-content: center; font-size: 12px; }
-  .dashboard-privacy-main { display: none; }
-  .dashboard-privacy-mobile { display: flex; }
   .onboarding-step { flex-wrap: wrap; }
   .onboarding-step .btn { margin-left: 36px; }
 }

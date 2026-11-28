@@ -114,7 +114,6 @@ export const Dashboard = {
                 </div>
               </div>
             </section>
-            <p class="dashboard-privacy dashboard-privacy-main">${dashboardIcon('lock-keyhole')} A private record of a reading life. Only you can see your library.</p>
           </div>
 
           <aside class="dashboard-aside">
@@ -171,7 +170,6 @@ export const Dashboard = {
             }
           </aside>
         </div>
-        <p class="dashboard-privacy dashboard-privacy-mobile">${dashboardIcon('lock-keyhole')} A private record of a reading life. Only you can see your library.</p>
       </div>`;
   },
 };

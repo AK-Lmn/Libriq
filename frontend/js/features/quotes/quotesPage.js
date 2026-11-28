@@ -60,7 +60,7 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
       <div class="page" id="quotesPage">
         ${pageHeader({
           title: 'Quotes',
-          subtitle: 'Passages you have saved from your books. Only you can see them.',
+          subtitle: 'Passages you have saved from your books.',
           aside: `<div class="quotes-total"><i class="ph ph-quotes" aria-hidden="true"></i><span><strong>${quotes.length}</strong><span>saved quote${quotes.length !== 1 ? 's' : ''}</span></span></div>`,
           className: 'quotes-header',
           headingClass: 'quotes-heading',

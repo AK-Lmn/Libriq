@@ -111,7 +111,7 @@ export function createActivityPage({ storage, utils, actions, session, documentR
               <div class="activity-list">${group.items.map(item => buildActivityItem(item, utils)).join('')}</div>
             </section>`).join('') : buildEmptyState(filter)}
         </div>
-        <p class="activity-footnote"><span class="activity-count" role="status">${filtered.length} event${filtered.length !== 1 ? 's' : ''}</span> · Your activity is private to your account.</p>
+        <p class="activity-footnote"><span class="activity-count" role="status">${filtered.length} event${filtered.length !== 1 ? 's' : ''}</span></p>
       </div>`;
 
     main.querySelector('#activityFilters')?.addEventListener('click', event => {
