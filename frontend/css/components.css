@@ -6584,7 +6584,7 @@ html[data-theme] #settingsPage .settings-footer span { font: 400 10px var(--font
 #statsPage .stats-date { display: inline-flex; gap: var(--space-2); align-items: center; font-size: 12px; }
 #statsPage .insights-icon { width: 16px; height: 16px; flex-shrink: 0; object-fit: contain; }
 #statsPage .stats-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
-#statsPage :is(.stat-card, .goal-widget, .recap-metric, .recap-highlight) { background: var(--glass-fill-3); border: 0; border-top: 1px solid var(--glass-highlight); box-shadow: var(--shadow-glass); backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); -webkit-backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); }
+#statsPage :is(.stat-card, .goal-widget) { background: var(--glass-fill-3); border: 0; border-top: 1px solid var(--glass-highlight); box-shadow: var(--shadow-glass); backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); -webkit-backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); }
 #statsPage .stat-card { min-height: 168px; padding: var(--space-5); border-radius: var(--r-lg); gap: var(--space-3); justify-content: flex-start; }
 #statsPage .stat-card-heading { display: flex; align-items: center; gap: var(--space-2); }
 #statsPage .stat-card-icon { width: 28px; height: 28px; border-radius: var(--r-sm); margin: 0; background: var(--indigo-12); }
@@ -6603,12 +6603,18 @@ html[data-theme] #settingsPage .settings-footer span { font: 400 10px var(--font
 #statsPage #recapYearSelect { min-height: 44px; border-top: 1px solid var(--glass-highlight); border-radius: var(--r-md); padding: 0 36px 0 16px; font-size: 12px; background: var(--glass-fill-3) url('../assets/revamp/insights/stats-chevron-down.svg') right 12px center / 14px no-repeat; appearance: none; }
 :is(#statsPage, #activityPage) option { background: var(--glass-solid-3); color: var(--text-strong); }
 :is(#statsPage, #activityPage) :is(select, button, summary):focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
-#statsPage .recap-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
-#statsPage .recap-metric { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--r-md); min-width: 0; }
+/* The recap sits inside a card already, so its figures are divided columns, not four more cards. */
+#statsPage .recap-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-block: var(--space-2); border-block: 1px solid var(--glass-border); }
+#statsPage .recap-metric { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-5); min-width: 0; }
+#statsPage .recap-metric + .recap-metric { border-left: 1px solid var(--glass-border); }
+#statsPage .recap-metric:first-child { padding-left: 0; }
 #statsPage .recap-metric :is(span, small) { font-size: 12px; color: var(--text-body); }
 #statsPage .recap-metric strong { color: var(--text-strong); font: 24px/1.3 var(--font-mono); overflow-wrap: anywhere; }
 #statsPage .stats-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-#statsPage .recap-highlight { padding: var(--space-5); border-radius: var(--r-lg); }
+#statsPage .recap-highlights { gap: 0; }
+#statsPage .recap-highlight { padding: 0 var(--space-5); min-width: 0; }
+#statsPage .recap-highlight:first-child { padding-left: 0; }
+#statsPage .recap-highlight + .recap-highlight { border-left: 1px solid var(--glass-border); }
 #statsPage .recap-highlight h3 { font: 12px var(--font-sans); margin-bottom: var(--space-4); color: var(--text-body); }
 #statsPage .recap-highlight-content { display: flex; align-items: center; gap: var(--space-3); }
 #statsPage .recap-highlight-content > div { min-width: 0; }
@@ -6717,7 +6723,12 @@ html[data-theme] #settingsPage .settings-footer span { font: 400 10px var(--font
   #statsPage .stat-card-value { font-size: 30px; }
   #statsPage .goal-widget { padding: var(--space-5); }
   #statsPage .stats-recap { padding: var(--space-5); }
-  #statsPage .recap-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  #statsPage .recap-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #statsPage .recap-metric { padding: var(--space-3) var(--space-4); }
+  #statsPage .recap-metric:nth-child(odd) { padding-left: 0; border-left: 0; }
+  #statsPage .recap-metric:nth-child(n + 3) { border-top: 1px solid var(--glass-border); }
+  #statsPage .recap-highlight { padding: var(--space-4) 0; }
+  #statsPage .recap-highlight + .recap-highlight { border-left: 0; border-top: 1px solid var(--glass-border); }
   #statsPage .recap-metric strong { font-size: 22px; }
   #statsPage .recap-highlights { grid-template-columns: 1fr; }
   #statsPage .goal-title { font-size: 24px; }
@@ -6747,7 +6758,7 @@ html[data-theme] #settingsPage .settings-footer span { font: 400 10px var(--font
   :is(#statsPage, #activityPage) *, :is(#statsPage, #activityPage) *::before { animation: none !important; transition: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  #statsPage :is(.stat-card, .goal-widget, .recap-metric, .recap-highlight), #activityPage .activity-list { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #statsPage :is(.stat-card, .goal-widget), #activityPage .activity-list { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 [data-theme="light"] :is(#statsPage, #activityPage) img[src*="/insights/"] { filter: brightness(.55); }
 
@@ -7419,7 +7430,6 @@ html[data-theme] #recommendationsPage.discover-page > .page-header { margin-bott
 #helpPage .help-contents nav { display: grid; gap: 8px; }
 #helpPage .help-contents nav .help-contents-title { font: 600 11px var(--font-sans); letter-spacing: 1.1px; margin-bottom: 8px; }
 #helpPage .help-contents a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 12px; font-size: 13px; color: var(--text-body); border-radius: 12px; text-decoration: none; transition: background 0.15s ease, color 0.15s ease, border-left-color 0.15s ease; border-left: 3px solid transparent; }
-#helpPage .help-contents a span { font: 400 12px var(--font-mono); }
 #helpPage .help-contents a:is(:hover, :focus-visible) { background: var(--glass-fill-2); color: var(--text-strong); }
 #helpPage .help-contents a.is-active { background: var(--glass-fill-3); color: var(--text-strong); border-left-color: var(--indigo, #6366F1); font-weight: 500; }
 #helpPage .help-personal-note { display: grid; gap: 12px; padding: 20px; background: var(--glass-fill-2); border-radius: 16px; }
@@ -7427,7 +7437,7 @@ html[data-theme] #recommendationsPage.discover-page > .page-header { margin-bott
 #helpPage .help-personal-note p { font-size: 14px; line-height: 1.65; }
 #helpPage .help-contents > p { font-size: 12px; line-height: 1.6; }
 #helpPage .help-reading-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; min-width: 0; }
-#helpPage :is(.help-introduction, .help-section, .help-return-card) { padding: 32px; border-radius: 20px; background: var(--glass-fill-3); border: 1px solid var(--glass-border); border-top-color: var(--glass-highlight); box-shadow: var(--shadow-glass); backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); -webkit-backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); }
+#helpPage :is(.help-introduction, .help-section) { padding: 32px; border-radius: 20px; background: var(--glass-fill-3); border: 1px solid var(--glass-border); border-top-color: var(--glass-highlight); box-shadow: var(--shadow-glass); backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); -webkit-backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); }
 #helpPage .help-introduction { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 #helpPage .help-eyebrow { display: flex; gap: 8px; align-items: center; font: 600 11px var(--font-sans); letter-spacing: 1.32px; color: var(--text-strong); }
 #helpPage .page-title { font: 400 38px/1.15 var(--font-serif); letter-spacing: -1px; }
@@ -7454,7 +7464,6 @@ html[data-theme] #recommendationsPage.discover-page > .page-header { margin-bott
 #helpPage .help-section.is-search-hidden { display: none !important; }
 #helpPage .help-section > summary { display: flex; align-items: center; gap: 12px; list-style: none; cursor: pointer; min-height: 44px; }
 #helpPage .help-section > summary::-webkit-details-marker, #helpPage .help-question > summary::-webkit-details-marker { display: none; }
-#helpPage .help-section-number { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: var(--glass-fill-2); color: var(--text-strong); font: 400 12px var(--font-mono); }
 #helpPage .help-section h2 { color: var(--text-strong); font: 400 24px/1.3 var(--font-serif); flex: 1; }
 #helpPage .help-chevron { display: flex; }
 #helpPage .help-section:not([open]) .help-chevron { transform: rotate(180deg); }
@@ -7504,9 +7513,6 @@ html[data-theme] #recommendationsPage.discover-page > .page-header { margin-bott
 #helpPage .help-readiness { display: grid; gap: 8px; margin: 12px 0 0; font-size: 13px; }
 #helpPage .help-readiness div { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 #helpPage .help-readiness dd { margin: 0; }
-#helpPage .help-return-card { display: grid; gap: 16px; }
-#helpPage .help-return-card h2 { color: var(--text-strong); font: 400 24px var(--font-serif); }
-#helpPage .help-return-card p { font-size: 14px; line-height: 1.65; }
 #helpPage .help-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px; }
 #helpPage .help-footer span:last-child { font: 400 10px var(--font-mono); letter-spacing: 1px; }
 
@@ -7519,7 +7525,7 @@ html[data-theme] #recommendationsPage.discover-page > .page-header { margin-bott
   #helpPage .help-pill { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; background: var(--glass-fill-2); border: 1px solid var(--glass-border); border-radius: 99px; font-size: 12px; color: var(--text-strong); text-decoration: none; white-space: nowrap; transition: all 0.15s ease; }
   #helpPage .help-pill span { font: 400 11px var(--font-mono); color: var(--indigo, #6366F1); }
   #helpPage .help-pill:active { background: var(--glass-fill-3); border-color: var(--indigo, #6366F1); }
-  #helpPage :is(.help-introduction, .help-section, .help-return-card) { padding: 20px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #helpPage :is(.help-introduction, .help-section) { padding: 20px; backdrop-filter: none; -webkit-backdrop-filter: none; }
   #helpPage .page-title { font-size: 30px; letter-spacing: -.6px; }
   #helpPage .help-introduction > p { font-size: 14px; }
   #helpPage .help-section h2 { font-size: 21px; }
@@ -7528,13 +7534,13 @@ html[data-theme] #recommendationsPage.discover-page > .page-header { margin-bott
   #helpPage .help-3d-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  #helpPage :is(.help-introduction, .help-section, .help-return-card) { background: var(--glass-solid-3); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  #helpPage :is(.help-personal-note, .help-callout, .help-statuses span, .help-section-number, .help-steps li::before, .help-search-input-wrapper, .help-shortcuts-guide, .help-3d-guide, .help-3d-card, .help-pill) { background: var(--glass-solid-2); }
+  #helpPage :is(.help-introduction, .help-section) { background: var(--glass-solid-3); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #helpPage :is(.help-personal-note, .help-callout, .help-statuses span, .help-steps li::before, .help-search-input-wrapper, .help-shortcuts-guide, .help-3d-guide, .help-3d-card, .help-pill) { background: var(--glass-solid-2); }
   #helpPage kbd { background: var(--glass-solid-3); }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  #helpPage :is(.help-introduction, .help-section, .help-return-card) { background: var(--glass-solid-3); }
-  #helpPage :is(.help-personal-note, .help-callout, .help-statuses span, .help-section-number, .help-steps li::before, .help-search-input-wrapper, .help-shortcuts-guide, .help-3d-guide, .help-3d-card, .help-pill) { background: var(--glass-solid-2); }
+  #helpPage :is(.help-introduction, .help-section) { background: var(--glass-solid-3); }
+  #helpPage :is(.help-personal-note, .help-callout, .help-statuses span, .help-steps li::before, .help-search-input-wrapper, .help-shortcuts-guide, .help-3d-guide, .help-3d-card, .help-pill) { background: var(--glass-solid-2); }
 }
 @media (prefers-reduced-motion: reduce) { #helpPage * { transition: none !important; animation: none !important; } }
 

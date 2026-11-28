@@ -106,11 +106,6 @@ export function createStatisticsPage({ storage, utils, constants, actions, docum
               <div class="stats-chart-plot"><div class="stats-chart-axis" aria-hidden="true"><span>${utils.formatNumber(Math.max(...(stats.pagesByMonth || []), 1))}</span><span>0</span></div>${buildPagesChart(stats.pagesByMonth)}</div>
               <p class="stats-chart-legend">Finished-book pages only · ${constants.MONTHS[new Date().getMonth()]} in progress</p>
             </section>
-            <section class="goal-widget">
-              <div class="goal-header"><h2 class="goal-title">Genres</h2><span class="stats-section-meta">${currentYear}</span></div>
-              ${stats.topGenres.length ? `<div class="genre-list">${stats.topGenres.map(([g, c]) => actions.buildGenreRow(g, c, stats.total)).join('')}</div>` : '<p class="stats-section-meta">Add books with genres to see your reading mix.</p>'}
-              <p class="stats-chart-legend">${stats.total} books · based on your library</p>
-            </section>
           </div>
           <div class="stats-side-stack">
             <section class="goal-widget">
@@ -122,6 +117,11 @@ export function createStatisticsPage({ storage, utils, constants, actions, docum
                   ['Current streak', `${streak.current} days`],
                 ].map(([label, val]) => `<div class="activity-item"><span class="activity-subtitle">${label}</span><span class="activity-time">${val}</span></div>`).join('')}
               </div>
+            </section>
+            <section class="goal-widget">
+              <div class="goal-header"><h2 class="goal-title">Genres</h2><span class="stats-section-meta">${currentYear}</span></div>
+              ${stats.topGenres.length ? `<div class="genre-list">${stats.topGenres.map(([g, c]) => actions.buildGenreRow(g, c, stats.total)).join('')}</div>` : '<p class="stats-section-meta">Add books with genres to see your reading mix.</p>'}
+              <p class="stats-chart-legend">${stats.total} books · based on your library</p>
             </section>
           </div>
         </div>

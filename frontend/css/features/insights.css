@@ -65,7 +65,7 @@
 #statsPage .stats-date { display: inline-flex; gap: var(--space-2); align-items: center; font-size: 12px; }
 #statsPage .insights-icon { width: 16px; height: 16px; flex-shrink: 0; object-fit: contain; }
 #statsPage .stats-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
-#statsPage :is(.stat-card, .goal-widget, .recap-metric, .recap-highlight) { background: var(--glass-fill-3); border: 0; border-top: 1px solid var(--glass-highlight); box-shadow: var(--shadow-glass); backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); -webkit-backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); }
+#statsPage :is(.stat-card, .goal-widget) { background: var(--glass-fill-3); border: 0; border-top: 1px solid var(--glass-highlight); box-shadow: var(--shadow-glass); backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); -webkit-backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); }
 #statsPage .stat-card { min-height: 168px; padding: var(--space-5); border-radius: var(--r-lg); gap: var(--space-3); justify-content: flex-start; }
 #statsPage .stat-card-heading { display: flex; align-items: center; gap: var(--space-2); }
 #statsPage .stat-card-icon { width: 28px; height: 28px; border-radius: var(--r-sm); margin: 0; background: var(--indigo-12); }
@@ -84,12 +84,18 @@
 #statsPage #recapYearSelect { min-height: 44px; border-top: 1px solid var(--glass-highlight); border-radius: var(--r-md); padding: 0 36px 0 16px; font-size: 12px; background: var(--glass-fill-3) url('../../assets/revamp/insights/stats-chevron-down.svg') right 12px center / 14px no-repeat; appearance: none; }
 :is(#statsPage, #activityPage) option { background: var(--glass-solid-3); color: var(--text-strong); }
 :is(#statsPage, #activityPage) :is(select, button, summary):focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
-#statsPage .recap-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
-#statsPage .recap-metric { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--r-md); min-width: 0; }
+/* The recap sits inside a card already, so its figures are divided columns, not four more cards. */
+#statsPage .recap-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-block: var(--space-2); border-block: 1px solid var(--glass-border); }
+#statsPage .recap-metric { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-5); min-width: 0; }
+#statsPage .recap-metric + .recap-metric { border-left: 1px solid var(--glass-border); }
+#statsPage .recap-metric:first-child { padding-left: 0; }
 #statsPage .recap-metric :is(span, small) { font-size: 12px; color: var(--text-body); }
 #statsPage .recap-metric strong { color: var(--text-strong); font: 24px/1.3 var(--font-mono); overflow-wrap: anywhere; }
 #statsPage .stats-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-#statsPage .recap-highlight { padding: var(--space-5); border-radius: var(--r-lg); }
+#statsPage .recap-highlights { gap: 0; }
+#statsPage .recap-highlight { padding: 0 var(--space-5); min-width: 0; }
+#statsPage .recap-highlight:first-child { padding-left: 0; }
+#statsPage .recap-highlight + .recap-highlight { border-left: 1px solid var(--glass-border); }
 #statsPage .recap-highlight h3 { font: 12px var(--font-sans); margin-bottom: var(--space-4); color: var(--text-body); }
 #statsPage .recap-highlight-content { display: flex; align-items: center; gap: var(--space-3); }
 #statsPage .recap-highlight-content > div { min-width: 0; }
@@ -198,7 +204,12 @@
   #statsPage .stat-card-value { font-size: 30px; }
   #statsPage .goal-widget { padding: var(--space-5); }
   #statsPage .stats-recap { padding: var(--space-5); }
-  #statsPage .recap-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  #statsPage .recap-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #statsPage .recap-metric { padding: var(--space-3) var(--space-4); }
+  #statsPage .recap-metric:nth-child(odd) { padding-left: 0; border-left: 0; }
+  #statsPage .recap-metric:nth-child(n + 3) { border-top: 1px solid var(--glass-border); }
+  #statsPage .recap-highlight { padding: var(--space-4) 0; }
+  #statsPage .recap-highlight + .recap-highlight { border-left: 0; border-top: 1px solid var(--glass-border); }
   #statsPage .recap-metric strong { font-size: 22px; }
   #statsPage .recap-highlights { grid-template-columns: 1fr; }
   #statsPage .goal-title { font-size: 24px; }
@@ -228,6 +239,6 @@
   :is(#statsPage, #activityPage) *, :is(#statsPage, #activityPage) *::before { animation: none !important; transition: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  #statsPage :is(.stat-card, .goal-widget, .recap-metric, .recap-highlight), #activityPage .activity-list { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #statsPage :is(.stat-card, .goal-widget), #activityPage .activity-list { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 [data-theme="light"] :is(#statsPage, #activityPage) img[src*="/insights/"] { filter: brightness(.55); }

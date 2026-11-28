@@ -4,7 +4,6 @@
 #helpPage .help-contents nav { display: grid; gap: 8px; }
 #helpPage .help-contents nav .help-contents-title { font: 600 11px var(--font-sans); letter-spacing: 1.1px; margin-bottom: 8px; }
 #helpPage .help-contents a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 12px; font-size: 13px; color: var(--text-body); border-radius: 12px; text-decoration: none; transition: background 0.15s ease, color 0.15s ease, border-left-color 0.15s ease; border-left: 3px solid transparent; }
-#helpPage .help-contents a span { font: 400 12px var(--font-mono); }
 #helpPage .help-contents a:is(:hover, :focus-visible) { background: var(--glass-fill-2); color: var(--text-strong); }
 #helpPage .help-contents a.is-active { background: var(--glass-fill-3); color: var(--text-strong); border-left-color: var(--indigo, #6366F1); font-weight: 500; }
 #helpPage .help-personal-note { display: grid; gap: 12px; padding: 20px; background: var(--glass-fill-2); border-radius: 16px; }
@@ -12,7 +11,7 @@
 #helpPage .help-personal-note p { font-size: 14px; line-height: 1.65; }
 #helpPage .help-contents > p { font-size: 12px; line-height: 1.6; }
 #helpPage .help-reading-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; min-width: 0; }
-#helpPage :is(.help-introduction, .help-section, .help-return-card) { padding: 32px; border-radius: 20px; background: var(--glass-fill-3); border: 1px solid var(--glass-border); border-top-color: var(--glass-highlight); box-shadow: var(--shadow-glass); backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); -webkit-backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); }
+#helpPage :is(.help-introduction, .help-section) { padding: 32px; border-radius: 20px; background: var(--glass-fill-3); border: 1px solid var(--glass-border); border-top-color: var(--glass-highlight); box-shadow: var(--shadow-glass); backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); -webkit-backdrop-filter: blur(calc(var(--glass-blur-card) / 2)); }
 #helpPage .help-introduction { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 #helpPage .help-eyebrow { display: flex; gap: 8px; align-items: center; font: 600 11px var(--font-sans); letter-spacing: 1.32px; color: var(--text-strong); }
 #helpPage .page-title { font: 400 38px/1.15 var(--font-serif); letter-spacing: -1px; }
@@ -39,7 +38,6 @@
 #helpPage .help-section.is-search-hidden { display: none !important; }
 #helpPage .help-section > summary { display: flex; align-items: center; gap: 12px; list-style: none; cursor: pointer; min-height: 44px; }
 #helpPage .help-section > summary::-webkit-details-marker, #helpPage .help-question > summary::-webkit-details-marker { display: none; }
-#helpPage .help-section-number { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: var(--glass-fill-2); color: var(--text-strong); font: 400 12px var(--font-mono); }
 #helpPage .help-section h2 { color: var(--text-strong); font: 400 24px/1.3 var(--font-serif); flex: 1; }
 #helpPage .help-chevron { display: flex; }
 #helpPage .help-section:not([open]) .help-chevron { transform: rotate(180deg); }
@@ -89,9 +87,6 @@
 #helpPage .help-readiness { display: grid; gap: 8px; margin: 12px 0 0; font-size: 13px; }
 #helpPage .help-readiness div { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 #helpPage .help-readiness dd { margin: 0; }
-#helpPage .help-return-card { display: grid; gap: 16px; }
-#helpPage .help-return-card h2 { color: var(--text-strong); font: 400 24px var(--font-serif); }
-#helpPage .help-return-card p { font-size: 14px; line-height: 1.65; }
 #helpPage .help-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px; }
 #helpPage .help-footer span:last-child { font: 400 10px var(--font-mono); letter-spacing: 1px; }
 
@@ -104,7 +99,7 @@
   #helpPage .help-pill { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; background: var(--glass-fill-2); border: 1px solid var(--glass-border); border-radius: 99px; font-size: 12px; color: var(--text-strong); text-decoration: none; white-space: nowrap; transition: all 0.15s ease; }
   #helpPage .help-pill span { font: 400 11px var(--font-mono); color: var(--indigo, #6366F1); }
   #helpPage .help-pill:active { background: var(--glass-fill-3); border-color: var(--indigo, #6366F1); }
-  #helpPage :is(.help-introduction, .help-section, .help-return-card) { padding: 20px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #helpPage :is(.help-introduction, .help-section) { padding: 20px; backdrop-filter: none; -webkit-backdrop-filter: none; }
   #helpPage .page-title { font-size: 30px; letter-spacing: -.6px; }
   #helpPage .help-introduction > p { font-size: 14px; }
   #helpPage .help-section h2 { font-size: 21px; }
@@ -113,12 +108,12 @@
   #helpPage .help-3d-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  #helpPage :is(.help-introduction, .help-section, .help-return-card) { background: var(--glass-solid-3); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  #helpPage :is(.help-personal-note, .help-callout, .help-statuses span, .help-section-number, .help-steps li::before, .help-search-input-wrapper, .help-shortcuts-guide, .help-3d-guide, .help-3d-card, .help-pill) { background: var(--glass-solid-2); }
+  #helpPage :is(.help-introduction, .help-section) { background: var(--glass-solid-3); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #helpPage :is(.help-personal-note, .help-callout, .help-statuses span, .help-steps li::before, .help-search-input-wrapper, .help-shortcuts-guide, .help-3d-guide, .help-3d-card, .help-pill) { background: var(--glass-solid-2); }
   #helpPage kbd { background: var(--glass-solid-3); }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  #helpPage :is(.help-introduction, .help-section, .help-return-card) { background: var(--glass-solid-3); }
-  #helpPage :is(.help-personal-note, .help-callout, .help-statuses span, .help-section-number, .help-steps li::before, .help-search-input-wrapper, .help-shortcuts-guide, .help-3d-guide, .help-3d-card, .help-pill) { background: var(--glass-solid-2); }
+  #helpPage :is(.help-introduction, .help-section) { background: var(--glass-solid-3); }
+  #helpPage :is(.help-personal-note, .help-callout, .help-statuses span, .help-steps li::before, .help-search-input-wrapper, .help-shortcuts-guide, .help-3d-guide, .help-3d-card, .help-pill) { background: var(--glass-solid-2); }
 }
 @media (prefers-reduced-motion: reduce) { #helpPage * { transition: none !important; animation: none !important; } }
