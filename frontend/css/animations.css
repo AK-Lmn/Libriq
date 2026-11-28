@@ -1,6 +1,16 @@
 @keyframes pageFadeIn {
-  from { opacity: 0.92; }
-  to   { opacity: 1; }
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes fillGrow {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
 }
 
 @keyframes overlayIn {
@@ -68,4 +78,45 @@
   transition:
     transform var(--duration-base) var(--ease-out),
     box-shadow var(--duration-base) var(--ease-out);
+}
+
+/* Page entry (js/motion.js adds .is-entering on navigation only, never on a re-render).
+   The page fades up, the first dozen book cards and the stat cards follow in a short
+   stagger (under 450ms in total), and progress fills grow from the left. Content is visible by
+   default; reduced-motion shortens every duration to near zero in reset.css. */
+.page.is-entering {
+  animation: pageFadeIn var(--duration-base) var(--ease-out) both;
+}
+.page.is-entering .books-grid > .book-card:nth-child(-n + 12),
+.page.is-entering .stat-card:nth-child(-n + 8) {
+  animation: riseIn var(--duration-slow) var(--ease-out) both;
+}
+.page.is-entering .books-grid > .book-card:nth-child(1) { animation-delay: 88ms; }
+.page.is-entering .books-grid > .book-card:nth-child(2) { animation-delay: 116ms; }
+.page.is-entering .books-grid > .book-card:nth-child(3) { animation-delay: 144ms; }
+.page.is-entering .books-grid > .book-card:nth-child(4) { animation-delay: 172ms; }
+.page.is-entering .books-grid > .book-card:nth-child(5) { animation-delay: 200ms; }
+.page.is-entering .books-grid > .book-card:nth-child(6) { animation-delay: 228ms; }
+.page.is-entering .books-grid > .book-card:nth-child(7) { animation-delay: 256ms; }
+.page.is-entering .books-grid > .book-card:nth-child(8) { animation-delay: 284ms; }
+.page.is-entering .books-grid > .book-card:nth-child(9) { animation-delay: 312ms; }
+.page.is-entering .books-grid > .book-card:nth-child(10) { animation-delay: 340ms; }
+.page.is-entering .books-grid > .book-card:nth-child(11) { animation-delay: 368ms; }
+.page.is-entering .books-grid > .book-card:nth-child(12) { animation-delay: 396ms; }
+.page.is-entering .stat-card:nth-child(1) { animation-delay: 60ms; }
+.page.is-entering .stat-card:nth-child(2) { animation-delay: 100ms; }
+.page.is-entering .stat-card:nth-child(3) { animation-delay: 140ms; }
+.page.is-entering .stat-card:nth-child(4) { animation-delay: 180ms; }
+.page.is-entering .stat-card:nth-child(n + 5) { animation-delay: 220ms; }
+.page.is-entering .progress-fill {
+  transform-origin: left center;
+  animation: fillGrow 650ms var(--ease-out) 180ms both;
+}
+
+/* Covers: while an image is still arriving the cover shows a quiet shimmer instead of an
+   empty box. It stops after a few passes so a hidden loop never runs behind a loaded image. */
+.book-cover:has(> img) {
+  background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.07) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear 4;
 }
