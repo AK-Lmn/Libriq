@@ -1,20 +1,11 @@
-.dashboard-page {
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: 32px;
-  color: var(--text-body);
-}
-
-.main-content:has(.dashboard-page) { padding-top: 0; }
-.dashboard-topbar, .dashboard-page-context, .dashboard-actions,
-.dashboard-sync, .dashboard-hero-shell,
+/* Width, gutter and top padding come from the shared page frame (components/page-header.css),
+   and the title block is the shared page header. The sync status and Add Book are its aside. */
+#dashboardPage { color: var(--text-body); }
+.dashboard-actions, .dashboard-sync,
 .dashboard-section-header, .dashboard-hero-actions {
   display: flex;
   align-items: center;
 }
-.dashboard-topbar { justify-content: space-between; gap: 16px; margin-bottom: 32px; min-height: 44px; }
-.dashboard-page-context { gap: 12px; font-size: 13px; }
-.dashboard-page-context time { color: var(--text-muted); }
 .dashboard-actions { gap: 16px; }
 .dashboard-sync { gap: 8px; padding: 6px 12px; border-radius: var(--radius-full); background: var(--glass-fill-3); font-size: 12px; }
 .dashboard-sync-dot { width: 6px; height: 6px; background: var(--teal); border-radius: 50%; }
@@ -37,8 +28,6 @@
 .dashboard-icon[data-icon="target"] { --dashboard-icon: url('../../assets/dashboard/desktop-target.svg'); }
 .dashboard-icon[data-icon="timer"] { --dashboard-icon: url('../../assets/dashboard/desktop-timer.svg'); }
 .dashboard-icon[data-icon="bookmark"] { --dashboard-icon: url('../../assets/dashboard/desktop-bookmark.svg'); }
-.dashboard-hero-shell { justify-content: space-between; gap: 24px; margin-bottom: 32px; }
-.greeting-title { margin: 0; font: 400 36px/1.15 var(--font-serif); letter-spacing: 0; color: var(--text-strong); overflow-wrap: anywhere; }
 .dashboard-layout { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(300px, 1fr); gap: 24px; align-items: start; }
 .dashboard-main, .dashboard-aside { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .dashboard-panel {
@@ -273,9 +262,7 @@
 }
 
 @media (min-width: 769px) and (max-width: 1199px) {
-  .dashboard-page { padding: 24px; }
   .dashboard-layout { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 20px; }
-  .dashboard-hero-shell { align-items: flex-start; flex-direction: column; }
   .dashboard-hero-card { grid-template-columns: 1fr; }
   .dashboard-recent-row, .dashboard-compact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-compact-card:nth-child(odd) { border-left: 0; padding-left: 0; }
@@ -283,14 +270,9 @@
   .dashboard-page .goal-ring-wrap { width: 100px; height: 100px; }
 }
 @media (max-width: 768px) {
-  .dashboard-page { padding: 16px 20px 100px; }
-  .dashboard-topbar { min-height: 44px; margin-bottom: 20px; gap: 8px; }
-  .dashboard-page-context { align-items: flex-start; gap: 4px; }
   .dashboard-actions { gap: 8px; }
   .dashboard-sync { padding: 4px 8px; font-size: 12px; }
   .dashboard-page .dashboard-add-book { padding: 8px 12px; min-height: 44px; font-size: 12px; gap: 4px; }
-  .dashboard-hero-shell { flex-direction: column; align-items: stretch; gap: 20px; margin-bottom: 24px; }
-  .greeting-title { font-size: 28px; }
   .dashboard-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .dashboard-main, .dashboard-aside { gap: 24px; }
   .dashboard-panel, .dashboard-poll-card, .onboarding-checklist { padding: 20px; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -315,7 +297,6 @@
   .onboarding-step .btn { margin-left: 36px; }
 }
 @media (max-width: 359px) {
-  .dashboard-page { padding-left: 12px; padding-right: 12px; }
   .dashboard-sync { display: none; }
   .dashboard-goal-ring { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
   .dashboard-page .goal-ring-wrap { width: 100px; height: 100px; }

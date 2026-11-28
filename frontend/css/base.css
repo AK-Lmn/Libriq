@@ -22,7 +22,6 @@ body {
   overflow-x: hidden;
   background-color: var(--bg-base);
   margin-left: var(--sidebar-width);
-  padding-top: var(--space-4);
 }
 
 body.auth-booting,
@@ -235,7 +234,6 @@ h1[tabindex="-1"]:focus { outline: none; }
   .main-content {
     margin-left: 0;
     margin-top: var(--topbar-height);
-    padding-top: var(--space-2);
   }
 
   .mobile-topbar {
@@ -303,7 +301,6 @@ h1[tabindex="-1"]:focus { outline: none; }
   .main-content {
     margin-left: var(--sidebar-width);
     margin-top: 0;
-    padding-top: var(--space-4);
   }
 }
 

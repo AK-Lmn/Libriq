@@ -99,7 +99,9 @@ assert.match(main.innerHTML, /data-action="update-progress" data-book-id="readin
 assert.match(main.innerHTML, /data-action="show-book-details" data-book-id="reading-1"/);
 assert.doesNotMatch(main.innerHTML, /onclick=/);
 // The title is the page, not a greeting, and filler lines are gone.
-assert.match(main.innerHTML, /<h1 class="greeting-title">Dashboard<\/h1>/);
+assert.match(main.innerHTML, /<header class="page-header dashboard-header">[\s\S]*<h1 class="page-title">Dashboard<\/h1>/);
+assert.match(main.innerHTML, /<p class="page-subtitle"><time datetime="\d{4}-\d{2}-\d{2}">/, 'the date is the subtitle');
+assert.match(main.innerHTML, /<\/div><div class="dashboard-actions">[\s\S]*data-action="open-search"/, 'sync status and Add Book are the header aside');
 assert.doesNotMatch(main.innerHTML, /Welcome back|Good (morning|afternoon|evening)|A quiet moment|greeting-label|greeting-subtitle/);
 assert.doesNotMatch(main.innerHTML, /Continue from where you left off|dashboard-hero-quote/, 'no filler quote when the book has no note');
 assert.doesNotMatch(main.innerHTML, /dashboard-pill">Reading now/, 'no pill that repeats the card title');

@@ -1,7 +1,34 @@
-/* Shared page header: every app page opens with the same title, subtitle
-   and spacing, and nothing above the title. Comes last in the bundle so it
-   wins over the older per-page header rules. */
-html[data-theme] :is(#libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage) > .page-header {
+/* Shared page frame and header. Every app page sits in the same frame (width, side
+   gutter, top padding) and opens with the same title, subtitle and spacing, with
+   nothing above the title. Pages used to pick their own: a 528px centred column on
+   Goals, 64px gutters on Library, 40px on Profile, so the title jumped around as you
+   moved between them. This file comes last in the bundle so it wins over the older
+   per-page rules. */
+:root {
+  --page-max: 1280px;
+  --page-gutter: 40px;
+  --page-top: 40px;
+  --page-bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+}
+@media (max-width: 1199px) {
+  :root { --page-gutter: 32px; }
+}
+@media (max-width: 768px) {
+  :root {
+    --page-gutter: 20px;
+    --page-top: 24px;
+    /* room for the bottom tab bar */
+    --page-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+}
+html[data-theme] :is(#dashboardPage, #libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage, #helpPage, #recommendationsPage) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding: var(--page-top) var(--page-gutter) var(--page-bottom);
+}
+html[data-theme] :is(#dashboardPage, #libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage, #recommendationsPage) > .page-header {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -11,19 +38,19 @@ html[data-theme] :is(#libraryPage, #statusPage, #statsPage, #activityPage, #goal
   padding: 0;
   text-align: left;
 }
-html[data-theme] :is(#libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage) > .page-header > .page-heading {
+html[data-theme] :is(#dashboardPage, #libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage, #recommendationsPage) > .page-header > .page-heading {
   display: block;
   flex: 1 1 320px;
   min-width: 0;
 }
-html[data-theme] :is(#libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage) > .page-header .page-title,
+html[data-theme] :is(#dashboardPage, #libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage, #recommendationsPage) > .page-header .page-title,
 html[data-theme] #helpPage .help-introduction .page-title {
   margin: 0;
   color: var(--text-strong);
   font: 400 40px/1.15 var(--font-serif);
   letter-spacing: -0.8px;
 }
-html[data-theme] :is(#libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage) > .page-header .page-subtitle,
+html[data-theme] :is(#dashboardPage, #libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage, #recommendationsPage) > .page-header .page-subtitle,
 html[data-theme] #helpPage .help-introduction .page-subtitle {
   max-width: 60ch;
   margin: var(--space-2) 0 0;
@@ -32,7 +59,7 @@ html[data-theme] #helpPage .help-introduction .page-subtitle {
   letter-spacing: 0;
 }
 @media (max-width: 767px) {
-  html[data-theme] :is(#libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage) > .page-header { margin-bottom: var(--space-6); }
-  html[data-theme] :is(#libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage) > .page-header .page-title,
+  html[data-theme] :is(#dashboardPage, #libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage, #recommendationsPage) > .page-header { margin-bottom: var(--space-6); }
+  html[data-theme] :is(#dashboardPage, #libraryPage, #statusPage, #statsPage, #activityPage, #goalsPage, #quotesPage, #settingsPage, #profilePage, #recommendationsPage) > .page-header .page-title,
   html[data-theme] #helpPage .help-introduction .page-title { font-size: 32px; letter-spacing: -0.5px; }
 }

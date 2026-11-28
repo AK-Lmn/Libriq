@@ -343,10 +343,10 @@ for (const [name, expectedToken, expectedClass, visibleTokens, run] of checks) {
 
 main.innerHTML = '';
 nav.goTo('recommendations');
-for (let attempt = 0; attempt < 100 && !main.innerHTML.includes('discover-introduction'); attempt += 1) {
+for (let attempt = 0; attempt < 100 && !main.innerHTML.includes('discover-header'); attempt += 1) {
   await new Promise(resolve => setImmediate(resolve));
 }
-if (!main.innerHTML.includes('discover-introduction') || !main.innerHTML.includes('Your next chapter.')) {
+if (!main.innerHTML.includes('discover-header') || !main.innerHTML.includes('Your next chapter')) {
   throw new Error('recommendations page did not render its local recommendation shell');
 }
 if (/\bai recommendations\b|gemini/i.test(main.innerHTML)) {
