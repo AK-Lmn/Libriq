@@ -40,6 +40,13 @@
   font-weight: var(--weight-semi);
 }
 
+.legal h3 {
+  margin: var(--space-6) 0 var(--space-2);
+  color: var(--text-strong);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+}
+
 .legal p, .legal li { color: var(--text-body); line-height: var(--leading-loose); }
 .legal p { margin: 0 0 var(--space-4); }
 .legal ul { margin: 0 0 var(--space-4); padding-left: var(--space-5); list-style: disc; }

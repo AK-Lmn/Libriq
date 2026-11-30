@@ -18,6 +18,66 @@
   <link rel="stylesheet" href="./css/reset.css" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/legal.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does this work with the Kindle app on my phone?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not through this file. My Clippings.txt only exists on Kindle e-readers, while the Kindle apps keep your highlights in your Amazon account and do not create it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does LibriQ connect to my Amazon account?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. LibriQ never signs in to Amazon. It reads the file you choose in your browser, and only the clippings you import are saved to your account."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are bookmarks imported?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Bookmarks contain no text, so they are skipped. Highlights and the notes you typed on the Kindle are imported."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens to the page numbers?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "LibriQ uses the location Kindle recorded for each clipping, so you can find the passage again in the book."
+      }
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "LibriQ",
+      "item": "https://www.libriq.app/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Import your Kindle highlights",
+      "item": "https://www.libriq.app/kindle-highlights.html"
+    }
+  ]
+}
+  </script>
   <script type="module" src="./js/legal.js"></script>
   <script type="module" src="./js/analytics.js"></script>
 </head>
@@ -52,6 +112,12 @@
     </ul>
     <p>Bookmarks are skipped, since they don't contain any text. The file is read in your browser and only the clippings you import are saved to your account.</p>
 
+    <h2>What the file looks like</h2>
+    <p>Each entry in <code>My Clippings.txt</code> starts with the book title and author, then a line with the kind of clipping, its location and the date, then the text itself. Entries are separated by a row of equals signs. LibriQ groups the entries by book, so a long file becomes one set of quotes per title instead of one long list.</p>
+
+    <h2>Finding your quotes afterwards</h2>
+    <p>Every imported highlight appears on its book's details page. The Quotes page collects the passages you have saved from all your books in one place, so a line you marked two years ago is still easy to find when you want it again.</p>
+
     <h2>Reading in the Kindle app instead?</h2>
     <p><code>My Clippings.txt</code> only exists on Kindle e-readers. The Kindle apps for phones, tablets and computers keep highlights in your Amazon account instead and don't create this file, so this import works with highlights made on an e-reader.</p>
 
@@ -60,6 +126,20 @@
 
     <h2>Coming from Goodreads?</h2>
     <p>Import your <a href="./goodreads-import.html">Goodreads library</a> first, then your clippings. The highlights will land on the books you already brought across.</p>
+
+    <section class="faq" id="faq">
+      <h2>Questions</h2>
+      <h3>Does this work with the Kindle app on my phone?</h3>
+      <p>Not through this file. My Clippings.txt only exists on Kindle e-readers, while the Kindle apps keep your highlights in your Amazon account and do not create it.</p>
+      <h3>Does LibriQ connect to my Amazon account?</h3>
+      <p>No. LibriQ never signs in to Amazon. It reads the file you choose in your browser, and only the clippings you import are saved to your account.</p>
+      <h3>Are bookmarks imported?</h3>
+      <p>No. Bookmarks contain no text, so they are skipped. Highlights and the notes you typed on the Kindle are imported.</p>
+      <h3>What happens to the page numbers?</h3>
+      <p>LibriQ uses the location Kindle recorded for each clipping, so you can find the passage again in the book.</p>
+    </section>
+
+    <p>Also moving a reading log across? See the <a href="./goodreads-alternative.html">Goodreads comparison</a> and <a href="./reading-goals-tracker.html">how goals and streaks work</a>.</p>
 
     <p><a href="./">Start your library on LibriQ</a></p>
 
