@@ -61,6 +61,20 @@ test('policy pages point their canonical at the www host', async () => {
   }
 });
 
+test('policy pages have descriptive titles and real descriptions', async () => {
+  const titles = new Set();
+  for (const page of ['privacy', 'terms']) {
+    const html = await read(`frontend/${page}.html`);
+    const title = html.match(/<title>([^<]+)<\/title>/)?.[1] || '';
+    assert.match(title, /LibriQ/, `${page} title names LibriQ`);
+    assert.ok(title.length >= 35 && title.length <= 65, `${page} title is ${title.length} chars, want 35-65`);
+    assert.ok(!titles.has(title), `${page} title is unique`);
+    titles.add(title);
+    const description = meta(html, 'name', 'description') || '';
+    assert.ok(description.length >= 70 && description.length <= 160, `${page} description is ${description.length} chars, want 70-160`);
+  }
+});
+
 test('the sign-in route keeps the descriptive title', async () => {
   const nav = (await read('frontend/js/navigation.js')) + (await read('frontend/js/features/session/sessionPage.js'));
   assert.doesNotMatch(nav, /: 'LibriQ';/, 'no hard-coded bare title');
