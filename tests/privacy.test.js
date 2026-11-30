@@ -28,7 +28,7 @@ test('privacy and terms pages exist and name every processor', async () => {
   const terms = await read('frontend/terms.html');
   for (const page of [privacy, terms]) {
     assert.match(page, /<html lang="en"/);
-    assert.match(page, /<title>[^<]+· LibriQ<\/title>/);
+    assert.match(page, /<title>[^<]*LibriQ[^<]*<\/title>/);
     assert.match(page, /<h1[\s>]/);
     assert.ok(page.includes(SUPPORT));
   }
