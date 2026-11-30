@@ -18,6 +18,66 @@
   <link rel="stylesheet" href="./css/reset.css" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/legal.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does importing change anything on Goodreads?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The export is a copy of your library and LibriQ never connects to your Goodreads account. Nothing on Goodreads changes or is deleted, so you can keep using both."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I import more than once?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Books already in your LibriQ library are skipped, so importing a newer export adds only the books that are new."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are my read dates kept?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. The date you finished a book is kept, so it counts in the right month on the statistics page and towards your yearly goal."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is my Goodreads file uploaded anywhere?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. LibriQ reads the file in your browser, and only the books you confirm in the preview are saved to your account."
+      }
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "LibriQ",
+      "item": "https://www.libriq.app/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Import your Goodreads library",
+      "item": "https://www.libriq.app/goodreads-import.html"
+    }
+  ]
+}
+  </script>
   <script type="module" src="./js/legal.js"></script>
   <script type="module" src="./js/analytics.js"></script>
 </head>
@@ -55,13 +115,33 @@
     <p>Imported books behave like any other: update your page, add notes and quotes, or move a book to another shelf. Finished books count towards your yearly goal and show up in your statistics. If you are signed in on more than one device, the library syncs to all of them.</p>
     <p>Before a large import, export a backup of your current library from Settings. It takes a second and gives you a copy to go back to.</p>
 
+    <h2>How books are matched</h2>
+    <p>LibriQ compares each row of the export with your library by ISBN or by title and author. A book that is already there is not added a second time. If it is there without a finish date and the export has a read date, the date is filled in. For books marked as read but with no read date, LibriQ uses the date you added the book to Goodreads, so they still count in your statistics.</p>
+
+    <h2>Covers and details</h2>
+    <p>The export carries page counts, publishers and publication years, and LibriQ keeps them. Covers and descriptions are not in the file, so LibriQ fetches them from Open Library and Google Books when it finds a match. A book with no match shows a plain typeset cover until you add one.</p>
+
     <h2>Have Kindle highlights too?</h2>
     <p>You can <a href="./kindle-highlights.html">import your Kindle highlights</a> as well, and they will attach to the same books.</p>
+
+    <section class="faq" id="faq">
+      <h2>Questions</h2>
+      <h3>Does importing change anything on Goodreads?</h3>
+      <p>No. The export is a copy of your library and LibriQ never connects to your Goodreads account. Nothing on Goodreads changes or is deleted, so you can keep using both.</p>
+      <h3>Can I import more than once?</h3>
+      <p>Yes. Books already in your LibriQ library are skipped, so importing a newer export adds only the books that are new.</p>
+      <h3>Are my read dates kept?</h3>
+      <p>Yes. The date you finished a book is kept, so it counts in the right month on the statistics page and towards your yearly goal.</p>
+      <h3>Is my Goodreads file uploaded anywhere?</h3>
+      <p>No. LibriQ reads the file in your browser, and only the books you confirm in the preview are saved to your account.</p>
+    </section>
+
+    <p>Thinking about leaving Goodreads for good? See <a href="./goodreads-alternative.html">how LibriQ compares</a>, or <a href="./reading-goals-tracker.html">how goals and streaks work</a>.</p>
 
     <p><a href="./">Start your library on LibriQ</a></p>
 
     <footer class="legal-footer">
-      <a href="./">Open LibriQ</a><a href="./kindle-highlights.html">Kindle highlights</a><a href="./private-reading-tracker.html">No ads, no feed</a><a href="./privacy.html">Privacy</a>
+      <a href="./">Open LibriQ</a><a href="./kindle-highlights.html">Kindle highlights</a><a href="./goodreads-alternative.html">Goodreads alternative</a><a href="./private-reading-tracker.html">No ads, no feed</a><a href="./privacy.html">Privacy</a>
     </footer>
   </main>
 </body>

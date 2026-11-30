@@ -66,7 +66,7 @@ test('the sign-in route keeps the descriptive title', async () => {
   assert.doesNotMatch(nav, /: 'LibriQ';/, 'no hard-coded bare title');
 });
 
-const FEATURE_PAGES = ['goodreads-import', 'kindle-highlights', 'private-reading-tracker'];
+const FEATURE_PAGES = ['goodreads-import', 'kindle-highlights', 'private-reading-tracker', 'goodreads-alternative', 'reading-goals-tracker'];
 const words = html => html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
 
 test('the home page ships a static landing block crawlers can read without JavaScript', async () => {
@@ -95,7 +95,7 @@ test('feature pages have their own title, description, canonical, h1 and real co
     assert.equal(meta(html, 'property', 'og:url'), `${ORIGIN}/${page}.html`);
     assert.match(meta(html, 'property', 'og:image') || '', new RegExp(`^${ORIGIN}/`));
     assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${page} has one h1`);
-    assert.ok(words(html.match(/<main[\s\S]*<\/main>/)[0]) >= 300, `${page} has at least 300 words`);
+    assert.ok(words(html.match(/<main[\s\S]*<\/main>/)[0]) >= 550, `${page} has at least 550 words`);
     assert.match(html, /href="\.\/"[^>]*>[^<]*(Start|Create|Open)/, `${page} links back to the app`);
     assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)(?![^>]*application\/ld\+json)[^>]*>/, `${page} has no inline scripts (CSP)`);
   }
