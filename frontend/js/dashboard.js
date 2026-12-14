@@ -197,7 +197,7 @@ function buildFeaturedReadingHero(book) {
   return `
     <div class="dashboard-hero-card">
       <div class="dashboard-hero-cover">
-        ${Utils.buildCover(book, 'cover-xl')}
+        ${Utils.buildCover(book, 'cover-xl', { threeD: true })}
       </div>
       <div class="dashboard-hero-content">
         ${genre ? `<span class="dashboard-pill">${Utils.sanitize(genre)}</span>` : ''}

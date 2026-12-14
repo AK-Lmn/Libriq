@@ -791,7 +791,7 @@ export const Library = (() => {
       : pageCount ? `${pageCount} pages` : 'Page count unavailable';
 
     card.innerHTML = `
-      ${Utils.buildCover(book, 'cover-md')}
+      ${Utils.buildCover(book, 'cover-md', { threeD: true })}
       <div class="book-card-info">
         <button type="button" class="btn btn-icon btn-sm card-fav-btn ${book.isFavorite ? 'active' : ''}" data-action="toggle-favorite" aria-label="${book.isFavorite ? 'Unfavorite' : 'Favorite'} ${Utils.sanitize(book.title)}" aria-pressed="${Boolean(book.isFavorite)}">
           ${icon(book.isFavorite ? 'heart-active' : 'heart')}${icon(book.isFavorite ? 'bookmark-active' : 'bookmark')}

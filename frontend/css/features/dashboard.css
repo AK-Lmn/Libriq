@@ -51,6 +51,8 @@
 .dashboard-hero-cover::after { content: ''; position: absolute; inset: auto 8px 8px; height: 44px; background: url('../../assets/dashboard/desktop-book-pedestal-shadow.svg') center/contain no-repeat; pointer-events: none; }
 .dashboard-hero-cover .book-cover { width: 172px; height: 260px; max-width: 100%; transform: rotate(-6deg); z-index: 1; border-radius: 4px; box-shadow: 8px 16px 24px rgba(0,0,0,0.4); }
 .dashboard-hero-cover img.book-cover { object-fit: cover; }
+/* The hero book is the 3D book: wide enough to show the page edge, which is the progress. */
+.dashboard-hero-cover .book-3d { --b3d-angle: -30deg; width: 172px; max-width: 100%; flex: none; z-index: 1; }
 .dashboard-hero-content { min-width: 0; position: relative; }
 .dashboard-pill { display: inline-block; padding: 4px 12px; margin: 0 40px 16px 0; border-radius: var(--radius-full); background: var(--glass-fill-2); color: var(--text-body); font-size: 12px; }
 .dashboard-hero-title { margin: 0 0 4px; padding-right: 44px; color: var(--text-strong); font: 400 32px/1.2 var(--font-serif); overflow-wrap: anywhere; }
@@ -275,6 +277,7 @@
   .dashboard-hero-card { grid-template-columns: minmax(0, 1fr); gap: 24px; min-height: 0; }
   .dashboard-hero-cover { min-height: 232px; }
   .dashboard-hero-cover .book-cover { width: 140px; height: 212px; }
+  .dashboard-hero-cover .book-3d { width: 140px; }
   .dashboard-hero-title { font-size: 26px; }
   .dashboard-hero-author { font-size: 13px; }
   .dashboard-hero-quote { font-size: 13px; }

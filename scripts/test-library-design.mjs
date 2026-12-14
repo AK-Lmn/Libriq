@@ -88,7 +88,15 @@ async function verify(page, name, { width, shelf, empty, reduced, shell }) {
     return { width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
       overflowing: [...document.querySelectorAll('#libraryPage *, #statusPage *')].filter(el => el.getClientRects().length && getComputedStyle(el).position !== 'absolute' && !inScroller(el) && el.getBoundingClientRect().right > innerWidth + 1).map(el => el.className),
       columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
-      card: card && { width: card.getBoundingClientRect().width, height: card.getBoundingClientRect().height, cover: card.querySelector('.book-cover').getBoundingClientRect().height, coverWidth: card.querySelector('.book-cover').getBoundingClientRect().width, blur: getComputedStyle(card).backdropFilter, fill: getComputedStyle(card).backgroundColor, border: parseFloat(getComputedStyle(card).borderTopWidth), titleFont: getComputedStyle(card.querySelector('.book-card-title')).fontFamily,
+      books3d: [...document.querySelectorAll('.book-card')].map(c => {
+        const object = c.querySelector('.book-3d .book-3d-object');
+        const box = object?.getBoundingClientRect();
+        // elementFromPoint only sees the viewport, so a card below the fold is not hit-tested.
+        const visible = box && box.top >= 0 && box.bottom <= innerHeight;
+        const hit = visible && document.elementFromPoint(box.left + box.width * 0.4, box.top + box.height / 2);
+        return { cover: Boolean(c.querySelector('.b3d-front > .book-cover')), tested: Boolean(visible), faceOnTop: !visible || Boolean(hit?.closest('.b3d-front')) };
+      }),
+      card: card && { width: card.getBoundingClientRect().width, height: card.getBoundingClientRect().height, cover: (card.querySelector('.book-3d') || card.querySelector('.book-cover')).offsetHeight, coverWidth: (card.querySelector('.book-3d') || card.querySelector('.book-cover')).offsetWidth, blur: getComputedStyle(card).backdropFilter, fill: getComputedStyle(card).backgroundColor, border: parseFloat(getComputedStyle(card).borderTopWidth), titleFont: getComputedStyle(card.querySelector('.book-card-title')).fontFamily,
         small: [...card.querySelectorAll('*')].filter(el => el.getClientRects().length && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 12 && !el.closest('.book-cover')).map(el => `${el.className} ${getComputedStyle(el).fontSize}`),
         summaryWidth: card.querySelector('summary').getBoundingClientRect().width },
       tools: (() => {
@@ -108,6 +116,7 @@ async function verify(page, name, { width, shelf, empty, reduced, shell }) {
     const inner = Math.min(shell ? width - 240 : width, 1280) - 2 * gutter;
     const columns = width < 768 ? 2 : Math.floor((inner + 20) / 188);
     assert.equal(geometry.columns, columns, name);
+    assert.ok(geometry.books3d.some(b => b.tested) && geometry.books3d.every(b => b.cover && b.faceOnTop), `${name}: every card shows its cover as the front of a 3D book, cover face on top: ${JSON.stringify(geometry.books3d)}`);
     assert.ok(geometry.card.titleFont.includes('Lora'), `${name}: local Lora typography`);
     assert.ok(Math.abs(geometry.card.cover - geometry.card.coverWidth * 1.5) <= 1.5, `${name}: covers are 2:3, got ${geometry.card.coverWidth}x${geometry.card.cover}`);
     assert.equal(geometry.card.border, 0, `${name}: the card is not a bordered box, the cover is the hero`);

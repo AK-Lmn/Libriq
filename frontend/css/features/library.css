@@ -228,6 +228,8 @@
   transform: none;
   transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
 }
+/* The cover in a card is a fluid 3D book: the grid cell sets its width. */
+:is(#libraryPage, #statusPage) .book-card > .book-3d { --b3d-tilt: -3deg; flex: none; margin: 0; }
 :is(#libraryPage, #statusPage) .book-card > .book-cover::before,
 :is(#libraryPage, #statusPage) .book-card > .book-cover::after { content: none; }
 :is(#libraryPage, #statusPage) .book-card:hover > .book-cover { transform: translateY(-4px); box-shadow: var(--shadow-book-hover, var(--shadow-cover)); }

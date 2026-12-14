@@ -1476,6 +1476,21 @@ html:not([data-theme="dark"]) #recommendationsPage .recommendations-intro-meta .
   perspective: 1100px;
 }
 
+/* Fluid: the page sets the width, and the book is derived from it. The element is its own
+   size container, so its faces can use 100cqw as the cover width. */
+.book-3d[data-fluid] {
+  --b3d-angle: -22deg;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  container-type: inline-size;
+}
+.book-3d[data-fluid] .book-3d-object {
+  --b3d-w: 100cqw;
+  --b3d-h: 150cqw;
+  --b3d-d: calc(100cqw * var(--b3d-r, 0.12));
+}
+
 .book-3d-object {
   position: relative;
   width: 100%;
@@ -1504,6 +1519,20 @@ html:not([data-theme="dark"]) #recommendationsPage .recommendations-intro-meta .
   background: linear-gradient(160deg, var(--b3d-from), var(--b3d-to));
 }
 .b3d-front > * { width: 100%; height: 100%; min-width: 0; margin: 0; aspect-ratio: auto; }
+/* The flat cover keeps its markup (so its selectors and image fallback still work) but drops
+   its own box chrome here: the 3D faces supply the depth, crease and shadow. */
+.book-3d .b3d-front > .book-cover {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none !important;
+  transition: none;
+}
+.book-3d .b3d-front > .book-cover::before,
+.book-3d .b3d-front > .book-cover::after { content: none; }
+.book-3d .b3d-front > .book-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; box-shadow: none; transform: none; }
 /* A hinge crease and a soft sheen, so the cover reads as a board and not a sticker. */
 .b3d-front::after {
   content: "";
@@ -6129,6 +6158,8 @@ html[data-theme] #settingsPage .settings-footer span { font: 400 10px var(--font
   transform: none;
   transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
 }
+/* The cover in a card is a fluid 3D book: the grid cell sets its width. */
+:is(#libraryPage, #statusPage) .book-card > .book-3d { --b3d-tilt: -3deg; flex: none; margin: 0; }
 :is(#libraryPage, #statusPage) .book-card > .book-cover::before,
 :is(#libraryPage, #statusPage) .book-card > .book-cover::after { content: none; }
 :is(#libraryPage, #statusPage) .book-card:hover > .book-cover { transform: translateY(-4px); box-shadow: var(--shadow-book-hover, var(--shadow-cover)); }

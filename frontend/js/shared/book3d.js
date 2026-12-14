@@ -37,24 +37,32 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ESCAPE
 
 // `cover` is the front face's markup, usually Utils.buildCover(book). `tint` is the
 // [from, to] pair that colours the spine and back to match the cover.
-export function renderBook3D(book, { cover = '', width = 160, tint = ['#2f3b4d', '#1c2430'], angle = -32, spin = false } = {}) {
-  const w = Number(width) > 0 ? Number(width) : 160;
-  const h = trim(w * 1.5);
-  const d = trim(w * bookDepthRatio(book?.pageCount));
+// With `fluid`, the markup carries ratios instead of pixel sizes and the page's CSS sets the
+// width (a grid cell, a hero slot); the stylesheet derives height and depth from it. A fluid
+// book leaves out the spine text unless `spineText` is set: on pages where the spine faces
+// away, it would be unseen text.
+export function renderBook3D(book, { cover = '', width = 160, tint = ['#2f3b4d', '#1c2430'], angle, spin = false, fluid = false, spineText = !fluid } = {}) {
   const read = trim(readFraction(book));
   const [from, to] = tint;
-  const style = [
-    `--b3d-w:${trim(w)}px`, `--b3d-h:${h}px`, `--b3d-d:${d}px`, `--b3d-read:${read}`,
-    `--b3d-angle:${trim(Number(angle) || 0)}deg`, `--b3d-from:${escapeHtml(from)}`, `--b3d-to:${escapeHtml(to)}`,
-  ].join(';');
+  const turn = `--b3d-angle:${trim(Number(angle ?? -32) || 0)}deg`;
+  const shared = [`--b3d-read:${read}`, `--b3d-from:${escapeHtml(from)}`, `--b3d-to:${escapeHtml(to)}`];
+  let style;
+  if (fluid) {
+    // The page's CSS owns the resting angle (see .book-3d[data-fluid]); only an explicit one is inline.
+    style = [`--b3d-r:${trim(bookDepthRatio(book?.pageCount))}`, ...(angle === undefined ? [] : [turn]), ...shared].join(';');
+  } else {
+    shared.push(turn);
+    const w = Number(width) > 0 ? Number(width) : 160;
+    style = [`--b3d-w:${trim(w)}px`, `--b3d-h:${trim(w * 1.5)}px`, `--b3d-d:${trim(w * bookDepthRatio(book?.pageCount))}px`, ...shared].join(';');
+  }
   const title = escapeHtml(book?.title);
   const author = escapeHtml(book?.author);
-  return `<div class="book-3d"${spin ? ' data-spin="true"' : ''} style="${style}">
+  return `<div class="book-3d"${fluid ? ' data-fluid="true"' : ''}${spin ? ' data-spin="true"' : ''} style="${style}">
     <div class="b3d-shadow" aria-hidden="true"></div>
     <div class="book-3d-object">
       <div class="b3d-face b3d-front">${cover}</div>
       <div class="b3d-face b3d-back" aria-hidden="true"></div>
-      <div class="b3d-face b3d-spine" aria-hidden="true"><span class="b3d-spine-title">${title}</span>${author ? `<span class="b3d-spine-author">${author}</span>` : ''}</div>
+      <div class="b3d-face b3d-spine" aria-hidden="true">${spineText ? `<span class="b3d-spine-title">${title}</span>${author ? `<span class="b3d-spine-author">${author}</span>` : ''}` : ''}</div>
       <div class="b3d-face b3d-pages" aria-hidden="true"></div>
       <div class="b3d-face b3d-top" aria-hidden="true"></div>
       <div class="b3d-face b3d-bottom" aria-hidden="true"></div>

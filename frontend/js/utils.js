@@ -1,6 +1,7 @@
 import { LIBRIQ } from './data.js';
 import { AccessibleDialog } from './components/ui/dialog.js';
 import { coverImgAttrs } from './shared/coverSize.js';
+import { renderBook3D } from './shared/book3d.js';
 
 const dialogControllers = new WeakMap();
 
@@ -64,6 +65,26 @@ function _coverPalette(key) {
 }
 
 let _delegatedHandlersInstalled = false;
+
+function _buildFlatCover(book, sizeClass) {
+  const coverUrl = _safeCoverUrl(book.coverUrl);
+  if (coverUrl) {
+    // Whoever renders a cover gets the fallback listener, even without the app boot.
+    if (typeof document !== 'undefined') Utils.installDelegatedHandlers(document);
+    return `
+      <div class="book-cover ${sizeClass}" data-cover-fallback="true" data-cover-title="${Utils.sanitize(book.title)}" data-cover-author="${Utils.sanitize(book.author || '')}">
+        <img ${coverImgAttrs(coverUrl, sizeClass, Utils.sanitize)}
+             alt="Cover of ${Utils.sanitize(book.title)}"
+             loading="lazy"
+             referrerpolicy="no-referrer"
+             decoding="async">
+      </div>`;
+  }
+  return `
+    <div class="book-cover ${sizeClass}">
+      ${Utils.buildCoverPlaceholder(book.title, book.author)}
+    </div>`;
+}
 
 export const Utils = {
 
@@ -224,24 +245,12 @@ export const Utils = {
     return map[status] || 'ph-book';
   },
 
-  buildCover(book, sizeClass = 'cover-md') {
-    const coverUrl = _safeCoverUrl(book.coverUrl);
-    if (coverUrl) {
-      // Whoever renders a cover gets the fallback listener, even without the app boot.
-      if (typeof document !== 'undefined') Utils.installDelegatedHandlers(document);
-      return `
-        <div class="book-cover ${sizeClass}" data-cover-fallback="true" data-cover-title="${Utils.sanitize(book.title)}" data-cover-author="${Utils.sanitize(book.author || '')}">
-          <img ${coverImgAttrs(coverUrl, sizeClass, Utils.sanitize)}
-               alt="Cover of ${Utils.sanitize(book.title)}"
-               loading="lazy"
-               referrerpolicy="no-referrer"
-               decoding="async">
-        </div>`;
-    }
-    return `
-      <div class="book-cover ${sizeClass}">
-        ${Utils.buildCoverPlaceholder(book.title, book.author)}
-      </div>`;
+  // `{ threeD: true }` draws the same cover as the front of a 3D book (see shared/book3d.js).
+  // The page's CSS sets its width. Everything else keeps the flat cover.
+  buildCover(book, sizeClass = 'cover-md', { threeD = false } = {}) {
+    const flat = _buildFlatCover(book, sizeClass);
+    if (!threeD) return flat;
+    return renderBook3D(book, { cover: flat.trim(), tint: _coverPalette(`${book.title}|${book.author || ''}`), fluid: true });
   },
 
   // Called once at boot (appModules.js). Not run on import so the module
