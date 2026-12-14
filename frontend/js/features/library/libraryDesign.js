@@ -1,5 +1,4 @@
-import { escapeHtml } from '../../shared/escapeHtml.js';
-import { coverImgAttrs } from '../../shared/coverSize.js';
+import { bookDepthRatio, readFraction, renderBook3D } from '../../shared/book3d.js';
 export const librarySortOptions = [
   ['recently-added', 'Recently added'], ['title-az', 'Title A-Z'],
   ['author-az', 'Author A-Z'], ['highest-rated', 'Highest rated'],
@@ -88,16 +87,41 @@ export function getSpinePalette(book) {
   };
 }
 
+const MIN_SPINE_DEPTH = 28; // px; below this a 12px title no longer fits across the spine
+
+// The two colours that tint the spine and back faces, taken from the palette's gradient.
+export function paletteTint(palette) {
+  const colours = String(palette?.bg || '').match(/#[0-9a-f]{6}/gi) || ['#1F2937', '#111827'];
+  return [colours[0], colours[1] || colours[0]];
+}
+
+// A book on the shelf is a real-sized 3D book: height from the book's hash (so a shelf does not
+// reshuffle), cover 2:3, thickness from the page count with a floor so the title stays readable.
+export function spineGeometry(book) {
+  const { height } = getSpinePalette(book);
+  const coverWidth = Math.round(height / 1.5);
+  const depth = Math.max(MIN_SPINE_DEPTH, Math.round(coverWidth * bookDepthRatio(book?.pageCount)));
+  return { height, coverWidth, depth };
+}
+
+// What a screen reader (and the tooltip) says about a spine: the book and how far along it is.
+export function spineLabel(book) {
+  const base = `${book?.title} by ${book?.author || 'Unknown author'}`;
+  switch (book?.status) {
+    case 'reading': {
+      const read = Math.round(readFraction(book) * 100);
+      return read > 0 ? `${base}, reading, ${read}% read` : `${base}, reading`;
+    }
+    case 'finished': return Number(book.rating) > 0 ? `${base}, finished, rated ${book.rating} of 5` : `${base}, finished`;
+    case 'wishlist': return `${base}, want to read`;
+    case 'dnf': return `${base}, set aside`;
+    default: return base;
+  }
+}
+
 export function buildBookSpine(book, utils, actions = {}) {
-  const sanitize = utils?.sanitize || escapeHtml;
-  const { palette, height } = getSpinePalette(book);
-  const pages = Math.max(80, Math.min(1000, Number(book.pageCount) || 280));
-  const width = Math.max(30, Math.min(52, 28 + Math.round((pages - 80) / 920 * 24)));
-  const currentPage = Math.max(0, Number(book.currentPage) || 0);
-  const totalPages = Math.max(0, Number(book.pageCount) || 0);
-  const pct = totalPages > 0 ? Math.round((currentPage / totalPages) * 100) : 0;
-  const isReading = book.status === 'reading';
-  const isFinished = book.status === 'finished';
+  const { palette } = getSpinePalette(book);
+  const { height, coverWidth, depth } = spineGeometry(book);
 
   const spine = document.createElement('div');
   spine.className = 'book-spine';
@@ -106,38 +130,19 @@ export function buildBookSpine(book, utils, actions = {}) {
   spine.dataset.action = 'show-book-details';
   spine.setAttribute('role', 'button');
   spine.setAttribute('tabindex', '0');
-  spine.setAttribute('aria-label', `${book.title} by ${book.author || 'Unknown'}`);
-  spine.style.setProperty('--spine-bg', palette.bg);
-  spine.style.setProperty('--spine-text', palette.text);
+  const label = spineLabel(book);
+  spine.setAttribute('aria-label', label);
+  spine.title = label;
   spine.style.setProperty('--spine-accent', palette.accent);
-  spine.style.setProperty('--spine-border', palette.border);
-  spine.style.setProperty('--spine-height', `${height}px`);
-  spine.style.setProperty('--spine-width', `${width}px`);
+  spine.style.setProperty('--spine-w', `${depth}px`);
+  spine.style.setProperty('--spine-h', `${height}px`);
 
+  // The book stands with its spine out (the CSS sets the turn); the cover is the front face.
+  const book3d = renderBook3D(book, { cover: utils.buildCover(book, 'cover-md').trim(), width: coverWidth, tint: paletteTint(palette), minDepth: MIN_SPINE_DEPTH, spineText: true });
   spine.innerHTML = `
-    <div class="spine-top-accent"></div>
-    <div class="spine-ribbon"></div>
-    <div class="spine-content">
-      <div class="spine-title">${sanitize(book.title)}</div>
-      <div class="spine-author">${sanitize(book.author || '')}</div>
-    </div>
-    <div class="spine-bottom-accent"></div>
+    ${book.status === 'reading' ? '<div class="spine-ribbon" aria-hidden="true"></div>' : ''}
+    ${book3d}
     ${book.isFavorite ? '<span class="spine-favorite-star" title="Favorite"><i class="ph-fill ph-star" aria-hidden="true"></i></span>' : ''}
-    <div class="spine-popover">
-      <div class="spine-popover-cover">
-        ${book.coverUrl ? `<img ${coverImgAttrs(book.coverUrl, 'cover-sm', sanitize)} alt="" loading="lazy" decoding="async" />` : '<div class="spine-popover-no-cover"><i class="ph ph-book" aria-hidden="true"></i></div>'}
-      </div>
-      <div class="spine-popover-info">
-        <strong class="spine-popover-title">${sanitize(book.title)}</strong>
-        <span class="spine-popover-author">${sanitize(book.author || 'Unknown')}</span>
-        <div class="spine-popover-meta">
-          ${isReading ? `<span class="spine-status-badge reading">Reading · ${currentPage}/${totalPages} (${pct}%)</span>` : ''}
-          ${isFinished ? `<span class="spine-status-badge finished">Finished ${book.rating ? `· ${sanitize(book.rating)}/5` : ''}</span>` : ''}
-          ${book.status === 'wishlist' ? '<span class="spine-status-badge wishlist">Want to Read</span>' : ''}
-        </div>
-        <span class="spine-popover-hint">Click to inspect</span>
-      </div>
-    </div>
   `;
 
   spine.addEventListener('click', (e) => {
@@ -154,6 +159,31 @@ export function buildBookSpine(book, utils, actions = {}) {
   return spine;
 }
 
+const SHELF_GAP = 8;     // px between spines (matches .bookshelf-spines gap)
+const BOOKS_PER_SHELF = 10;
+
+// Split books into shelves so each row's spines fit `available` px, with at most ten to a shelf.
+// A row always holds at least one book, whatever its width.
+export function packShelves(books, available, { gap = SHELF_GAP, max = BOOKS_PER_SHELF } = {}) {
+  const rows = [];
+  let row = [];
+  let width = 0;
+  for (const book of books) {
+    const depth = spineGeometry(book).depth;
+    const next = row.length ? width + gap + depth : depth;
+    if (row.length && (next > available || row.length >= max)) {
+      rows.push(row);
+      row = [book];
+      width = depth;
+    } else {
+      row.push(book);
+      width = next;
+    }
+  }
+  if (row.length) rows.push(row);
+  return rows;
+}
+
 export function renderBookshelfView(books, container, utils, actions = {}, { append = false } = {}) {
   const existing = append ? container.querySelector?.('.bookshelf-showcase') : null;
   if (!append) container.innerHTML = '';
@@ -162,9 +192,10 @@ export function renderBookshelfView(books, container, utils, actions = {}, { app
   const showcase = existing || document.createElement('div');
   showcase.className = 'bookshelf-showcase';
 
-  const BOOKS_PER_SHELF = 10;
-  for (let i = 0; i < books.length; i += BOOKS_PER_SHELF) {
-    const chunk = books.slice(i, i + BOOKS_PER_SHELF);
+  // The row's side padding is 48px, or 16px on a phone (see .bookshelf-spines).
+  const viewport = typeof window !== 'undefined' ? window.innerWidth : 1200;
+  const available = (container.clientWidth || viewport) - 2 * (viewport < 600 ? 16 : 48);
+  for (const chunk of packShelves(books, available)) {
     const tier = document.createElement('div');
     tier.className = 'bookshelf-tier';
 

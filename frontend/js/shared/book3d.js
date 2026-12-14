@@ -40,8 +40,8 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ESCAPE
 // With `fluid`, the markup carries ratios instead of pixel sizes and the page's CSS sets the
 // width (a grid cell, a hero slot); the stylesheet derives height and depth from it. A fluid
 // book leaves out the spine text unless `spineText` is set: on pages where the spine faces
-// away, it would be unseen text.
-export function renderBook3D(book, { cover = '', width = 160, tint = ['#2f3b4d', '#1c2430'], angle, spin = false, fluid = false, spineText = !fluid } = {}) {
+// away, it would be unseen text. Without an `angle`, the page's CSS (or the default) sets the turn.
+export function renderBook3D(book, { cover = '', width = 160, tint = ['#2f3b4d', '#1c2430'], angle, spin = false, fluid = false, spineText = !fluid, minDepth = 0 } = {}) {
   const read = trim(readFraction(book));
   const [from, to] = tint;
   const turn = `--b3d-angle:${trim(Number(angle ?? -32) || 0)}deg`;
@@ -51,9 +51,10 @@ export function renderBook3D(book, { cover = '', width = 160, tint = ['#2f3b4d',
     // The page's CSS owns the resting angle (see .book-3d[data-fluid]); only an explicit one is inline.
     style = [`--b3d-r:${trim(bookDepthRatio(book?.pageCount))}`, ...(angle === undefined ? [] : [turn]), ...shared].join(';');
   } else {
-    shared.push(turn);
     const w = Number(width) > 0 ? Number(width) : 160;
-    style = [`--b3d-w:${trim(w)}px`, `--b3d-h:${trim(w * 1.5)}px`, `--b3d-d:${trim(w * bookDepthRatio(book?.pageCount))}px`, ...shared].join(';');
+    // `minDepth` (px) keeps a thin book from getting a spine too narrow to read; it never thins a thick one.
+    const depth = Math.max(Number(minDepth) || 0, w * bookDepthRatio(book?.pageCount));
+    style = [`--b3d-w:${trim(w)}px`, `--b3d-h:${trim(w * 1.5)}px`, `--b3d-d:${trim(depth)}px`, ...(angle === undefined ? [] : [turn]), ...shared].join(';');
   }
   const title = escapeHtml(book?.title);
   const author = escapeHtml(book?.author);

@@ -16,7 +16,9 @@ test('escapeHtml escapes every HTML-significant character', () => {
 test('no module falls back to unescaped text when Utils is missing', async () => {
   const design = await read('frontend/js/features/library/libraryDesign.js');
   assert.doesNotMatch(design, /sanitize\s*\|\|\s*\(\s*\w+\s*=>\s*String\(/, 'identity sanitize fallback');
-  assert.match(design, /utils\?\.sanitize \|\| escapeHtml/);
+  // Book text reaches markup only through renderBook3D (which escapes it) and utils.buildCover; labels go in with setAttribute.
+  assert.doesNotMatch(design, /innerHTML\s*=\s*`[^`]*\$\{[^}]*\bbook\??\.(title|author)\b/, 'book text interpolated into shelf markup');
+  assert.match(design, /renderBook3D\(book,/);
   for (const file of [
     'frontend/js/features/goodreadsImport/goodreadsImportPage.js',
     'frontend/js/features/kindleImport/kindleImportPage.js',
