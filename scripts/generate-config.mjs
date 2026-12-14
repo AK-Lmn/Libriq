@@ -184,6 +184,7 @@ async function bundleCss() {
   const files = [
     'components/button.css',
     'components/card.css',
+    'components/book-3d.css',
     'components/toast.css',
     'components/form.css',
     'components/polish.css',
