@@ -242,3 +242,24 @@
   #statsPage :is(.stat-card, .goal-widget), #activityPage .activity-list { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 [data-theme="light"] :is(#statsPage, #activityPage) img[src*="/insights/"] { filter: brightness(.55); }
+
+/* Yearly Recap: share the year's shelf as an image. */
+#statsPage .recap-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3); }
+#statsPage .recap-share { min-height: 44px; }
+.shelf-share-panel { width: min(560px, calc(100vw - 32px)); }
+.shelf-share-preview {
+  display: grid;
+  place-items: center;
+  /* Fits the dialog (max 720px; header, footer and status take ~260px), so nothing scrolls. */
+  width: min(100%, calc(min(100dvh - 360px, 460px) * 0.8));
+  min-width: min(100%, 240px);
+  aspect-ratio: 4 / 5;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--glass-fill-2);
+}
+.shelf-share-image { display: block; width: 100%; height: 100%; object-fit: contain; }
+.shelf-share-status { min-height: 1.4em; margin: var(--space-3) 0 0; color: var(--text-secondary); font-size: 14px; text-align: center; }
+.shelf-share-footer { display: flex; justify-content: flex-end; }
+.shelf-share-footer .btn { min-height: 44px; }

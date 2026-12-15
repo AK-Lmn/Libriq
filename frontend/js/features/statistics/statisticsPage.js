@@ -1,6 +1,7 @@
 import { buildYearlyRecap, getRecapYears } from './statisticsCalculations.js';
 import { chartDataTable, chartGroupAttrs, chartBarAttrs } from '../../shared/chartTable.js';
 import { pageHeader } from '../../shared/pageHeader.js';
+import { openShelfShare } from '../../shared/shelfShare.js';
 
 const icon = name => `<img class="insights-icon" src="assets/revamp/insights/stats-${name}.svg" alt="" />`;
 
@@ -10,6 +11,7 @@ export function createStatisticsPage({ storage, utils, constants, actions, docum
   }
   const pageDocument = documentRoot || globalThis.document;
   let boundMain = null;
+  let shareState = null; // the shown recap, for the share button
 
   function renderStatsPage() {
     const main = pageDocument.getElementById('mainContent');
@@ -27,6 +29,7 @@ export function createStatisticsPage({ storage, utils, constants, actions, docum
     const selectedYear = years.includes(storedYear) ? storedYear : currentYear;
     const recap = buildYearlyRecap(books, selectedYear, { finishedStatus: constants.STATUS.FINISHED, monthLabels: constants.MONTHS });
     const goal = Math.max(0, Number(goals.yearly) || 0);
+    shareState = { books: recap.finishedBooks, year: selectedYear, pages: recap.pagesRead };
 
     main.innerHTML = `
       <div class="page stats-page" id="statsPage">
@@ -53,9 +56,12 @@ export function createStatisticsPage({ storage, utils, constants, actions, docum
         <section class="goal-widget stats-recap">
           <div class="goal-header">
             <div><h2 class="goal-title">Yearly Recap</h2><p class="stats-section-meta">A year in pages, so far.</p></div>
-            <select id="recapYearSelect" aria-label="Recap year">
-              ${years.map(year => `<option value="${year}" ${year === selectedYear ? 'selected' : ''}>${year}</option>`).join('')}
-            </select>
+            <div class="recap-actions">
+              ${recap.finishedCount ? '<button class="btn btn-secondary recap-share" type="button" data-action="share-recap-shelf">Share your shelf</button>' : ''}
+              <select id="recapYearSelect" aria-label="Recap year">
+                ${years.map(year => `<option value="${year}" ${year === selectedYear ? 'selected' : ''}>${year}</option>`).join('')}
+              </select>
+            </div>
           </div>
           ${recap.missingFinishDates ? `
             <div class="stats-metadata-notice"><i class="ph ph-calendar-warning" aria-hidden="true"></i>
@@ -137,6 +143,7 @@ export function createStatisticsPage({ storage, utils, constants, actions, docum
         const trigger = event.target.closest?.('[data-action]');
         if (trigger?.dataset.action === 'open-search') actions.openSearch?.();
         if (trigger?.dataset.action === 'open-library') actions.navigate?.('library');
+        if (trigger?.dataset.action === 'share-recap-shelf' && shareState) openShelfShare({ ...shareState, trigger, doc: pageDocument });
       });
     }
   }

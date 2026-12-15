@@ -58,6 +58,9 @@ const COVER_PALETTES = [
   ['#2b2f6b', '#1b1e45'], ['#1f4d45', '#13312c'], ['#6b2a3e', '#451b28'],
   ['#6e4b1e', '#47300f'], ['#2f3b4d', '#1c2430'], ['#4b2a66', '#2f1a42'],
 ];
+// Also used by the shelf image, which draws covers that have no image.
+export function coverPalette(key) { return _coverPalette(key); }
+
 function _coverPalette(key) {
   let hash = 0;
   for (const ch of String(key)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;

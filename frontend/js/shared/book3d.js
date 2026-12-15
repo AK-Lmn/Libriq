@@ -40,7 +40,7 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ESCAPE
 // With `fluid`, the markup carries ratios instead of pixel sizes and the page's CSS sets the
 // width (a grid cell, a hero slot); the stylesheet derives height and depth from it. A fluid
 // book leaves out the spine text unless `spineText` is set: on pages where the spine faces
-// away, it would be unseen text. Without an `angle`, the page's CSS (or the default) sets the turn.
+// away, it would be unseen text. Without an angle option, the page's CSS (or the default) sets the turn.
 export function renderBook3D(book, { cover = '', width = 160, tint = ['#2f3b4d', '#1c2430'], angle, spin = false, fluid = false, spineText = !fluid, minDepth = 0 } = {}) {
   const read = trim(readFraction(book));
   const [from, to] = tint;

@@ -91,7 +91,12 @@ export function buildYearlyRecap(books, year, { finishedStatus, monthLabels }) {
     topBucket = { ...topGenre, type: 'genre' };
   }
 
-  return { finishedCount, pagesRead, avgRating, ratedCount: ratedBooks.length, monthCounts, activeMonthLabel, longestBook, highestRatedBooks, topBucket, missingFinishDates };
+  // The year's books in the order they were finished, for the shelf image.
+  const inOrder = finishedEntries
+    .slice()
+    .sort((a, b) => new Date(a.finishedDate) - new Date(b.finishedDate))
+    .map(entry => entry.book);
+  return { finishedCount, finishedBooks: inOrder, pagesRead, avgRating, ratedCount: ratedBooks.length, monthCounts, activeMonthLabel, longestBook, highestRatedBooks, topBucket, missingFinishDates };
 }
 
 function incrementCount(counts, value) {
