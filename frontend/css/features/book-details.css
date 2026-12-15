@@ -82,12 +82,43 @@ html[data-theme] #bookDetailsModal .book-details-hero {
   min-width: 0;
 }
 
-html[data-theme] #bookDetailsModal .book-details-hero > .book-cover {
+/* The book can be turned: drag it, or focus it and use the arrow keys (it is a slider). */
+html[data-theme] #bookDetailsModal .book-details-book-wrap {
+  display: flex;
+  flex: 0 0 184px;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+html[data-theme] #bookDetailsModal .book-details-book {
+  position: relative;
   width: 184px;
   height: 276px;
-  flex: 0 0 184px;
   border-radius: var(--r-sm);
-  box-shadow: var(--shadow-cover);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+html[data-theme] #bookDetailsModal .book-details-book.is-turning { cursor: grabbing; }
+html[data-theme] #bookDetailsModal .book-details-book:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 8px;
+}
+html[data-theme] #bookDetailsModal .book-details-book .book-3d { --b3d-tilt: -4deg; width: 184px; }
+/* The angle belongs to the reader, so the hover lift other books have is turned off here. */
+html[data-theme] #bookDetailsModal .book-details-book .book-3d-object,
+html[data-theme] #bookDetailsModal .book-details-book .book-3d:is(:hover, :focus-within) .book-3d-object {
+  transform: rotateX(var(--b3d-tilt)) rotateY(var(--b3d-angle));
+  transition-duration: 0.35s;
+}
+html[data-theme] #bookDetailsModal .book-details-book.is-turning .book-3d-object { transition: none; }
+html[data-theme] #bookDetailsModal .book-details-turn-hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 html[data-theme] #bookDetailsModal .book-cover img { object-fit: cover; }
@@ -371,7 +402,7 @@ html[data-theme="light"] #bookDetailsModal .book-details-modal { color-scheme: l
   html[data-theme] #bookDetailsModal .modal-body { gap: var(--space-6); }
   html[data-theme] #bookDetailsModal .book-details-overview { display: contents; }
   html[data-theme] #bookDetailsModal .book-details-hero { flex-direction: column; align-items: center; order: 0; }
-  html[data-theme] #bookDetailsModal .book-details-hero > .book-cover { width: 184px; height: 276px; flex: none; }
+  html[data-theme] #bookDetailsModal .book-details-hero > .book-details-book-wrap { flex: none; }
   html[data-theme] #bookDetailsModal .book-details-hero-info { width: 100%; }
   html[data-theme] #bookDetailsModal .book-details-title { font-size: 36px; }
   html[data-theme] #bookDetailsModal .book-details-progress { order: 1; }
@@ -388,4 +419,8 @@ html[data-theme="light"] #bookDetailsModal .book-details-modal { color-scheme: l
 
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] #bookDetailsModal, html[data-theme] #bookDetailsModal * { animation: none; transition: none; scroll-behavior: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] #bookDetailsModal .book-details-book .book-3d-object { transition: none; }
 }

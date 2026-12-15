@@ -7,12 +7,23 @@ import { customShelves, libraryIcon, libraryTools, sortLibraryBooks, renderBooks
 // "more" row scrolls into view (or when the reader presses its button).
 export const LIBRARY_BATCH_SIZE = 60;
 
+const books = n => `${n} book${n === 1 ? '' : 's'}`;
+
+// The line shown on the shelf after a Goodreads import.
+export function shelfReadyMessage({ booksCreated = 0, booksMatched = 0 } = {}) {
+  if (booksCreated && booksMatched) return `Your shelf is ready: ${books(booksCreated)} added, ${booksMatched} updated.`;
+  if (booksCreated) return `Your shelf is ready: ${books(booksCreated)} added from Goodreads.`;
+  if (booksMatched) return `Your shelf is ready: ${books(booksMatched)} updated from Goodreads.`;
+  return 'Nothing new to add. Your shelf is up to date.';
+}
+
 export function createLibraryPage({ storage, library, utils, constants, actions = {}, documentRoot } = {}) {
   let boundMain = null;
   let visibleList = [];
   let shownCount = 0;
   let viewSignature = '';
   let moreObserver = null;
+  let pendingNotice = '';
   const memoryState = new Map();
   const stateKeys = {
     filter: 'libriq_library_filter',
@@ -159,6 +170,8 @@ export function createLibraryPage({ storage, library, utils, constants, actions 
       favorites: books.filter(book => book.isFavorite).length,
     };
 
+    const notice = pendingNotice;
+    pendingNotice = '';
     main.innerHTML = `
       <div class="page" id="libraryPage">
         ${pageHeader({
@@ -168,6 +181,7 @@ export function createLibraryPage({ storage, library, utils, constants, actions 
           className: 'library-header',
           headingClass: 'library-heading',
         })}
+        ${notice ? `<p class="library-ready-note" id="libraryReadyNote" role="status" tabindex="-1">${libraryIcon('books')}<span>${utils.sanitize(notice)}</span></p>` : ''}
         ${libraryTools(utils, state, shelves).replace('id="librarySearchClear"', 'id="clearLibrarySearch"')}
         <div class="library-filterbar">
         <div class="chip-group library-filters" id="libraryFilters">
@@ -188,6 +202,13 @@ export function createLibraryPage({ storage, library, utils, constants, actions 
     main.querySelectorAll?.('[data-action="filter-library"]').forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.filter === state.filter)));
     renderGrid(books);
     if (pageDocument.getElementById('librarySearchInput') && state.query) pageDocument.getElementById('librarySearchInput').focus();
+    if (notice) pageDocument.getElementById('libraryReadyNote')?.focus?.({ preventScroll: true });
+  }
+
+  // The next render shows the whole library as a shelf, with `notice` above it once.
+  function openShelf({ notice = '' } = {}) {
+    setState({ view: 'shelf', filter: 'all', query: '', shelf: 'all' });
+    pendingNotice = String(notice || '');
   }
 
   function bindEvents(main, pageDocument) {
@@ -259,6 +280,7 @@ export function createLibraryPage({ storage, library, utils, constants, actions 
   }
 
   renderLibraryPage.getState = getState;
+  renderLibraryPage.openShelf = openShelf;
   renderLibraryPage.clearSearch = clearSearch;
   renderLibraryPage.filterAndSortBooks = filterAndSortBooks;
   return renderLibraryPage;

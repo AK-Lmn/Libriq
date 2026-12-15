@@ -101,7 +101,8 @@
   gap: 6px;
   padding: 8px 0;
   overflow: hidden;
-  background: linear-gradient(90deg, var(--b3d-from), var(--b3d-to));
+  /* A solid base under the gradient: the title sits on the tint, and contrast checks can see it. */
+  background: var(--b3d-from) linear-gradient(90deg, var(--b3d-from), var(--b3d-to));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 4px 0 6px rgba(0, 0, 0, 0.28);
   color: rgba(255, 255, 255, 0.92);
   writing-mode: vertical-rl;

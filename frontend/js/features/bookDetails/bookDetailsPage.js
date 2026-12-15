@@ -1,4 +1,5 @@
 import { confirmAction as presentConfirmation } from '../../components/ui/confirmation.js';
+import { TURN_REST, bindBookTurn, turnValueText } from '../../shared/book3dTurn.js';
 
 export function createBookDetailsPage({
   storage,
@@ -111,7 +112,12 @@ export function createBookDetailsPage({
     body.innerHTML = `
       <div class="book-details-overview">
       <div class="book-details-hero">
-        ${Utils.buildCover(book, 'cover-xl')}
+        <div class="book-details-book-wrap">
+          <div class="book-details-book" id="bookDetailsBook" role="slider" tabindex="0" aria-label="Turn the book" aria-valuemin="-180" aria-valuemax="180" aria-valuenow="${TURN_REST}" aria-valuetext="${turnValueText(TURN_REST, book)}">
+            ${Utils.buildCover(book, 'cover-xl', { threeD: true, spineText: true })}
+          </div>
+          <p class="book-details-turn-hint" aria-hidden="true">Drag to turn the book</p>
+        </div>
         <div class="book-details-hero-info">
           <h2 class="book-details-title">${Utils.sanitize(book.title)}</h2>
           <div class="book-details-author">${Utils.sanitize(book.author)}</div>
@@ -302,6 +308,7 @@ export function createBookDetailsPage({
     const shelvesInput = body.querySelector('#bookShelvesInput');
     const saveShelvesBtn = body.querySelector('#saveBookShelvesBtn');
     const ratingControl = body.querySelector('#bookDetailsRating');
+    bindBookTurn(body.querySelector('#bookDetailsBook'), book);
     let editingQuoteId = null;
 
     function syncNotesMeta(updatedAt) {

@@ -1564,7 +1564,8 @@ html:not([data-theme="dark"]) #recommendationsPage .recommendations-intro-meta .
   gap: 6px;
   padding: 8px 0;
   overflow: hidden;
-  background: linear-gradient(90deg, var(--b3d-from), var(--b3d-to));
+  /* A solid base under the gradient: the title sits on the tint, and contrast checks can see it. */
+  background: var(--b3d-from) linear-gradient(90deg, var(--b3d-from), var(--b3d-to));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 4px 0 6px rgba(0, 0, 0, 0.28);
   color: rgba(255, 255, 255, 0.92);
   writing-mode: vertical-rl;
@@ -6594,6 +6595,21 @@ html[data-theme] #settingsPage .settings-footer span { font: 400 10px var(--font
    Padding grows the hit area; equal negative margins keep the text and the
    compact card height exactly where they were. */
 
+/* After a Goodreads import: one line above the shelf saying what was added. */
+.library-ready-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  background: var(--glass-fill-2);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.library-ready-note:focus:not(:focus-visible) { outline: none; }
+
 
 #quotesPage .activity-subtitle, #quotesPage .btn-ghost { color: var(--text-body); }
 #quotesPage .chip.active { color: var(--text-strong); }
@@ -7707,12 +7723,43 @@ html[data-theme] #bookDetailsModal .book-details-hero {
   min-width: 0;
 }
 
-html[data-theme] #bookDetailsModal .book-details-hero > .book-cover {
+/* The book can be turned: drag it, or focus it and use the arrow keys (it is a slider). */
+html[data-theme] #bookDetailsModal .book-details-book-wrap {
+  display: flex;
+  flex: 0 0 184px;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+html[data-theme] #bookDetailsModal .book-details-book {
+  position: relative;
   width: 184px;
   height: 276px;
-  flex: 0 0 184px;
   border-radius: var(--r-sm);
-  box-shadow: var(--shadow-cover);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+html[data-theme] #bookDetailsModal .book-details-book.is-turning { cursor: grabbing; }
+html[data-theme] #bookDetailsModal .book-details-book:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 8px;
+}
+html[data-theme] #bookDetailsModal .book-details-book .book-3d { --b3d-tilt: -4deg; width: 184px; }
+/* The angle belongs to the reader, so the hover lift other books have is turned off here. */
+html[data-theme] #bookDetailsModal .book-details-book .book-3d-object,
+html[data-theme] #bookDetailsModal .book-details-book .book-3d:is(:hover, :focus-within) .book-3d-object {
+  transform: rotateX(var(--b3d-tilt)) rotateY(var(--b3d-angle));
+  transition-duration: 0.35s;
+}
+html[data-theme] #bookDetailsModal .book-details-book.is-turning .book-3d-object { transition: none; }
+html[data-theme] #bookDetailsModal .book-details-turn-hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 html[data-theme] #bookDetailsModal .book-cover img { object-fit: cover; }
@@ -7996,7 +8043,7 @@ html[data-theme="light"] #bookDetailsModal .book-details-modal { color-scheme: l
   html[data-theme] #bookDetailsModal .modal-body { gap: var(--space-6); }
   html[data-theme] #bookDetailsModal .book-details-overview { display: contents; }
   html[data-theme] #bookDetailsModal .book-details-hero { flex-direction: column; align-items: center; order: 0; }
-  html[data-theme] #bookDetailsModal .book-details-hero > .book-cover { width: 184px; height: 276px; flex: none; }
+  html[data-theme] #bookDetailsModal .book-details-hero > .book-details-book-wrap { flex: none; }
   html[data-theme] #bookDetailsModal .book-details-hero-info { width: 100%; }
   html[data-theme] #bookDetailsModal .book-details-title { font-size: 36px; }
   html[data-theme] #bookDetailsModal .book-details-progress { order: 1; }
@@ -8013,6 +8060,10 @@ html[data-theme="light"] #bookDetailsModal .book-details-modal { color-scheme: l
 
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] #bookDetailsModal, html[data-theme] #bookDetailsModal * { animation: none; transition: none; scroll-behavior: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] #bookDetailsModal .book-details-book .book-3d-object { transition: none; }
 }
 
 

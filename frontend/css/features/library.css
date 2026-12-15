@@ -663,3 +663,18 @@
 /* 44px tap target for the book title button on phones (AGENTS.md).
    Padding grows the hit area; equal negative margins keep the text and the
    compact card height exactly where they were. */
+
+/* After a Goodreads import: one line above the shelf saying what was added. */
+.library-ready-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  background: var(--glass-fill-2);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.library-ready-note:focus:not(:focus-visible) { outline: none; }

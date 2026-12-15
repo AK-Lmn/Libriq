@@ -67,6 +67,9 @@ try {
     await page.evaluate(() => window.LibriqNavigation.goTo('dashboard'));
     await page.locator('[data-action="show-book-details"]').first().click();
     await page.waitForSelector('#bookDetailsModal .book-details-footer', { state: 'visible' });
+    // Measure the settled dialog: during its open animation (scale 0.97 to 1) the bar is
+    // briefly up to a pixel off, which says nothing about where it rests.
+    await page.evaluate(() => Promise.all(document.querySelector('#bookDetailsModal .book-details-modal').getAnimations().map(a => a.finished)));
     const d = await page.evaluate(() => {
       const close = document.querySelector('#bookDetailsModal .modal-close').getBoundingClientRect();
       const footer = document.querySelector('#bookDetailsModal .book-details-footer').getBoundingClientRect();

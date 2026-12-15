@@ -247,10 +247,10 @@ export const Utils = {
 
   // `{ threeD: true }` draws the same cover as the front of a 3D book (see shared/book3d.js).
   // The page's CSS sets its width. Everything else keeps the flat cover.
-  buildCover(book, sizeClass = 'cover-md', { threeD = false } = {}) {
+  buildCover(book, sizeClass = 'cover-md', { threeD = false, spineText } = {}) {
     const flat = _buildFlatCover(book, sizeClass);
     if (!threeD) return flat;
-    return renderBook3D(book, { cover: flat.trim(), tint: _coverPalette(`${book.title}|${book.author || ''}`), fluid: true });
+    return renderBook3D(book, { cover: flat.trim(), tint: _coverPalette(`${book.title}|${book.author || ''}`), fluid: true, spineText });
   },
 
   // Called once at boot (appModules.js). Not run on import so the module

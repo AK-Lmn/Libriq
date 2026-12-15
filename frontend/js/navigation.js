@@ -11,7 +11,7 @@ import { LibriqCloudBackup } from './cloudBackup.js';
 import { Router } from './app/router.js';
 import { Motion } from './motion.js';
 import { createDashboardPage } from './features/dashboard/dashboardPage.js';
-import { createLibraryPage } from './features/library/libraryPage.js';
+import { createLibraryPage, shelfReadyMessage } from './features/library/libraryPage.js';
 import { createActivityPage } from './features/activity/activityPage.js';
 import { createHelpPage } from './features/help/helpPage.js';
 import { createGoalsPage } from './features/goals/goalsPage.js';
@@ -36,16 +36,22 @@ import { ProductEvents } from './shared/productEvents.js';
 import { openCloudRestorePreview, openCloudMergePreview, confirmAndRestoreCloud, exportData, backupToCloud, promptImportData, importDataFromFile, clearLocalCache, signOutAndRemoveDeviceData, confirmDeleteLibraryData, confirmDeleteAccount, clearAllData, summarizeLibrary } from './features/settings/accountData.js';
 import { renderSessionChoicePage, getDisplayNameForAccount, _friendlyAuthMessage } from './features/session/sessionPage.js';
 
-export function completeGoodreadsImport({ previewResult, storage, toast, rerender } = {}) {
+export function completeGoodreadsImport({ previewResult, storage, toast, rerender, showShelf } = {}) {
   const result = executeGoodreadsImport({
     importPlan: previewResult?.importPlan,
     storage,
     mergeMatched: true,
   });
-  toast?.(`Goodreads import complete: ${result.booksCreated} books added, ${result.booksMatched} books updated.`, 'success');
   ProductEvents.track('import_goodreads');
   storage?.updateOnboarding?.({ imported: true });
-  rerender?.();
+  // An import ends on the shelf, with a line saying what it did. Without a shelf to show
+  // (a caller that only wants the data), fall back to a toast and a re-render.
+  if (showShelf) {
+    showShelf(shelfReadyMessage(result));
+  } else {
+    toast?.(`Goodreads import complete: ${result.booksCreated} books added, ${result.booksMatched} books updated.`, 'success');
+    rerender?.();
+  }
   return result;
 }
 
@@ -425,6 +431,11 @@ export const Navigation = (() => {
             rerender: () => {
               Navigation.updateBadges?.();
               Navigation.renderCurrentPage?.();
+            },
+            showShelf: message => {
+              libraryFeature.openShelf({ notice: message });
+              Navigation.updateBadges?.();
+              goTo('library');
             },
           });
         } catch (error) {

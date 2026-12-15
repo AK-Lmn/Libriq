@@ -117,7 +117,9 @@ try {
           contrast.push({text:`${el.id}${pseudo || ''}`,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),color,background:bg});
         }
       }
-      const cover = panel.querySelector('.book-cover').getBoundingClientRect();
+      // The cover is a turnable 3D book: measure its layout box, not its projected (turned) outline.
+      const book = panel.querySelector('#bookDetailsBook');
+      const cover = {width: book.offsetWidth, height: book.offsetHeight};
       const overflowing = [...panel.querySelectorAll('*')].filter(el => el.getClientRects().length && (el.getBoundingClientRect().right > panel.getBoundingClientRect().right + 1 || el.getBoundingClientRect().left < panel.getBoundingClientRect().left - 1)).map(el => el.id || el.className);
       return {overflow:modal.scrollWidth > modal.clientWidth, documentOverflow:document.documentElement.scrollWidth > innerWidth, overflowing,
         cover:{width:cover.width,height:cover.height}, padding:getComputedStyle(panel).padding, panelWidth:panel.getBoundingClientRect().width,
