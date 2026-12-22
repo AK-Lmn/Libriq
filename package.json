@@ -93,7 +93,7 @@
   },
   "dependencies": {
     "firebase": "^13.4.0",
-    "firebase-admin": "^14.5.1"
+    "firebase-admin": "^14.7.0"
   },
   "overrides": {
     "jwks-rsa": {
