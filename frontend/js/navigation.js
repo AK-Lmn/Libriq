@@ -10,6 +10,7 @@ import { LibriqFirebase } from './firebase-client.js';
 import { LibriqCloudBackup } from './cloudBackup.js';
 import { Router } from './app/router.js';
 import { Motion } from './motion.js';
+import { paintRoom } from './features/dashboard/homeRoom.js';
 import { createDashboardPage } from './features/dashboard/dashboardPage.js';
 import { createLibraryPage, shelfReadyMessage } from './features/library/libraryPage.js';
 import { createActivityPage } from './features/activity/activityPage.js';
@@ -512,6 +513,7 @@ export const Navigation = (() => {
       closeMobileSidebar();
     },
     afterNavigate: ({ name, previousRoute, root }) => {
+      if (name !== 'dashboard') paintRoom();
       LibriqCloudBackup.refresh();
       if (root) root.scrollTop = 0;
       window.dispatchEvent(new CustomEvent('libriq:page-changed', { detail: { page: name } }));

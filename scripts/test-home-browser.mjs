@@ -179,7 +179,7 @@ async function looks([name, width, height, theme, books]) {
     const small = [...document.querySelectorAll('#dashboardPage button, #dashboardPage input')].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden')
       .map(el => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width < min || r.height < min).map(({ el }) => el.className);
     return { scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth, gap: Math.round(ledge.top - book.bottom), ledge: ledge.height, small,
-      side: Math.max(0, ...[...document.querySelectorAll('.home-book[data-place="side"] .b3d-front')].map(el => el.getBoundingClientRect().right)), panelLeft: rect('.home-panel').left, planks: rect('.home-shelf .home-ledge').bottom,
+      side: Math.max(0, ...[...document.querySelectorAll('.home-book[data-place="side"] .b3d-front')].map(el => el.getBoundingClientRect().right)), panelLeft: rect('.home-panel').left, planks: rect('.home-shelf .home-ledge').bottom, bar: rect('#mobileBottomNav').top,
       glow: (() => { const s = document.querySelector('#homeStage'); const g = getComputedStyle(s, '::before'); const clip = /inset\(0px 0px ([\d.]+)px/.exec(g.clipPath); return s.getBoundingClientRect().top + parseFloat(g.top) + parseFloat(g.height) - (clip ? Number(clip[1]) : 0) - ledge.top; })(),
       h1: document.querySelectorAll('#mainContent h1').length, action: rect('#homePanel .home-btn, #homePanel .home-field')?.bottom, vh: innerHeight };
   });
@@ -187,10 +187,10 @@ async function looks([name, width, height, theme, books]) {
   assert.ok(m.gap <= 2 && m.gap >= -m.ledge, `${name}: the book stands on the shelf, not above or below it (${m.gap})`);
   assert.deepEqual(m.small, [], `${name}: targets are big enough to tap`);
   if (width >= 1100) assert.ok(m.side <= m.panelLeft, `${name}: the book beside the front one is whole (${Math.round(m.side)} > ${Math.round(m.panelLeft)})`);
-  if (name.startsWith('phone')) assert.ok(m.planks <= m.vh - 56, `${name}: both shelves show on the first screen (${Math.round(m.planks)})`);
+  if (name.startsWith('phone')) assert.ok(Math.abs(m.planks - 10 - m.bar) <= 1, `${name}: the books below stand on the menu bar (${Math.round(m.planks)} vs ${Math.round(m.bar)})`);
   assert.equal(m.h1, 1);
   assert.ok(m.glow <= 1, `${name}: the light on the wall stops at the shelf (${Math.round(m.glow)}px over it)`);
-  if (!books.some(b => b.title === LONG)) assert.ok(m.action <= m.vh - (width < 769 ? 56 : 0), `${name}: the main action is on the first screen (${Math.round(m.action)} of ${m.vh})`);
+  if (!books.some(b => b.title === LONG)) assert.ok(m.action <= m.vh - (width < 769 ? 64 : 0), `${name}: the main action is on the first screen (${Math.round(m.action)} of ${m.vh})`);
   assert.deepEqual(await contrastFailures(page), [], `${name}: readable text`);
   await page.screenshot({ path: `artifacts/ux/home-${name}.png` });
   assert.deepEqual(errors, []);

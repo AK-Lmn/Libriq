@@ -28,9 +28,10 @@ test('text on the wall is readable for every possible cover, in both themes', ()
   for (const rgb of EVERY_COVER) {
     for (const theme of ['dark', 'light']) {
       const room = roomColors(rgb, theme);
+      assert.match(room.ribbon, /^#/);
       for (const [name, front, back] of [
         ['ink on wall', room.ink, room.wall], ['soft text on wall', room.soft, room.wall],
-        ['button text', room.buttonInk, room.button], ['ink on the menu bar', room.ink, room.nav], ['soft text on the menu bar', room.soft, room.nav],
+        ['button text', room.buttonInk, room.button], ['the icon on the ribbon', '#f6f0e4', room.ribbon],
       ]) {
         const ratio = contrast(front, back);
         assert.ok(ratio >= 4.5, `${theme} ${name} ${ratio.toFixed(2)} for rgb(${rgb})`);

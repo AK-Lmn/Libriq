@@ -66,7 +66,7 @@
 #quotesPage .ph-quotes::before { content: '“'; display: block; font: 500 1.5em/1 var(--font-serif); }
 
 @media (max-width: 768px) {
-  #quotesPage { padding: var(--space-5) var(--space-4) calc(var(--space-16) + env(safe-area-inset-bottom)); }
+  #quotesPage { padding: var(--space-5) var(--space-4) calc(88px + env(safe-area-inset-bottom)); }
   #quotesPage .quotes-total { gap: var(--space-3); }
   #quotesPage .quotes-total > span { display: flex; align-items: baseline; gap: var(--space-2); }
   #quotesPage .quotes-total strong { font-size: 24px; }

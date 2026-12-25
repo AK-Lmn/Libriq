@@ -58,18 +58,19 @@ const PAPER = '#f6f0e4';
 // room by day.
 export function roomColors(rgb, theme = 'dark') {
   const { c, h } = rgbToOklch(rgb);
+  const ribbon = oklchToHex(0.42, Math.min(c * 0.9, 0.12), h); // the bookmark on the menu bar
   if (theme === 'light') {
     const wall = oklchToHex(0.9, Math.min(c * 0.4, 0.045), h);
     const ink = oklchToHex(0.27, Math.min(c * 0.6, 0.06), h);
     return {
       wall, ink, glow: oklchToHex(0.975, Math.min(c * 0.2, 0.02), h), soft: oklchToHex(0.42, Math.min(c * 0.6, 0.07), h),
-      button: ink, buttonInk: '#fffdf8', nav: oklchToHex(0.955, Math.min(c * 0.2, 0.02), h),
+      button: ink, buttonInk: '#fffdf8', ribbon,
     };
   }
   const wall = oklchToHex(0.345, Math.min(c * 0.75, 0.085), h);
   return {
     wall, ink: PAPER, glow: oklchToHex(0.52, Math.min(c, 0.12), h), soft: oklchToHex(0.865, Math.min(c * 0.4, 0.045), h),
-    button: PAPER, buttonInk: wall, nav: oklchToHex(0.235, Math.min(c * 0.5, 0.05), h),
+    button: PAPER, buttonInk: wall, ribbon,
   };
 }
 

@@ -105,6 +105,24 @@ async function openABook(size) {
   await context.close();
 }
 
+// On a phone a long title takes two lines on the shelf, and keeps them while the book moves.
+async function longTitle(size) {
+  const { context, page, ids } = await open({ ...size, books: [{ title: 'The Secret History', author: 'Donna Tartt', status: 'wishlist', pageCount: 559 }, { title: 'Now', author: 'Someone', status: 'reading', pageCount: 300, currentPage: 30 }] });
+  await page.locator(`.home-spine[data-book-id="${ids[0]}"]`).click();
+  await at(page, 150);
+  const fit = await page.evaluate(() => {
+    const label = document.querySelector('.home-flight-title');
+    const face = label.parentElement;
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const [words, spine] = [range.getBoundingClientRect(), face.getBoundingClientRect()];
+    return { over: Math.round(Math.max(spine.top - words.top, words.bottom - spine.bottom)), lines: new Set([...range.getClientRects()].map(r => Math.round(r.left))).size };
+  });
+  assert.ok(fit.over <= 0, `the whole title fits on the moving spine (${JSON.stringify(fit)})`);
+  await frames(page, 'long', [0, 80, 150, 220, 300, 380]);
+  await context.close();
+}
+
 async function saveAPage(size) {
   const { context, page, errors, ids } = await open(size);
   const id = await front(page);
@@ -198,7 +216,7 @@ try {
   baseUrl = await waitForServer(server, { testName });
   browser = await chromium.launch({ headless: true });
   const desktop = { width: 1440, height: 900 };
-  const jobs = [openABook, saveAPage, finishABook, addTheFirst].flatMap(job => [() => job(), () => job(desktop)]).concat(lessMotion, smallPhone, () => saveAPage({ width: 320, height: 640 }));
+  const jobs = [openABook, saveAPage, finishABook, addTheFirst].flatMap(job => [() => job(), () => job(desktop)]).concat(lessMotion, smallPhone, longTitle, () => saveAPage({ width: 320, height: 640 }));
   const failures = [];
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (jobs.length) { const job = jobs.shift(); await job().catch(error => failures.push(error)); }

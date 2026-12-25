@@ -11,7 +11,6 @@ body {
   --room-soft: var(--room-dark-soft, #c9cfe6);
   --room-button: var(--room-dark-button, #f6f0e4);
   --room-button-ink: var(--room-dark-buttonink, #2b3154);
-  --room-nav: var(--room-dark-nav, #171b31);
   --oak-top: #a9774b;
   --oak-front: #6e4527;
   --oak-shadow: rgba(0, 0, 0, 0.32);
@@ -24,7 +23,6 @@ body {
   --room-soft: var(--room-light-soft, #434b78);
   --room-button: var(--room-light-button, #1f2547);
   --room-button-ink: var(--room-light-buttonink, #fffdf8);
-  --room-nav: var(--room-light-nav, #eef0fb);
   --oak-top: #d3a878;
   --oak-front: #a87446;
   --oak-shadow: rgba(60, 38, 18, 0.2);
@@ -103,7 +101,7 @@ html[data-theme] body #dashboardPage {
 #dashboardPage[data-scene] .home-now { z-index: 2; }
 .home-spine[data-out] { visibility: hidden; }
 .home-flight { position: absolute; bottom: 0; left: 50%; z-index: 3; transform: translateX(-50%); pointer-events: none; }
-.home-flight-title { max-height: none; font-family: var(--font-sans); font-weight: 500; line-height: 1; letter-spacing: 0; color: var(--spine-ink); white-space: nowrap; margin: auto; }
+.home-flight-title { overflow: hidden; margin: auto; color: var(--spine-ink); font-family: var(--font-sans); font-weight: 500; line-height: 1.1; letter-spacing: 0; text-align: center; text-overflow: ellipsis; }
 .home-leaving { pointer-events: none; }
 .home-leaf {
   position: absolute;
@@ -251,9 +249,14 @@ html[data-theme] body #dashboardPage {
 
 /* Phone: the bars are part of the wall. */
 @media (max-width: 768px) {
-  html[data-theme] body #dashboardPage { --home-top: var(--topbar-height); --home-foot: calc(56px + env(safe-area-inset-bottom)); }
+  html[data-theme] body #dashboardPage { --home-top: var(--topbar-height); --home-bar: calc(var(--bar-height) + env(safe-area-inset-bottom)); --home-foot: calc(var(--home-bar) - 10px); }
+  /* The menu bar is the front of the lower shelf: at rest its top edge meets the shelf's, and
+     your books stand on it. The shelf is a fixed 210px so the wall above can fill the rest. */
+  .home-shelf { display: flex; flex: none; flex-direction: column; height: 210px; }
+  .home-spines { margin-top: auto; }
+  #dashboardPage:not(:has(.home-steps)) .home-now { min-height: calc(100dvh - var(--home-top) - var(--home-bar) - 200px); }
   /* The second shelf stays on the first screen; the numbers follow it. */
-  .home-facts { order: 1; padding-bottom: 24px; }
+  .home-facts { order: 1; padding-bottom: 34px; }
   /* Thumb-sized spines, wide enough for a title on two lines. */
   .home-spine { width: calc(var(--w) + 20px); }
   .home-spine--add { width: 44px; }
@@ -263,10 +266,6 @@ html[data-theme] body #dashboardPage {
   .home-notice .home-link { min-height: 44px; }
   body[data-route="dashboard"] .mobile-topbar { border-bottom-color: transparent; background: var(--room-wall); -webkit-backdrop-filter: none; backdrop-filter: none; }
   body[data-route="dashboard"] .mobile-topbar :is(.mobile-logo, .mobile-menu-btn, .mobile-search-btn) { color: var(--room-ink); }
-  body[data-route="dashboard"] .mobile-bottom-nav { border-top-color: transparent; background: var(--room-nav); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  body[data-route="dashboard"] .mobile-bottom-item { color: var(--room-soft); }
-  body[data-route="dashboard"] .mobile-bottom-item.active { color: var(--room-ink); }
-  body[data-route="dashboard"] .mobile-bottom-action-pill { border-color: var(--room-soft); background: transparent; color: var(--room-ink); }
 }
 /* Short phones: a smaller book keeps the button on the first screen. */
 @media (max-width: 768px) and (max-height: 760px) {

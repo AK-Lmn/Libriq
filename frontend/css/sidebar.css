@@ -351,7 +351,24 @@
   }
 }
 
-/* Mobile Bottom Navigation Bar */
+/* The phone menu bar is the front of a wooden shelf. */
+:root {
+  --bar-height: 64px;
+  --bar-edge: #b98556;
+  --bar-lit: #7a4e2d;
+  --bar-wood: #59361d;
+  --bar-grain: rgba(63, 37, 18, 0.3);
+  --bar-ink: #f6f0e4;
+  --bar-ribbon-ink: #f6f0e4;
+  --bar-stitch: rgba(246, 240, 228, 0.7);
+}
+[data-theme="light"] {
+  --bar-edge: #e6c39a;
+  --bar-lit: #d6ab7c;
+  --bar-wood: #c89a68;
+  --bar-grain: rgba(120, 76, 36, 0.22);
+  --bar-ink: #2e1b0c;
+}
 .mobile-bottom-nav {
   display: none;
 }
@@ -406,28 +423,31 @@
 .mobile-bottom-action { --nav-icon: url('../assets/dashboard/desktop-plus.svg'); }
 
 @media (prefers-reduced-transparency: reduce) {
-  .sidebar, .mobile-topbar, .mobile-bottom-nav { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .sidebar, .mobile-topbar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 
 @media (max-width: 768px) {
   .mobile-bottom-nav {
     display: flex;
-    align-items: center;
-    justify-content: space-around;
+    align-items: stretch;
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
-    height: calc(56px + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom);
-    /* Near-opaque: page content scrolls behind this bar, and a 14% fill let
-       labels drop to ~2.7:1 over light content. */
-    background: color-mix(in srgb, var(--bg) 97%, transparent);
-    border-top: 1px solid var(--glass-highlight);
+    height: calc(var(--bar-height) + env(safe-area-inset-bottom));
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background-color: var(--bar-wood);
+    background-image:
+      linear-gradient(var(--bar-edge) 0 2px, transparent 2px),
+      linear-gradient(90deg, transparent 6%, var(--bar-grain) 14% 44%, transparent 52%),
+      linear-gradient(90deg, transparent 40%, var(--bar-grain) 52% 88%, transparent 96%),
+      linear-gradient(90deg, var(--bar-grain) 0 30%, transparent 42% 70%, var(--bar-grain) 84%),
+      linear-gradient(var(--bar-lit), var(--bar-wood));
+    background-repeat: no-repeat;
+    background-position: 0 0, 0 16px, 0 33px, 0 51px, 0 0;
+    background-size: 100% 100%, 100% 1px, 100% 1px, 100% 1px, 100% 100%;
     z-index: 40;
-    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
-    -webkit-backdrop-filter: blur(var(--glass-blur-nav));
-    backdrop-filter: blur(var(--glass-blur-nav));
+    box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.18);
   }
 
   body.in-session .mobile-bottom-nav,
@@ -438,87 +458,66 @@
   }
 
   .mobile-bottom-item {
+    position: relative;
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 2px;
-    background: transparent;
+    justify-content: flex-start;
+    gap: 9px;
+    min-width: 0;
+    padding: 12px 0 0;
     border: none;
-    color: var(--text-body);
-    padding: var(--space-1) 0;
-    cursor: pointer;
-    min-height: 48px;
-    touch-action: manipulation;
-    transition: color var(--duration-fast), transform var(--duration-fast);
-  }
-
-  .mobile-bottom-item i {
-    font-size: 1.25rem;
-    line-height: 1;
-  }
-
-  .mobile-bottom-item span {
-    font-size: 0.6875rem;
-    font-weight: var(--weight-medium);
-    letter-spacing: 0.01em;
-    line-height: 1;
-  }
-
-  .mobile-bottom-item.active {
-    color: var(--indigo);
-  }
-
-  .mobile-bottom-item:active {
-    transform: scale(0.95);
-  }
-
-  .mobile-bottom-action {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
     background: transparent;
-    border: none;
+    color: var(--bar-ink);
     cursor: pointer;
-    padding: var(--space-1) 0;
-    min-height: 48px;
     touch-action: manipulation;
   }
+  .mobile-bottom-item:focus-visible { outline: 2px solid var(--bar-ink); outline-offset: -5px; border-radius: 8px; }
 
+  /* A ribbon bookmark hangs over the edge on the page you are on, in the colour of your book. */
+  .mobile-bottom-item:not(.mobile-bottom-action)::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 36px;
+    height: 43px;
+    margin-left: -18px;
+    /* The book's colour is set on <body>. The stitching keeps a brown ribbon visible on wood. */
+    background:
+      linear-gradient(rgba(0, 0, 0, 0.28), transparent 7px),
+      linear-gradient(90deg, transparent 2px, var(--bar-stitch) 2px 3px, transparent 3px calc(100% - 3px), var(--bar-stitch) calc(100% - 3px) calc(100% - 2px), transparent 0)
+      var(--room-dark-ribbon, #434d85);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+    transform: scaleY(0);
+    transform-origin: 50% 0;
+    transition: transform 260ms var(--ease-out);
+  }
+  .mobile-bottom-item.active::before { transform: scaleY(1); }
+
+  .mobile-bottom-item i { position: relative; width: 20px; height: 20px; font-size: 1.25rem; line-height: 1; transition: color var(--duration-fast), transform var(--duration-fast); }
+  .mobile-bottom-item.active i { color: var(--bar-ribbon-ink); transform: translateY(-3px); }
+  .mobile-bottom-item span { position: relative; margin-top: 4px; font-size: 0.75rem; font-weight: var(--weight-medium); line-height: 1; white-space: nowrap; }
+  .mobile-bottom-item.active span { font-weight: 700; }
+  .mobile-bottom-item:active i { transform: scale(0.9); }
+
+  .mobile-bottom-action { justify-content: center; padding: 0; }
   .mobile-bottom-action-pill {
-    width: 38px;
-    height: 28px;
-    border-radius: 12px;
-    border: 1px solid var(--indigo);
-    background: var(--glass-fill-2);
-    color: var(--indigo);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: none;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #f6f0e4;
+    color: #59361d;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
     transition: transform var(--duration-fast);
   }
-
-  .mobile-bottom-action-pill i {
-    font-size: 1rem;
-    font-weight: bold;
-    line-height: 1;
-  }
-
-  .mobile-bottom-action span {
-    font-size: 0.6875rem;
-    font-weight: var(--weight-medium);
-    color: var(--text-secondary);
-    line-height: 1;
-  }
-
-  .mobile-bottom-action:active .mobile-bottom-action-pill {
-    transform: scale(0.92);
-  }
+  .mobile-bottom-action:active .mobile-bottom-action-pill { transform: scale(0.92); }
+}
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  .mobile-bottom-item::before, .mobile-bottom-item i, .mobile-bottom-action-pill { transition: none !important; }
 }
 
 @media (max-width: 768px) {
@@ -535,5 +534,4 @@
     backdrop-filter: blur(var(--glass-blur-nav));
   }
   .mobile-logo { font: 400 22px var(--font-serif); }
-  .mobile-bottom-item { color: var(--text-body); }
 }

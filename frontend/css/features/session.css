@@ -301,7 +301,7 @@ body.session-choice-active .toast-container { position: fixed; }
   .session-fallback-title { font-size: 1.55rem; }
   .session-backup-callout { padding: var(--space-4); }
   .session-backup-actions { flex-direction: column; }
-  .install-prompt { left: var(--space-3); right: var(--space-3); width: auto; bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .install-prompt { left: var(--space-3); right: var(--space-3); width: auto; bottom: calc(88px + env(safe-area-inset-bottom)); }
   body.session-choice-active .install-prompt { bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); }
 }
 

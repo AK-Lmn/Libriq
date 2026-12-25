@@ -21,6 +21,12 @@ Checked by `scripts/test-home-motion-browser.mjs`. Top to bottom: tapping a spin
 
 ![Frames from the four moving moments on Home](moving.png)
 
+## The menu bar
+
+Checked by `scripts/test-nav-shelf-browser.mjs` on eleven pages, at 320, 390 and 768 wide. On phones the menu bar is the wooden front of the lower shelf, on every page. A ribbon marks the page you are on, in the colour of the book you are reading.
+
+![The shelf menu bar on Home and Library](shelf-bar.png)
+
 ## New account
 
 Three first steps take the place of the numbers until they are done, hidden, or there are three books.

@@ -30,7 +30,14 @@ function setRoom(rgb, doc) {
   for (const theme of ['dark', 'light']) {
     for (const [name, value] of Object.entries(roomColors(rgb, theme))) style.setProperty(`--room-${theme}-${name.toLowerCase()}`, value);
   }
-  tintStatusBar(doc);
+}
+
+// The front book colours the wall on Home and the ribbon on every page's menu bar.
+export function paintRoom(doc = document, after = () => {}) {
+  const { front } = model();
+  setRoom(front ? knownCoverColor(front) : NEW_ROOM, doc);
+  after();
+  if (front) readCoverColor(front, { doc }).then(rgb => { if (rgb && model().front?.id === front.id) { setRoom(rgb, doc); after(); } });
 }
 
 function tintStatusBar(doc) {
@@ -48,11 +55,7 @@ export function mountHome(root, actions = {}) {
   const panel = page.querySelector('#homePanel');
   let live = true;
 
-  const paintRoom = () => {
-    const { front } = model();
-    setRoom(front ? knownCoverColor(front) : NEW_ROOM, doc);
-    if (front) readCoverColor(front, { doc }).then(rgb => { if (rgb && live && model().front?.id === front.id) setRoom(rgb, doc); });
-  };
+  const paint = () => paintRoom(doc, () => { if (live) tintStatusBar(doc); });
 
   const showPanel = () => {
     const { front, pulled } = model();
@@ -75,7 +78,7 @@ export function mountHome(root, actions = {}) {
       el.style.setProperty('--o', offset);
     });
     showPanel();
-    paintRoom();
+    paint();
     page.querySelector('#homeSaid').textContent = `${front.title}, page ${Number(front.currentPage) || 0}`;
   };
 
@@ -89,7 +92,7 @@ export function mountHome(root, actions = {}) {
     page.querySelectorAll('.home-spine[data-book-id]').forEach(el => { el.toggleAttribute('data-out', el.dataset.bookId === now.pulled?.id); });
     stage.querySelectorAll('.home-book').forEach(fitCoverShape);
     showPanel();
-    paintRoom();
+    paint();
     return leaving;
   };
 
@@ -281,7 +284,7 @@ export function mountHome(root, actions = {}) {
   stage.addEventListener('dragstart', noNativeDrag);
 
   page.querySelectorAll('.home-book').forEach(fitCoverShape);
-  paintRoom();
+  paint();
 
   // A book added from here arrives once its dialog has closed, which is a redraw or two later.
   const onAdded = event => { homeState.arrivingId = event.detail?.id || null; };

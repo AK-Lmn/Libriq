@@ -73,9 +73,9 @@
   .toast-container {
     left: calc(var(--space-4) + env(safe-area-inset-left));
     right: calc(var(--space-4) + env(safe-area-inset-right));
-    bottom: calc(56px + var(--space-4) + env(safe-area-inset-bottom));
+    bottom: calc(var(--bar-height) + var(--space-4) + env(safe-area-inset-bottom));
     width: auto;
-    max-height: calc(100dvh - 144px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 152px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
   .toast { background: var(--glass-solid-3); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }

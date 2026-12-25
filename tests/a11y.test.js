@@ -76,9 +76,14 @@ test('mobile bottom nav stays readable over scrolling content', async () => {
   const css = await read('frontend/css/sidebar.css');
   const rules = selector => [...css.matchAll(new RegExp(`${selector} \\{([^}]*)\\}`, 'g'))].map(m => m[1]);
   const nav = rules('\\.mobile-bottom-nav').find(body => body.includes('position: fixed')) || '';
-  assert.match(nav, /background: color-mix\(in srgb, var\(--bg\) 97%, transparent\)/);
+  assert.match(nav, /background-color: var\(--bar-wood\)/, 'solid wood, so nothing shows through');
   const item = rules('\\.mobile-bottom-item').find(body => body.includes('flex: 1')) || '';
-  assert.match(item, /color: var\(--text-body\)/, 'inactive labels use body text, not the muted grey');
+  assert.match(item, /color: var\(--bar-ink\)/);
+  const { contrast } = await import('../frontend/js/shared/roomColor.js');
+  const tokens = name => [...css.matchAll(new RegExp(`${name}: (#[0-9a-f]{6})`, 'g'))].map(m => m[1]);
+  const [lit, wood, ink] = ['--bar-lit', '--bar-wood', '--bar-ink'].map(tokens);
+  assert.equal(ink.length, 2, 'one set for each theme');
+  ink.forEach((color, i) => [lit[i], wood[i]].forEach(back => assert.ok(contrast(color, back) >= 4.5, `${color} on ${back}`)));
 });
 
 test('read-only star ratings are announced as text', async () => {

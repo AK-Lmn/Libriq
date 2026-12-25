@@ -100,7 +100,8 @@ function dressSpine(book3d, spine, title, pose, extras) {
   const label = face.ownerDocument.createElement('span');
   label.className = 'home-flight-title';
   label.textContent = title;
-  label.style.cssText = `font-size:${12 / pose.sx}px;transform:scaleY(${pose.sx / pose.sy})`;
+  const wrap = spine.ownerDocument.defaultView.getComputedStyle(spine.firstElementChild).whiteSpace;
+  label.style.cssText = `font-size:${12 / pose.sx}px;transform:scaleY(${pose.sx / pose.sy});max-height:${(100 * pose.sy) / pose.sx}%;white-space:${wrap}`;
   face.style.background = 'var(--spine)';
   for (const name of ['--spine', '--spine-ink']) face.style.setProperty(name, spine.style.getPropertyValue(name));
   face.append(label);
