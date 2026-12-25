@@ -43,11 +43,11 @@ const dashboardCalls = [];
 const dashboard = createContainer();
 const removeDashboardEvents = initDashboardEvents(dashboard, {
   navigate: route => dashboardCalls.push(['navigate', route]),
-  updateProgress: id => dashboardCalls.push(['update', id]),
+  showBookDetails: id => dashboardCalls.push(['details', id]),
 });
 dashboard.dispatch('navigate', { route: 'stats' });
-dashboard.dispatch('update-progress', { bookId: 'book-1' });
-assert.deepEqual(dashboardCalls, [['navigate', 'stats'], ['update', 'book-1']]);
+dashboard.dispatch('show-book-details', { bookId: 'book-1' });
+assert.deepEqual(dashboardCalls, [['navigate', 'stats'], ['details', 'book-1']]);
 removeDashboardEvents();
 
 const libraryCalls = [];

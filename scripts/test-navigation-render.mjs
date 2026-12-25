@@ -307,7 +307,7 @@ const nav = globalThis.LibriqNavigation;
 const main = document.getElementById('mainContent');
 
 const checks = [
-  ['dashboard', 'dashboardPage', 'dashboard-page', ['welcome back', 'books in library', 'currently reading'], () => nav.goTo('dashboard')],
+  ['dashboard', 'dashboardPage', 'dashboard-page', ['what are you reading?', 'your shelf'], () => nav.goTo('dashboard')],
   ['library', 'libraryPage', null, ['my library', 'personal collection'], () => nav.goTo('library')],
   ['reading', 'statusPage', null, ['reading now', 'currently reading', 'reading queue'], () => nav.goTo('reading')],
   ['settings', 'settingsPage', null, ['settings', 'app preferences'], () => nav.goTo('settings')],
@@ -372,14 +372,8 @@ if (!main.innerHTML.includes('In your library')) {
 
 main.innerHTML = '';
 nav.goTo('dashboard');
-if (!main.innerHTML.includes('dashboard-recent-card')) {
-  throw new Error('dashboard did not render recently updated cards');
-}
-if (!main.innerHTML.includes('Dashboard Book')) {
-  throw new Error('dashboard recent activity did not use the canonical activity list');
-}
-if (!main.innerHTML.includes('Mystery Event')) {
-  throw new Error('dashboard recent activity should retain unknown activity types');
+if (!main.innerHTML.includes('id="dashboardPage"')) {
+  throw new Error('Home did not render');
 }
 
 main.innerHTML = '';

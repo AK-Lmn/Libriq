@@ -275,12 +275,12 @@
     bottom: 0;
     transform: translateX(-100%);
     z-index: 50;
-    box-shadow: var(--shadow-xl);
     will-change: transform;
   }
 
   .sidebar.open {
     transform: translateX(0);
+    box-shadow: var(--shadow-xl);
   }
 
   .sidebar-overlay {

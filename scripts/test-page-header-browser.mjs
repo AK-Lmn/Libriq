@@ -9,7 +9,8 @@ import { startE2EServer, waitForServer, waitForAppReady, stopE2EServer, closePla
 const testName = 'page-header-browser';
 let baseUrl;
 const server = startE2EServer({ testName });
-const ROUTES = ['dashboard', 'library', 'reading', 'stats', 'activity', 'goals', 'quotes', 'settings', 'profile', 'recommendations', 'help'];
+// Home has no title bar; test-home-browser.mjs covers it.
+const ROUTES = ['library', 'reading', 'stats', 'activity', 'goals', 'quotes', 'settings', 'profile', 'recommendations', 'help'];
 // Help puts its title in the column beside the guide's contents, and a status page
 // has a "My Library" link above its title, so each is left out of one comparison.
 const NO_LEFT_CHECK = new Set(['help']);

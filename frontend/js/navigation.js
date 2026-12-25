@@ -226,10 +226,17 @@ export const Navigation = (() => {
     openSearch: () => Search.open(),
     openManualEntry: () => Search.openManualEntry(),
     importBackup: () => promptImportData(),
-    dismissOnboarding: () => Storage.updateOnboarding({ dismissed: true }),
     clearSearch: () => libraryFeature.clearSearch(),
     showBookDetails: (bookId) => Library.showDetailsModal(bookId),
     updateProgress: (bookId) => Library.showProgressModal(bookId),
+    savePage: (bookId, page) => {
+      Library.updateProgress(bookId, page);
+      renderCurrentPage();
+    },
+    finishBook: (bookId) => {
+      Library.setStatus(bookId, LIBRIQ.STATUS.FINISHED);
+      renderCurrentPage();
+    },
     toggleFavorite: (bookId) => {
       Library.toggleFavorite(bookId);
       updateBadges();

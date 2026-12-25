@@ -397,5 +397,4 @@ html, body {
     min-height: 44px;
   }
   .section-action, .help-pill { display: inline-flex; align-items: center; }
-  .dashboard-poll-close { min-width: 44px; min-height: 44px; }
 }

@@ -139,8 +139,8 @@ try {
   assert.equal(await page.locator('#sidebar').evaluate(node => node.classList.contains('open')), false);
   await page.evaluate(() => Navigation.goTo('dashboard'));
   await page.waitForSelector('.dashboard-page');
-  await page.waitForSelector('.dashboard-hero-card-empty');
-  await page.evaluate(() => document.querySelector('.dashboard-add-book')?.click());
+  await page.waitForSelector('#dashboardPage[data-state="empty"]');
+  await page.evaluate(() => document.querySelector('.home-slot').click());
   await page.waitForFunction(() => !document.querySelector('#searchModal')?.hasAttribute('hidden'));
   await page.evaluate(() => Search.close());
   await page.evaluate(() => Search.openManualEntry());
@@ -159,16 +159,16 @@ try {
     Library.setStatus(book.id, 'reading');
     Navigation.goTo('dashboard');
   });
-  await page.waitForSelector('.dashboard-hero-card:not(.dashboard-hero-card-empty)');
-  await page.evaluate(() => document.querySelector('.dashboard-hero-actions .btn-primary')?.click());
-  await page.waitForFunction(() => !document.querySelector('#addBookModal')?.hasAttribute('hidden'));
-  await page.evaluate(() => Library.closeAddModal());
+  await page.waitForSelector('#dashboardPage[data-state="reading"]');
+  await page.evaluate(() => document.querySelector('[data-action="edit-page"]').click());
+  await page.waitForSelector('#homePageInput');
+  await page.evaluate(() => document.querySelector('[data-action="cancel-page"]').click());
   assert.equal(await page.evaluate(() => {
     const book = window.LibriqStorage.getBooks().find(candidate => candidate.title === 'Smoke Test Book');
     Library.toggleFavorite(book.id);
     return window.LibriqStorage.getBookById(book.id).isFavorite;
   }), true);
-  await page.evaluate(() => document.querySelector('.dashboard-recent-card')?.click());
+  await page.evaluate(() => document.querySelector('.home-book[data-place="front"]').click());
   await page.waitForFunction(() => !document.querySelector('#bookDetailsModal')?.hasAttribute('hidden'));
   await page.evaluate(() => Library.closeDetailsModal());
   await page.evaluate(() => Navigation.goTo('library'));

@@ -119,13 +119,13 @@ async function safe(fn, label) {
   // 2. Dashboard
   // ---------------------------------------------------------------
   console.log('\n[2/12] Dashboard flow...');
-  await clickNav(page, 'Dashboard');
+  await clickNav(page, 'Home');
   await takeScreenshot(page, '02-dashboard');
   const dashboardText = await safe(() => page.locator('main').innerText(), 'get dashboard text');
-  if (dashboardText && !dashboardText.includes('Dashboard')) {
+  if (dashboardText && !/Your shelf/.test(dashboardText)) {
     logIssue({
       title: 'Dashboard page does not load',
-      steps: ['Click Dashboard in sidebar'],
+      steps: ['Click Home in sidebar'],
       expected: 'Dashboard content visible',
       actual: 'Dashboard content not found',
       severity: 'High',

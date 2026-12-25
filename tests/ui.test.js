@@ -15,11 +15,6 @@ test('favourite button renders one heart', async () => {
   assert.doesNotMatch(source, /ph-fill ph-heart|ph ph-heart/, 'Phosphor heart duplicates the sprite heart');
 });
 
-test('dashboard recent books use readable status labels', async () => {
-  const source = await read('frontend/js/dashboard.js');
-  assert.match(source, /dashboard-recent-status[^>]*>\$\{Utils\.statusLabel\(book\.status\)\}/);
-});
-
 test('release notes are keyed to their own version, not the app version', () => {
   const notes = getReleaseNotes();
   assert.ok(notes.title.includes(`v${RELEASE_NOTES_VERSION}`));
@@ -66,12 +61,4 @@ test('sign-in marks the device and the session screen uses initialAuthMode', asy
   assert.ok(setter.includes('markReturningReader(localStorage)'));
   const nav = (await read('frontend/js/navigation.js')) + (await read('frontend/js/features/session/sessionPage.js'));
   assert.ok(nav.includes("Navigation.setEmailAuthMode?.(initialAuthMode({ inAppBrowser, storage: localStorage }))"));
-});
-
-test('the mobile-app poll sits below Reading Now', async () => {
-  const dashboard = await read('frontend/js/dashboard.js');
-  const readingNow = dashboard.indexOf('<h2 class="section-title">Reading Now</h2>');
-  const poll = dashboard.indexOf('${buildMobileAppPollCard()}');
-  assert.ok(readingNow > -1 && poll > -1);
-  assert.ok(poll > readingNow, 'poll renders after the Reading Now panel');
 });

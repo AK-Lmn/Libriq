@@ -950,13 +950,8 @@ html[data-theme="dark"] #profilePage .stat-card {
     width: 100%;
   }
 
-  #dashboardPage .dashboard-grid,
   #statusPage .status-header {
     grid-template-columns: 1fr;
-  }
-
-  #dashboardPage .reading-card {
-    min-height: auto;
   }
 }
 

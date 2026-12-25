@@ -1,14 +1,22 @@
-import { dismissPoll, submitPollVote } from '../../services/mobileAppPoll.js';
+import { homeState, mountHome } from './homeRoom.js';
 
 export function createDashboardPage({ dashboard, actions }) {
   if (!dashboard?.render) throw new TypeError('createDashboardPage requires a dashboard renderer.');
 
-  return function renderDashboardPage({ root }) {
+  return function renderDashboardPage({ root, refresh = false }) {
+    if (!refresh) homeState.edit = null;
     dashboard.render();
-    return initDashboardEvents(root || document.getElementById('mainContent'), actions);
+    const container = root || document.getElementById('mainContent');
+    const removeRoom = mountHome(container, actions);
+    const removeEvents = initDashboardEvents(container, actions);
+    return () => {
+      removeEvents();
+      removeRoom();
+    };
   };
 }
 
+// Actions that leave Home or open something over it. What happens on Home itself is in homeRoom.js.
 export function initDashboardEvents(container, actions = {}) {
   if (!container || container.dataset.dashboardEventsBound === 'true') return () => {};
 
@@ -16,55 +24,12 @@ export function initDashboardEvents(container, actions = {}) {
     const trigger = event.target.closest?.('[data-action]');
     if (!trigger || !container.contains?.(trigger)) return;
 
-    const action = trigger.dataset.action;
-    const bookId = trigger.dataset.bookId;
-    const route = trigger.dataset.route;
+    const { action, bookId, route } = trigger.dataset;
     const handlers = {
       'open-search': () => actions.openSearch?.(),
-      'open-manual-entry': () => actions.openManualEntry?.(),
-      'import-backup': () => actions.importBackup?.(),
+      'import-goodreads': () => actions.openGoodreadsImport?.(),
       'navigate': () => actions.navigate?.(route),
       'show-book-details': () => actions.showBookDetails?.(bookId),
-      'update-progress': () => actions.updateProgress?.(bookId),
-      'toggle-favorite': () => actions.toggleFavorite?.(bookId),
-      'dismiss-onboarding': () => {
-        actions.dismissOnboarding?.();
-        const container = document.querySelector('.onboarding-checklist');
-        if (container) container.remove();
-      },
-      'dismiss-mobile-poll': () => {
-        dismissPoll();
-        actions.dismissMobilePoll?.();
-        const pollCard = document.getElementById('dashboardMobilePoll');
-        if (pollCard) {
-          pollCard.style.opacity = '0';
-          pollCard.style.transform = 'translateY(-6px)';
-          pollCard.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
-          setTimeout(() => pollCard.remove(), 220);
-        }
-      },
-      'submit-mobile-poll': () => {
-        const choice = trigger.dataset.pollChoice;
-        if (!choice) return;
-        const actionRow = document.getElementById('dashboardPollActionRow');
-        const successMsg = document.getElementById('dashboardPollSuccess');
-        if (actionRow) actionRow.hidden = true;
-        if (successMsg) successMsg.hidden = false;
-        if (actions.submitMobilePoll) {
-          actions.submitMobilePoll(choice);
-        } else {
-          submitPollVote(choice);
-        }
-        setTimeout(() => {
-          const pollCard = document.getElementById('dashboardMobilePoll');
-          if (pollCard) {
-            pollCard.style.opacity = '0';
-            pollCard.style.transform = 'translateY(-6px)';
-            pollCard.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-            setTimeout(() => pollCard.remove(), 320);
-          }
-        }, 1800);
-      },
     };
 
     if (!handlers[action]) return;

@@ -19,11 +19,10 @@ test('pageHeader keeps page-specific hooks for layout and scripts', () => {
   assert.match(html, /<header class="page-header status-header"><div class="page-heading status-heading"><h1 class="page-title">Reading<\/h1><span class="note">DNF<\/span>/);
 });
 
-// Every signed-in page opens with the shared header and no label above the
+// Home is a room with no title bar (home-view.test.js). Every other signed-in page opens with the shared header and no label above the
 // title, so headers look and read the same from page to page.
 test('app pages use the shared header and no eyebrow label', async () => {
   const pages = [
-    'frontend/js/dashboard.js',
     'frontend/js/features/recommendations/recommendationsPage.js',
     'frontend/js/features/library/libraryPage.js',
     'frontend/js/features/library/libraryShelvesPage.js',
@@ -67,11 +66,7 @@ test('the shell no longer varies by route: one top bar height, and the page owns
   assert.ok(rules.every(rule => !/padding-top:\s*var\(--space-[24]\)/.test(rule)), 'main has no top padding of its own');
 });
 
-test('Dashboard and Recommendations no longer draw their own title block', async () => {
-  const dashboard = await read('frontend/js/dashboard.js');
-  assert.doesNotMatch(dashboard, /dashboard-topbar|dashboard-hero-shell|greeting-title/);
-  const css = await read('frontend/css/features/dashboard.css');
-  assert.doesNotMatch(css, /dashboard-topbar|dashboard-hero-shell|greeting-title|\.dashboard-page \{/);
+test('Recommendations no longer draws its own title block', async () => {
   const recs = await read('frontend/js/features/recommendations/recommendationsPage.js');
   assert.doesNotMatch(recs, /discover-title|discover-state-row|discover-introduction/);
 });

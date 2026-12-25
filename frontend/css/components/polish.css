@@ -173,130 +173,16 @@
   box-shadow: var(--shadow-card);
 }
 
-.dashboard-panel {
-  position: relative;
-}
-
-.dashboard-panel .section-header,
-.dashboard-panel .goal-header {
-  margin-bottom: var(--space-4);
-}
-
-.dashboard-panel .section-title,
-.dashboard-panel .goal-title {
-  color: var(--text-strong);
-}
-
-#dashboardPage {
-  max-width: 1240px;
-}
-
 #libraryPage .library-header,
 #statusPage .status-header,
 .settings-header {
   align-items: end;
 }
 
-#dashboardPage .dashboard-grid {
-  gap: var(--space-5);
-}
-
-#dashboardPage .dashboard-main,
-#dashboardPage .dashboard-aside {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-#dashboardPage .stats-row {
-  gap: var(--space-4);
-}
-
-#dashboardPage .stat-card,
 #libraryPage .book-card,
 #statusPage .book-card,
 .settings-page .goal-widget {
   transition: border-color var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out);
-}
-
-#dashboardPage .stat-card-value {
-  font-family: var(--font-serif);
-  font-size: var(--text-2xl);
-}
-
-#dashboardPage .stat-card-label {
-  color: var(--text-dim);
-}
-
-#dashboardPage .stat-card-footnote {
-  max-width: 24ch;
-}
-
-#dashboardPage .reading-card {
-  gap: var(--space-3);
-  padding: var(--space-4);
-  min-height: 152px;
-}
-
-#dashboardPage .reading-card .book-cover {
-  width: 72px;
-  height: 104px;
-  border-radius: var(--radius-md);
-}
-
-#dashboardPage .reading-card-info {
-  gap: var(--space-2);
-}
-
-#dashboardPage .reading-card-title {
-  font-family: var(--font-serif);
-  font-size: var(--text-base);
-  color: var(--text-strong);
-}
-
-#dashboardPage .reading-card-author {
-  color: var(--text-body);
-}
-
-#dashboardPage .reading-card .reading-progress {
-  margin-top: var(--space-2);
-}
-
-#dashboardPage .reading-card-actions {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: auto;
-  flex-wrap: wrap;
-}
-
-#dashboardPage .goal-widget {
-  padding: var(--space-5);
-}
-
-#dashboardPage .goal-progress-ring {
-  gap: var(--space-4);
-}
-
-#dashboardPage .goal-stats {
-  gap: var(--space-3);
-}
-
-#dashboardPage .goal-stat {
-  min-height: 72px;
-}
-
-#dashboardPage .activity-list,
-#dashboardPage .genre-list {
-  gap: var(--space-2);
-}
-
-#dashboardPage .activity-item,
-#dashboardPage .genre-row {
-  padding: var(--space-3);
-}
-
-#dashboardPage .goal-widget .empty-state {
-  min-height: 180px;
 }
 
 #statusPage,

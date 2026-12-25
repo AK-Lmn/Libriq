@@ -52,7 +52,7 @@ test('chart bars are one keyboard stop, each bar named with its value', async ()
 
 test('both Stats charts are keyboard-readable and keep the screen-reader table', async () => {
   const dashboard = await read('frontend/js/dashboard.js');
-  const monthly = dashboard.slice(dashboard.indexOf('export function buildMonthlyChart'), dashboard.indexOf('function buildRecentActivity'));
+  const monthly = dashboard.slice(dashboard.indexOf('export function buildMonthlyChart'), dashboard.indexOf('export function buildGenreRow'));
   const stats = await read('frontend/js/features/statistics/statisticsPage.js');
   const pages = stats.slice(stats.indexOf('function buildPagesChart'));
   for (const [name, chart] of [['monthly', monthly], ['pages', pages]]) {

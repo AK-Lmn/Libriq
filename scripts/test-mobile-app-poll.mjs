@@ -25,7 +25,6 @@ const {
   POLL_STORAGE_KEYS,
 } = await import('../frontend/js/services/mobileAppPoll.js');
 
-const { buildMobileAppPollCard } = await import('../frontend/js/dashboard.js');
 
 console.log('Testing mobileAppPoll service...');
 
@@ -45,24 +44,10 @@ assert.deepEqual([...POLL_CHOICES], ['ios', 'android', 'web_ok']);
 mockStorage.clear();
 assert.equal(isPollDismissedOrVoted(), false);
 
-// Card should render when not voted or dismissed
-const cardHtmlInitial = buildMobileAppPollCard();
-assert.ok(cardHtmlInitial.includes('dashboard-poll-card'));
-assert.ok(cardHtmlInitial.includes('data-poll-choice="ios"'));
-assert.ok(cardHtmlInitial.includes('data-poll-choice="android"'));
-assert.ok(cardHtmlInitial.includes('data-poll-choice="web_ok"'));
-// Plain statements, a quiet label instead of a pill, and no emoji or sparkle.
-assert.doesNotMatch(cardHtmlInitial.replace(/<[^>]+>/g, ' '), /!/, 'no exclamation marks in the poll copy');
-assert.doesNotMatch(cardHtmlInitial, /dashboard-poll-badge-dot|Community Poll/);
-assert.match(cardHtmlInitial, /<span class="dashboard-poll-label">Community poll<\/span>/);
-// The success message starts hidden, and nothing but the hidden attribute shows it.
-assert.match(cardHtmlInitial, /id="dashboardPollSuccess" hidden/);
-
 // Dismiss poll
 dismissPoll();
 assert.equal(isPollDismissedOrVoted(), true);
 assert.equal(mockStorage.get(POLL_STORAGE_KEYS.DISMISSED), '1');
-assert.equal(buildMobileAppPollCard(), '', 'Card should not render once dismissed');
 
 // 4. Submit Poll Vote (signed in)
 mockStorage.clear();
@@ -101,7 +86,6 @@ assert.equal(mockStorage.get(POLL_STORAGE_KEYS.VOTED), 'ios');
 assert.equal(mockStorage.get(POLL_STORAGE_KEYS.DISMISSED), '1');
 assert.equal(mockStorage.has(POLL_STORAGE_KEYS.VOTER_ID), false, 'legacy voter id should be cleared');
 assert.equal(isPollDismissedOrVoted(), true);
-assert.equal(buildMobileAppPollCard(), '', 'Card should not render once voted');
 
 // Firestore writes: user doc and public votes doc, both keyed by uid, clean payloads
 assert.equal(mockWrites.length, 2);
