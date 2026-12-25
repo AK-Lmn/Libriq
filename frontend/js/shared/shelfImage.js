@@ -18,6 +18,9 @@ const PLANK = 18;
 const HEADROOM = 40;
 const MAX_ROW = 520;
 const EDGE = 0.5; // drawn page edge, as a share of the 3D book's depth
+const DEFAULT_RATIO = 2 / 3; // cover width over height, when there is no image to measure
+const MIN_RATIO = 0.5;
+const MAX_RATIO = 1.1;
 
 export function exportCoverSrc(value) {
   let url;
@@ -41,26 +44,29 @@ function rowsFor(n) {
   return { rows: 4, perRow: 6 };
 }
 
-// Where each book goes. Pure, so it can be tested without a canvas.
-export function layoutShelfImage(books, { width = SHELF_IMAGE_SIZE.width } = {}) {
+// Where each book goes. Pure, so it can be tested without a canvas. Books share one height, and
+// each takes its width from its own cover (the ratios option), so no cover is trimmed.
+export function layoutShelfImage(books, { width = SHELF_IMAGE_SIZE.width, ratios = new Map() } = {}) {
   const list = (books || []).slice(0, MAX_BOOKS);
   const more = Math.max(0, (books || []).length - MAX_BOOKS);
   if (!list.length) return { rows: [], more, top: TOP, bottom: BOTTOM };
   const { rows, perRow } = rowsFor(list.length);
-  const rowH = Math.min(MAX_ROW, (BOTTOM - TOP) / rows);
+  const maxRowH = Math.min(MAX_ROW, (BOTTOM - TOP) / rows);
+  const shape = book => {
+    const ratio = Math.min(MAX_RATIO, Math.max(MIN_RATIO, ratios.get(book) || DEFAULT_RATIO));
+    return { book, ratio, edge: ratio * bookDepthRatio(book?.pageCount) * EDGE };
+  };
+  const chunks = [];
+  for (let r = 0; r * perRow < list.length; r++) chunks.push(list.slice(r * perRow, (r + 1) * perRow).map(shape));
+  const fits = chunks.map(chunk => (width - 2 * PAD_X - GAP * (chunk.length - 1)) / chunk.reduce((sum, p) => sum + p.ratio + p.edge, 0));
+  const h = Math.floor(Math.min(maxRowH - PLANK - HEADROOM, ...fits));
+  // A lone shelf is only as tall as its books, so it sits in the middle of the space.
+  const rowH = rows === 1 ? h + PLANK + HEADROOM : maxRowH;
   const top = TOP + ((BOTTOM - TOP) - rowH * rows) / 2;
-  const maxEdge = 0.45 * EDGE;
-  const byWidth = (width - 2 * PAD_X - GAP * (perRow - 1)) / (perRow * (1 + maxEdge));
-  const byHeight = (rowH - PLANK - HEADROOM) / 1.5;
-  const w = Math.floor(Math.min(byWidth, byHeight));
-  const h = w * 1.5;
 
-  const out = [];
-  for (let r = 0; r < rows; r++) {
-    const chunk = list.slice(r * perRow, (r + 1) * perRow);
-    if (!chunk.length) break;
+  const out = chunks.map((chunk, r) => {
     const plankY = top + rowH * (r + 1) - PLANK;
-    const placed = chunk.map(book => ({ book, w, h, depth: Math.round(w * bookDepthRatio(book?.pageCount) * EDGE) }));
+    const placed = chunk.map(({ book, ratio, edge }) => ({ book, w: h * ratio, h, depth: Math.round(h * edge) }));
     const total = placed.reduce((sum, p) => sum + p.w + p.depth, 0) + GAP * (placed.length - 1);
     let x = (width - total) / 2;
     for (const p of placed) {
@@ -68,8 +74,8 @@ export function layoutShelfImage(books, { width = SHELF_IMAGE_SIZE.width } = {})
       p.y = plankY - h;
       x += p.w + p.depth + GAP;
     }
-    out.push({ plankY, books: placed });
-  }
+    return { plankY, books: placed };
+  });
   return { rows: out, more, top, bottom: top + rowH * rows };
 }
 
@@ -236,11 +242,13 @@ function loadImage(src, { timeoutMs = 8000, doc = globalThis.document } = {}) {
 }
 
 export async function renderShelfImage(books, { year, pages = 0, doc = globalThis.document } = {}) {
-  const layout = layoutShelfImage(books);
-  const placed = layout.rows.flatMap(row => row.books);
+  const shown = (books || []).slice(0, MAX_BOOKS);
   await Promise.all(['500 76px Lora', '600 20px Lora', '500 34px Inter', '600 28px Inter'].map(font => doc.fonts?.load?.(font).catch(() => null)));
-  const loaded = await Promise.all(placed.map(p => loadImage(exportCoverSrc(p.book.coverUrl), { doc })));
-  const images = new Map(placed.map((p, i) => [p.book, loaded[i]]));
+  // Covers first: the layout needs their shapes.
+  const loaded = await Promise.all(shown.map(book => loadImage(exportCoverSrc(book.coverUrl), { doc })));
+  const images = new Map(shown.map((book, i) => [book, loaded[i]]));
+  const ratios = new Map(shown.map((book, i) => [book, loaded[i] ? loaded[i].naturalWidth / loaded[i].naturalHeight : 0]));
+  const layout = layoutShelfImage(books, { ratios });
   const canvas = doc.createElement('canvas');
   canvas.width = SHELF_IMAGE_SIZE.width;
   canvas.height = SHELF_IMAGE_SIZE.height;
