@@ -28,6 +28,10 @@ export function initDashboardEvents(container, actions = {}) {
     const handlers = {
       'open-search': () => actions.openSearch?.(),
       'import-goodreads': () => actions.openGoodreadsImport?.(),
+      'dismiss-onboarding': () => {
+        actions.dismissOnboarding?.();
+        container.querySelector?.('#homePanel button')?.focus({ preventScroll: true });
+      },
       'navigate': () => actions.navigate?.(route),
       'show-book-details': () => actions.showBookDetails?.(bookId),
     };

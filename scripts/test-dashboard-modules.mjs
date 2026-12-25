@@ -55,6 +55,8 @@ globalThis.Storage = {
     monthlyPages: Array(12).fill(0),
   }),
   getStreak: () => ({ current: 3, longest: 5 }),
+  getOnboarding: () => ({ dismissed: true }),
+  getActivityLog: () => [],
   getGoals: () => ({ yearly: 12 }),
   getProfile: () => ({ name: 'Module Reader' }),
   getBooksByStatus: status => books.filter(book => book.status === status),
@@ -88,8 +90,10 @@ assert.match(main.innerHTML, /Finished Book/, 'finished books stand on the shelf
 assert.match(main.innerHTML, /data-action="edit-page" data-book-id="reading-1"/);
 assert.match(main.innerHTML, /data-action="show-book-details" data-book-id="reading-1"/);
 assert.doesNotMatch(main.innerHTML, /onclick=/);
-// Numbers live in Insights, and saving is only mentioned when it goes wrong.
-assert.doesNotMatch(main.innerHTML, /Reading Momentum|Reading Goal|Day streak|Top Genres|Ready|home-notice/);
+assert.match(main.innerHTML, /1 of 12/, 'the yearly goal is on the wall');
+assert.match(main.innerHTML, /3 days/, 'so is the streak');
+// Saving is only mentioned when it goes wrong.
+assert.doesNotMatch(main.innerHTML, /Reading Momentum|Ready|home-notice/);
 globalThis.LibriqSyncBeta = { getState: () => ({ status: 'error', enabled: true }) };
 Dashboard.render();
 assert.match(main.innerHTML, /home-notice/);

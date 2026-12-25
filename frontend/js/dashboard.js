@@ -2,6 +2,7 @@ import { LIBRIQ } from './data.js';
 import { Storage } from './storage.js';
 import { Utils } from './utils.js';
 import { homeModel, renderHome } from './features/dashboard/homeView.js';
+import { homeWall } from './features/dashboard/homeWall.js';
 import { homeState } from './features/dashboard/homeRoom.js';
 import { chartDataTable, chartGroupAttrs, chartBarAttrs } from './shared/chartTable.js';
 
@@ -20,7 +21,16 @@ export const Dashboard = {
 
     // A redraw (a sync finishing, say) keeps the focus where the reader had it.
     const focused = focusedOnHome();
-    main.innerHTML = renderHome(homeModel(Storage.getBooks(), homeState.frontId), { edit: homeState.edit, notice: syncNotice() });
+    const model = homeModel(Storage.getBooks(), homeState.frontId);
+    const wall = homeWall({
+      total: model.total,
+      stats: Storage.getStats(),
+      goals: Storage.getGoals(),
+      streak: Storage.getStreak(),
+      activity: Storage.getActivityLog?.(),
+      onboarding: Storage.getOnboarding?.(),
+    });
+    main.innerHTML = renderHome(model, { edit: homeState.edit, notice: syncNotice(), wall });
     if (focused) main.querySelector?.(focused)?.focus({ preventScroll: true });
   },
 };

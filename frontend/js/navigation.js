@@ -229,6 +229,10 @@ export const Navigation = (() => {
     clearSearch: () => libraryFeature.clearSearch(),
     showBookDetails: (bookId) => Library.showDetailsModal(bookId),
     updateProgress: (bookId) => Library.showProgressModal(bookId),
+    dismissOnboarding: () => {
+      Storage.updateOnboarding({ dismissed: true });
+      renderCurrentPage();
+    },
     savePage: (bookId, page) => {
       Library.updateProgress(bookId, page);
       renderCurrentPage();

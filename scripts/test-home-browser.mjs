@@ -15,6 +15,7 @@ let baseUrl;
 async function open({ width, height, theme = 'dark', books = [], reducedMotion = 'reduce', mobile = width < 769 }) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, reducedMotion, serviceWorkers: 'block' });
   const page = await context.newPage();
+  page.setDefaultTimeout(8000);
   const errors = [];
   const sampled = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -32,6 +33,9 @@ async function open({ width, height, theme = 'dark', books = [], reducedMotion =
     window.LibriqSyncBeta.setEnabled(false);
     document.documentElement.dataset.theme = theme;
     const added = books.map(book => window.LibriqE2E.addBook(book).id);
+    // Some history, so the wall has something to say.
+    books.forEach((book, i) => { if (book.status === 'reading' && book.currentPage) window.Library.updateProgress(added[i], book.currentPage + 1); });
+    books.forEach((book, i) => { if (book.status === 'reading' && book.currentPage) window.LibriqStorage.updateBook(added[i], { currentPage: book.currentPage }); });
     window.LibriqNavigation.goTo('dashboard');
     return added;
   }, { books, theme });
@@ -45,7 +49,7 @@ const reading = [
   { title: 'Older Read', author: 'B. Writer', status: 'reading', pageCount: 300, currentPage: 30, coverUrl: cover(2) },
   { title: 'Current Read', author: 'A. Writer', status: 'reading', pageCount: 400, currentPage: 100, coverUrl: cover(1) },
 ];
-const shelf = Array.from({ length: 14 }, (_, i) => ({ title: `Shelf Book ${i}`, author: 'C. Writer', status: i % 2 ? 'finished' : 'wishlist', pageCount: 120 + i * 60, coverUrl: cover(3 + (i % 2)) }));
+const shelf = Array.from({ length: 14 }, (_, i) => ({ title: `Shelf Book ${i}`, author: 'C. Writer', status: i % 2 ? 'finished' : 'wishlist', genres: [i % 3 ? 'Fantasy' : 'Historical fiction'], pageCount: 120 + i * 60, coverUrl: cover(3 + (i % 2)) }));
 
 const text = page => page.evaluate(() => document.querySelector('#homePanel').innerText);
 const stored = (page, id) => page.evaluate(bookId => window.LibriqStorage.getBookById(bookId), id);
@@ -185,6 +189,21 @@ async function looks([name, width, height, theme, books]) {
   await context.close();
 }
 
+async function theWall() {
+  const { context, page, errors } = await open({ width: 1440, height: 900, books: [...shelf, ...reading] });
+  const order = await page.evaluate(() => ['.home-now', '.home-facts', '.home-shelf'].map(s => document.querySelector(s).getBoundingClientRect()).map(r => [Math.round(r.top), Math.round(r.bottom)]));
+  assert.ok(order[0][1] <= order[1][0] && order[1][1] <= order[2][0], `the numbers sit between the shelves (${JSON.stringify(order)})`);
+  assert.ok(order[2][0] - order[1][1] < 120, 'and fill the empty wall there');
+  assert.match(await page.locator('.home-lately').innerText(), /Page \d+ of (Current|Older) Read/);
+  for (const route of ['goals', 'stats', 'activity']) {
+    await page.locator(`.home-facts [data-route="${route}"]`).first().click();
+    await page.waitForFunction(r => document.body.dataset.route === r, route);
+    await page.evaluate(() => window.LibriqNavigation.goTo('dashboard'));
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
 async function colorsAreRemembered() {
   const { context, page, sampled } = await open({ width: 390, height: 844, books: [reading[1]] });
   await page.waitForFunction(() => localStorage.getItem('libriq_cover_colors'));
@@ -212,7 +231,7 @@ try {
     ['pale-cover', 390, 844, 'light', [{ ...reading[0], coverUrl: cover(3) }]],
     ['many', 1440, 900, 'dark', Array.from({ length: 9 }, (_, i) => ({ ...reading[i % 2], title: `Reading ${i}`, coverUrl: cover(1 + (i % 4)) }))],
   ];
-  const jobs = [readingFlow, colorsAreRemembered, ...cases.map(c => () => looks(c))];
+  const jobs = [readingFlow, theWall, colorsAreRemembered, ...cases.map(c => () => looks(c))];
   const failures = [];
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (jobs.length) { const job = jobs.shift(); await job().catch(error => failures.push(error)); }

@@ -3,6 +3,7 @@
 import { Utils } from '../../utils.js';
 import { knownCoverColor } from '../../shared/coverColor.js';
 import { spineColors } from '../../shared/roomColor.js';
+import { renderWall } from './homeWall.js';
 import { getSpinePalette, spineLabel } from '../library/libraryDesign.js';
 
 const MAX_SPINES = 60;
@@ -142,7 +143,7 @@ const NOTICES = {
   'sync-error': 'Your last changes haven’t synced. <button class="home-link" type="button" data-action="navigate" data-route="settings">See sync settings</button>',
 };
 
-export function renderHome(model, { edit = null, notice = '' } = {}) {
+export function renderHome(model, { edit = null, notice = '', wall = null } = {}) {
   const editing = edit && model.front && edit.bookId === model.front.id ? edit : null;
   const spines = model.shelf.slice(0, MAX_SPINES).map(renderSpine).join('');
   return `
@@ -157,6 +158,7 @@ export function renderHome(model, { edit = null, notice = '' } = {}) {
         </div>
         <p class="sr-only" id="homeSaid" role="status"></p>
       </section>
+      ${renderWall(wall)}
       <section class="home-shelf" aria-labelledby="homeShelfTitle">
         <div class="home-shelf-head">
           <h2 class="home-shelf-title" id="homeShelfTitle">Your shelf</h2>
