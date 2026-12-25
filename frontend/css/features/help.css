@@ -31,6 +31,7 @@
 /* Mobile quick-jump pills */
 #helpPage .help-mobile-pills { display: none; }
 
+#helpPage .help-feedback a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-strong); text-decoration: underline; }
 #helpPage .help-return-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 #helpPage .help-return-actions .btn { min-height: 44px; font-size: 13px; padding: 12px 16px; border-radius: 12px; }
 #helpPage .btn-secondary { color: var(--text-strong); border: 1px solid var(--glass-border); background: var(--glass-fill-2); }
