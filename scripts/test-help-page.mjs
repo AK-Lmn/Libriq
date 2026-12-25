@@ -48,7 +48,7 @@ const originalHandler = handlers.get('click');
 render();
 assert.equal(handlers.get('click'), originalHandler, 'Renders do not duplicate delegated listeners');
 assert.match(main.innerHTML, /Essential keyboard shortcuts/);
-assert.match(main.innerHTML, /3D Digital Bookshelf navigation/);
+assert.match(main.innerHTML, /The 3D bookshelf/);
 assert.match(main.innerHTML, /id="helpSearchInput"/);
 assert.match(main.innerHTML, /class="help-mobile-pills"/);
 assert.match(main.innerHTML, /data-action="clear-help-search"/);
