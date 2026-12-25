@@ -7769,7 +7769,10 @@ html[data-theme] #bookDetailsModal .book-details-book:focus-visible {
   outline: 2px solid var(--indigo);
   outline-offset: 8px;
 }
-html[data-theme] #bookDetailsModal .book-details-book .book-3d { --b3d-tilt: -4deg; width: 184px; }
+/* The book takes its cover's shape (--b3d-cover, set once the image loads) inside the 184 x 276 box. */
+html[data-theme] #bookDetailsModal .book-details-book { display: flex; flex-direction: column; justify-content: flex-end; }
+html[data-theme] #bookDetailsModal .book-details-book .book-3d { --b3d-tilt: -4deg; width: min(184px, calc(276px * var(--b3d-cover, 0.6667))); aspect-ratio: var(--b3d-cover, 0.6667); margin-inline: auto; }
+html[data-theme] #bookDetailsModal .book-details-book .book-3d .book-3d-object { --b3d-h: calc(100cqw / var(--b3d-cover, 0.6667)); }
 /* The angle belongs to the reader, so the hover lift other books have is turned off here. */
 html[data-theme] #bookDetailsModal .book-details-book .book-3d-object,
 html[data-theme] #bookDetailsModal .book-details-book .book-3d:is(:hover, :focus-within) .book-3d-object {
@@ -8071,9 +8074,9 @@ html[data-theme="light"] #bookDetailsModal .book-details-modal { color-scheme: l
   html[data-theme] #bookDetailsModal .book-details-progress { order: 1; }
   html[data-theme] #bookDetailsModal .book-details-information { order: 2; }
   html[data-theme] #bookDetailsModal .book-details-workspace { order: 3; grid-template-columns: minmax(0, 1fr); }
-  html[data-theme] #bookDetailsModal .book-details-footer { order: 4; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); padding-bottom: var(--space-2); }
-  html[data-theme] #bookDetailsModal .book-details-footer .btn { width: 100%; min-height: 44px; padding-inline: var(--space-2); white-space: normal; line-height: 1.2; }
-  html[data-theme] #bookDetailsModal .book-details-footer .btn-danger { grid-column: 1 / -1; }
+  /* The bar stays pinned, so keep it short: three to a row, icon over label. */
+  html[data-theme] #bookDetailsModal .book-details-footer { order: 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: var(--space-2); padding-block: var(--space-2); }
+  html[data-theme] #bookDetailsModal .book-details-footer .btn { grid-column: auto; width: 100%; min-height: 52px; flex-direction: column; justify-content: center; gap: 4px; padding: 6px 4px; font-size: 12px; white-space: normal; line-height: 1.2; text-align: center; }
   html[data-theme] #bookDetailsModal .book-detail-form-grid { grid-template-columns: minmax(0, 1fr); }
   html[data-theme] #bookDetailsModal .book-details-rating .star { min-width: 44px; }
   html[data-theme] #bookDetailsModal .book-details-rating { gap: var(--space-2); flex-direction: row; align-items: center; }
