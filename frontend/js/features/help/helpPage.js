@@ -73,28 +73,28 @@ export function createHelpPage({ storage, actions, documentRoot }) {
         <p>Use a book’s status to describe where it sits in your reading life. You can change it whenever your plans change.</p>
         <div class="help-statuses"><span>Reading</span><span>Finished</span><span>Want to read</span><span>Did not finish</span></div>
         <div class="help-3d-guide">
-          <h3>3D Digital Bookshelf navigation</h3>
-          <p>Experience your library on realistic 3D cedar shelves with ambient lighting and spine bindings.</p>
+          <h3>The 3D bookshelf</h3>
+          <p>In My Library, choose the Bookshelf spine layout to stand your books on shelves. A book’s thickness follows its page count.</p>
           <div class="help-3d-grid">
             <div class="help-3d-card">
               <div class="help-3d-card-icon"><i class="ph ph-hand-pointing" aria-hidden="true"></i></div>
-              <h4>Orbit &amp; Angle</h4>
-              <p>Click &amp; drag (or one-finger drag on touch) to pan and inspect shelves from any perspective.</p>
+              <h4>Pull a book out</h4>
+              <p>Point at a spine, or move to it with Tab, and the book comes forward to show its cover.</p>
             </div>
             <div class="help-3d-card">
-              <div class="help-3d-card-icon"><i class="ph ph-magnifying-glass-plus" aria-hidden="true"></i></div>
-              <h4>Smooth Zoom</h4>
-              <p>Scroll the mouse wheel or pinch-to-zoom on touch to step in close to spines or step back for the whole collection.</p>
+              <div class="help-3d-card-icon"><i class="ph ph-book-open" aria-hidden="true"></i></div>
+              <h4>Open it</h4>
+              <p>Click or tap a book, or press Enter on it, to open its details.</p>
             </div>
             <div class="help-3d-card">
-              <div class="help-3d-card-icon"><i class="ph ph-cursor-click" aria-hidden="true"></i></div>
-              <h4>Spine Inspection</h4>
-              <p>Hover over any book to see its spine illuminate and elevate. Click to pull the volume out and open its reading drawer.</p>
+              <div class="help-3d-card-icon"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i></div>
+              <h4>Turn it around</h4>
+              <p>On the details page, drag the book or use the arrow keys. The page edge shows how far you have read.</p>
             </div>
             <div class="help-3d-card">
-              <div class="help-3d-card-icon"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i></div>
-              <h4>Lighting &amp; Finish</h4>
-              <p>Shelves dynamically respond to your system theme with subtle metallic highlights and soft contact shadows.</p>
+              <div class="help-3d-card-icon"><i class="ph ph-bookmark-simple" aria-hidden="true"></i></div>
+              <h4>Read the marks</h4>
+              <p>A ribbon marks a book you are reading. A star marks a favorite.</p>
             </div>
           </div>
         </div>
@@ -148,7 +148,7 @@ export function createHelpPage({ storage, actions, documentRoot }) {
             <div class="help-search-container">
               <div class="help-search-input-wrapper">
                 <i class="ph ph-magnifying-glass help-search-icon" aria-hidden="true"></i>
-                <input type="search" id="helpSearchInput" class="help-search-input" placeholder="Search guides, 3D controls, shortcuts, sync..." aria-label="Search help topics" autocomplete="off" />
+                <input type="search" id="helpSearchInput" class="help-search-input" placeholder="Search guides, bookshelf, shortcuts, sync..." aria-label="Search help topics" autocomplete="off" />
                 <button type="button" id="helpSearchClear" class="help-search-clear" data-action="clear-help-search" aria-label="Clear search" hidden>
                   <i class="ph ph-x" aria-hidden="true"></i>
                 </button>
