@@ -152,7 +152,6 @@
 
 .chip:active { transform: scale(0.97); }
 
-.stat-card,
 .reading-card,
 .goal-widget,
 .book-preview {
@@ -160,7 +159,6 @@
   border-color: var(--border-hairline);
 }
 
-.stat-card:hover,
 .reading-card:hover,
 .goal-widget:hover {
   border-color: var(--gold-18);
@@ -223,14 +221,12 @@
 .empty-state-body { color: var(--text-faint); }
 
 .page,
-.dashboard-grid,
-.stats-row {
+.dashboard-grid {
   min-width: 0;
 }
 
 @media (max-width: 768px) {
 
-  .stat-card,
   .goal-widget,
   .reading-card {
     min-width: 0;

@@ -1,9 +1,10 @@
 // Per-route chrome around the page: body[data-route] for route-specific
-// styles, the sidebar's nav hubs kept open, and on phones the sidebar hidden
+// styles, body[data-room] for the room's wall, and on phones the sidebar hidden
 // from focus and screen readers unless the menu is open.
 export function applyNavigationChrome(route, root = document) {
   root.body?.setAttribute?.('data-route', route);
-  root.querySelectorAll('.nav-hub').forEach(hub => { hub.open = true; });
+  // Every page but sign-in is in the room, on the wall coloured by your book.
+  root.body?.toggleAttribute?.('data-room', !['boot', 'session'].includes(route));
   const sidebar = root.getElementById?.('sidebar');
   if (sidebar) {
     const mobile = globalThis.matchMedia?.('(max-width: 768px)').matches ?? false;

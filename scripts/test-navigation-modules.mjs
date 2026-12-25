@@ -85,7 +85,7 @@ for (const [name, path] of [
 assert.doesNotMatch(source, /window\.(?:BookAPI|Library|Search|Dashboard)|globalThis\.(?:BookAPI|Library|Search|Dashboard)/);
 assert.match(recommendationsSource, /bookApi\.searchBySubject/);
 assert.match(recommendationsSource, /bookApi\.searchCuratedClassics/);
-assert.ok(source.includes("import { buildMonthlyChart, buildGenreRow } from './dashboard.js';"));
+assert.match(source, /createInsightsPage/);
 assert.ok(source.includes("import { Router } from './app/router.js';"));
 assert.match(source, /createDashboardPage/);
 assert.match(source, /createLibraryPage/);

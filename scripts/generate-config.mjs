@@ -194,9 +194,7 @@ async function bundleCss() {
     'features/bookcase.css',
     'features/insights.css',
     'features/session.css',
-    'features/goals.css',
     'features/discover.css',
-    'features/profile.css',
     'features/help.css',
     'features/book-details.css',
     'features/book-dialogs.css',
@@ -204,8 +202,9 @@ async function bundleCss() {
     'features/kindle-import.css',
     'features/goodreads-import.css',
     'features/support-dialogs.css',
-    // Last, so the shared header wins over older per-page header rules.
+    // Last, so the shared header and the room's colours win over older per-page rules.
     'components/page-header.css',
+    'features/room.css',
   ];
   // Strip a leading byte-order mark: mid-bundle it would glue onto the next selector and void that rule.
   // Rebase relative url()s: they are written relative to each source file, but the bundle lives in css/.

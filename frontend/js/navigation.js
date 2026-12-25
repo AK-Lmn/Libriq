@@ -5,7 +5,6 @@ import { Utils } from './utils.js';
 import { Library } from './library.js';
 import { Search } from './search.js';
 import { Dashboard } from './dashboard.js';
-import { buildMonthlyChart, buildGenreRow } from './dashboard.js';
 import { LibriqFirebase } from './firebase-client.js';
 import { LibriqCloudBackup } from './cloudBackup.js';
 import { Router } from './app/router.js';
@@ -14,13 +13,10 @@ import { initSidebarSearch, resetSidebarSearch } from './sidebarSearch.js';
 import { paintRoom } from './features/dashboard/homeRoom.js';
 import { createDashboardPage } from './features/dashboard/dashboardPage.js';
 import { createLibraryPage, shelfReadyMessage } from './features/library/libraryPage.js';
-import { createActivityPage } from './features/activity/activityPage.js';
 import { createHelpPage } from './features/help/helpPage.js';
-import { createGoalsPage } from './features/goals/goalsPage.js';
-import { createStatisticsPage } from './features/statistics/statisticsPage.js';
+import { createInsightsPage } from './features/insights/insightsPage.js';
 import { createSettingsPage } from './features/settings/settingsPage.js';
 import { createRecommendationsPage } from './features/recommendations/recommendationsPage.js';
-import { createProfilePage } from './features/profile/profilePage.js';
 import { createKindleImportPage } from './features/kindleImport/kindleImportPage.js';
 import { createGoodreadsImportPage } from './features/goodreadsImport/goodreadsImportPage.js';
 import { createQuotesPage } from './features/quotes/quotesPage.js';
@@ -128,7 +124,6 @@ function quoteRecordIdentity(quote) {
   return `quote:${String(quote?.text || '')}\u0000${String(quote?.note || '')}\u0000${String(quote?.page ?? '')}`;
 }
 
-let profileFeature;
 export const Navigation = (() => {
   let _currentPage = 'dashboard';
   const SESSION_PREF_KEY = STORAGE_KEYS.SESSION_PREF;
@@ -268,12 +263,6 @@ export const Navigation = (() => {
       const book = Storage.getBookById(bookId);
       Library.removeBook(bookId, book?.title || 'this book');
     },
-    setGoalPreset: (input, yearly) => {
-      if (input) input.value = yearly;
-    },
-    refreshGoals: () => goalsFeature(),
-    buildMonthlyChart,
-    buildGenreRow,
     isOnline: () => globalThis.navigator?.onLine !== false,
     getFirebaseState: () => LibriqFirebase.getState(),
     getCurrentUser: () => LibriqFirebase.getCurrentUser(),
@@ -402,9 +391,7 @@ export const Navigation = (() => {
       window.setTimeout(() => Navigation.renderCurrentPage?.(), 150);
     },
   };
-  const goalsFeature = createGoalsPage({ storage: Storage, utils: Utils, actions: featureActions });
   const libraryFeature = createLibraryPage({ storage: Storage, actions: featureActions });
-  const statisticsFeature = createStatisticsPage({ storage: Storage, utils: Utils, constants: LIBRIQ, actions: featureActions });
   const quotesFeature = createQuotesPage({ storage: Storage, utils: Utils, actions: featureActions });
   const kindleImportService = createKindleImportService({
     createBook,
@@ -474,7 +461,16 @@ export const Navigation = (() => {
   });
   const settingsFeature = createSettingsPage({ storage: Storage, utils: Utils, constants: LIBRIQ, actions: settingsActions });
   const recommendationsFeature = createRecommendationsPage({ storage: Storage, library: Library, bookApi: BookAPI, utils: Utils, constants: LIBRIQ, actions: featureActions });
-  profileFeature = createProfilePage({ storage: Storage, utils: Utils, constants: LIBRIQ, actions: featureActions });
+
+  // Pages that became part of another one. Their addresses still work and land on that part.
+  const MOVED = {
+    goals: ['stats', 'goal'],
+    activity: ['stats', 'activity'],
+    profile: ['settings', 'profile'],
+    discover: ['recommendations'],
+    insights: ['stats'],
+    statistics: ['stats'],
+  };
 
   const pages = {
     abandoned: libraryFeature.forStatus(LIBRIQ.STATUS.DNF),
@@ -486,13 +482,10 @@ export const Navigation = (() => {
     wishlist:  libraryFeature.forStatus(LIBRIQ.STATUS.WISHLIST),
     finished:  libraryFeature.forStatus(LIBRIQ.STATUS.FINISHED),
     favorites: libraryFeature.forStatus('favorites'),
-    stats:     statisticsFeature,
-    activity:  createActivityPage({ storage: Storage, utils: Utils, actions: featureActions }),
+    stats:     createInsightsPage({ storage: Storage, utils: Utils, actions: featureActions }),
     quotes:    quotesFeature,
-    goals:     goalsFeature,
     recommendations: recommendationsFeature,
     help:      createHelpPage({ storage: Storage, actions: featureActions }),
-    profile:   profileFeature,
     settings:  settingsFeature,
   };
 
@@ -530,13 +523,12 @@ export const Navigation = (() => {
       applyNavigationChrome(name);
 
       if (name !== 'library') resetSidebarSearch();
-      // Pages without an entry of their own belong to the Library.
-      const entry = ['abandoned', 'quotes'].includes(name) ? 'library' : name;
+      // Pages without an entry of their own belong to another one's.
+      const entry = { abandoned: 'library', help: 'settings' }[name] || name;
       markActive('.nav-item', page => page === entry);
       const tabs = {
         library: ['library', 'reading', 'wishlist', 'finished', 'favorites', 'abandoned', 'quotes', 'kindle'],
-        stats: ['stats', 'goals', 'activity'],
-        settings: ['settings', 'profile', 'help'],
+        settings: ['settings', 'help'],
       };
       markActive('.mobile-bottom-item', tab => Boolean(tab) && (tab === name || Boolean(tabs[tab]?.includes(name))));
       closeMobileSidebar();
@@ -609,13 +601,22 @@ export const Navigation = (() => {
     const hash = String(rawHash || '').replace(/^#\/?/, '').trim();
     if (!hash) return 'dashboard';
     if (hash.startsWith('help-section-') || hash === 'help') return 'help';
-    if (hash === 'stats' || hash === 'statistics') return 'stats';
-    if (pages[hash]) return hash;
+    if (Object.hasOwn(pages, hash)) return hash;
+    // An old page that is now a part of another keeps its name, so goTo can land on that part.
+    if (Object.hasOwn(MOVED, hash)) return MOVED[hash][1] ? hash : MOVED[hash][0];
     return 'dashboard';
   }
 
   function goTo(page) {
-    router.navigate(page);
+    const [name, part] = Object.hasOwn(MOVED, page) ? MOVED[page] : [page];
+    router.navigate(name, { part });
+    const el = part && getMainContentRoot('router')?.querySelector?.(`[data-part="${part}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (el.contains(document.activeElement)) return; // the goal's field already has it
+    const heading = el.querySelector('h2');
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus({ preventScroll: true });
   }
 
   function renderCurrentPage() {
@@ -848,7 +849,7 @@ export const Navigation = (() => {
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('hashchange', () => {
         const target = getRouteFromHash();
-        if (target && target !== _currentPage && pages[target]) {
+        if (target && target !== _currentPage) {
           goTo(target);
         }
       });
@@ -904,8 +905,6 @@ export const Navigation = (() => {
         renderCurrentPage?.();
       } else if (_currentPage === 'settings') {
         settingsFeature();
-      } else if (_currentPage === 'profile') {
-        profileFeature();
       }
       if (_currentPage === 'session') renderSessionChoicePage();
       LibriqCloudBackup.refresh();
@@ -914,12 +913,10 @@ export const Navigation = (() => {
       maybeShowNewDeviceCloudPrompt();
     });
     window.addEventListener('libriq:profile:updated', () => {
-      if (_currentPage === 'profile') {
-        profileFeature();
-      }
+      if (_currentPage === 'settings') settingsFeature();
     });
     window.addEventListener('libriq:activity:updated', () => {
-      if (['dashboard', 'activity'].includes(_currentPage)) {
+      if (['dashboard', 'stats'].includes(_currentPage)) {
         Navigation.renderCurrentPage?.();
       }
     });

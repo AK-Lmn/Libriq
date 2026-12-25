@@ -136,7 +136,7 @@ async function inspect(page) {
       content: { x: content.x, y: content.y, width: content.width }, navs,
       dialog: visibleDialog?.id || null, contrast,
       images: [...document.querySelectorAll('img')].filter(shown).filter(img => !img.complete || !img.naturalWidth).map(img => img.src),
-      hubs: [...document.querySelectorAll('.nav-hub > summary')].map(el => el.textContent.trim()),
+      places: [...document.querySelectorAll('.sidebar-nav > ul > li > .nav-item > span:not(.nav-badge)')].map(el => el.textContent.trim()),
       badges: ['badge-library', 'badge-reading', 'badge-wishlist', 'badge-finished'].map(id => Boolean(document.getElementById(id))),
       bottom: getComputedStyle(document.querySelector('.mobile-bottom-nav')).position,
     };
@@ -205,7 +205,7 @@ try {
           .map(el => `${el.tagName.toLowerCase()}.${String(el.className).trim().split(' ').filter(Boolean).join('.')} ${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`));
         assert.deepEqual(small, [], `${name}: 44px touch targets`);
       }
-      assert.deepEqual(result.hubs, ['Library', 'Insights', 'Discover', 'Account']);
+      assert.deepEqual(result.places, ['Home', 'My library', 'Insights', 'Discover', 'Settings']);
       assert.ok(result.badges.every(Boolean));
       if (routes.includes(window)) {
         assert.deepEqual(result.navs, width > 768 ? ['.sidebar'] : ['.mobile-topbar', '.mobile-bottom-nav'], `${name}: no duplicate chrome`);

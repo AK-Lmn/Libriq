@@ -74,9 +74,9 @@ test('the recap lists the year\'s finished books, oldest first', () => {
   assert.deepEqual(recap.finishedBooks.map(book => book.id), ['a', 'b']);
 });
 
-test('the Yearly Recap has a share button that opens the shelf image', async () => {
-  const page = await read('frontend/js/features/statistics/statisticsPage.js');
-  assert.match(page, /data-action="share-recap-shelf"/);
+test('Insights has a share button that opens the shelf image', async () => {
+  const page = await read('frontend/js/features/insights/insightsPage.js');
+  assert.match(await read('frontend/js/features/insights/insightsView.js'), /data-action="share-recap-shelf"/);
   assert.match(page, /openShelfShare\(/);
   const share = await read('frontend/js/shared/shelfShare.js');
   assert.match(share, /navigator\.canShare\?\.\(\{ files/);

@@ -131,10 +131,3 @@
 [data-tooltip]:focus-visible::after {
   opacity: 1;
 }
-
-/* Chart bars are focusable (shared/chartKeyboard.js). */
-.chart-bar-wrap:focus-visible {
-  outline: 2px solid var(--focus-ring, var(--accent));
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
-}

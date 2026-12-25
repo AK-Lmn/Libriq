@@ -125,10 +125,15 @@ try {
     toastImageCount: 0,
     toastScriptCount: 0,
   });
-  for (const route of ['dashboard', 'library', 'reading', 'wishlist', 'finished', 'favorites', 'activity', 'stats', 'goals', 'help', 'profile', 'settings']) {
+  for (const route of ['dashboard', 'library', 'reading', 'wishlist', 'finished', 'favorites', 'quotes', 'stats', 'recommendations', 'help', 'settings']) {
     await page.evaluate(pageName => Navigation.goTo(pageName), route);
     await page.waitForFunction(pageName => Navigation.currentPage === pageName && Boolean(document.querySelector('#mainContent .page')), route)
       .catch(error => { throw new Error(`${route}: page did not render (currentPage ${error.message.includes('Timeout') ? 'stuck' : ''})`, { cause: error }); });
+  }
+  // Pages that moved into another one still open from their old name.
+  for (const [route, home] of [['activity', 'stats'], ['goals', 'stats'], ['profile', 'settings']]) {
+    await page.evaluate(pageName => Navigation.goTo(pageName), route);
+    await page.waitForFunction(pageName => Navigation.currentPage === pageName && Boolean(document.querySelector('#mainContent .page')), home);
   }
   const initialTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
   await page.evaluate(() => Navigation.toggleTheme());
@@ -187,7 +192,7 @@ try {
   await page.waitForSelector('#subjectDiscoveryRoot .recommendation-card');
   assert.ok((await page.locator('#subjectDiscoveryRoot').textContent()).includes('Gutenberg'));
   await page.evaluate(() => Navigation.goTo('profile'));
-  await page.waitForSelector('#profilePage');
+  await page.waitForSelector('#settingsPage .profile-editor');
   await page.evaluate(() => Navigation.goTo('settings'));
   await page.waitForSelector('#settingsPage');
   await page.goto(`${baseUrl}/?libriq_e2e_test_mode=1`, { waitUntil: 'domcontentloaded' });

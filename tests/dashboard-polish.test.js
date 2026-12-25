@@ -34,11 +34,3 @@ test('Home is a room, not a stack of panels', async () => {
   const js = await read('frontend/js/features/dashboard/homeView.js');
   assert.doesNotMatch(js, /class="[^"]*(?:panel-card|dashboard-panel|stat-card)/);
 });
-
-test('the sidebar section labels are sentence case, not tracked uppercase', async () => {
-  const css = await read('frontend/css/sidebar.css');
-  const rules = [...css.matchAll(/\.nav-section-label\s*\{[^}]*\}/g)].map(m => m[0]).join('\n');
-  assert.ok(rules.length > 0);
-  assert.doesNotMatch(rules, /text-transform:\s*uppercase/);
-  assert.doesNotMatch(rules, /letter-spacing:\s*(?:0?\.0[2-9]|[1-9])/);
-});

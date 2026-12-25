@@ -5,7 +5,7 @@ import { Utils } from '../../utils.js';
 const esc = value => Utils.sanitize(value);
 const count = value => Math.max(0, Math.floor(Number(value) || 0));
 
-// Only what someone did with a book; backups and refreshed metadata stay in the Activity Log.
+// Only what someone did with a book; backups and refreshed metadata stay in the list on Insights.
 const LATELY = {
   progress_updated: (title, payload) => (payload.currentPage ? `Page ${count(payload.currentPage)} of ${title}` : `Read ${title}`),
   book_finished: title => `Finished ${title}`,

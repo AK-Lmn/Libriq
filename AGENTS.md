@@ -7,7 +7,7 @@
 
 ## 2. UI / UX Standards
 - **Contrast Ratios**: Maintain WCAG AA compliance (minimum 4.5:1 for normal text).
-- **Navigation Ergonomics**: Keep sidebar items organized by logical hubs (Library, Insights, Discover, Account). On mobile devices (`<768px`), utilize the sticky bottom navigation bar with thumb-friendly touch targets.
+- **Navigation Ergonomics**: Keep the menu at five places: Home, My library (with its shelves and Quotes under it), Insights, Discover and Settings. Give a new feature a spot in one of them, not a sixth entry. On mobile devices (`<768px`), utilize the sticky bottom navigation bar with thumb-friendly touch targets.
 - **Visual Verification**: For any UI or responsive layout changes, capture headless browser screenshots and embed them in `walkthrough.md`.
 
 ## 3. Automated Testing & Regressions

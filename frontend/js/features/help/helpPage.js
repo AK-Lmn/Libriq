@@ -124,6 +124,7 @@ export function createHelpPage({ storage, actions, documentRoot }) {
 
     main.innerHTML = `
       <div class="page help-page" id="helpPage">
+        <button class="room-back" type="button" data-action="open-settings"><span class="home-icon home-icon--chevron" aria-hidden="true"></span>Settings</button>
         <aside class="help-contents">
           <nav aria-label="In this guide"><p class="help-contents-title" aria-hidden="true">IN THIS GUIDE</p>
             ${sections.map(([title], i) => `<a href="#help-section-${i + 1}" data-action="open-guide-section" data-section-id="help-section-${i + 1}">${title}</a>`).join('')}
@@ -233,6 +234,7 @@ export function createHelpPage({ storage, actions, documentRoot }) {
       const trigger = event.target.closest?.('[data-action]');
       if (!trigger) return;
       if (trigger.dataset.action === 'open-search') actions?.openSearch?.();
+      if (trigger.dataset.action === 'open-settings') actions?.navigate?.('settings');
       if (trigger.dataset.action === 'open-library') actions?.navigate?.('library');
       if (trigger.dataset.action === 'clear-help-search') {
         const input = pageDocument.getElementById?.('helpSearchInput') || main.querySelector?.('#helpSearchInput');

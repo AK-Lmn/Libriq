@@ -27,14 +27,14 @@ try {
   const baseUrl = await waitForServer(server, { testName });
   browser = await chromium.launch({ headless: true });
 
-  // 1. Normal motion: navigating marks the page, cards stagger in, then it settles.
+  // 1. Normal motion: navigating marks the page, books stand up on the shelf, then it settles.
   {
     const { context, page } = await open(baseUrl);
     await page.evaluate(() => window.LibriqNavigation.goTo('dashboard'));
     await page.evaluate(() => window.LibriqNavigation.goTo('stats'));
-    await page.waitForSelector('#statsPage.is-entering .stat-card');
-    const names = () => page.evaluate(() => [...document.querySelectorAll('#statsPage .stat-card')].map(card => getComputedStyle(card).animationName));
-    assert.ok((await names()).slice(0, 4).every(name => name === 'riseIn'), 'the stat cards stagger in');
+    await page.waitForSelector('#statsPage.is-entering .ins-spine');
+    const names = () => page.evaluate(() => [...document.querySelectorAll('#statsPage .ins-spine')].map(card => getComputedStyle(card).animationName));
+    assert.ok((await names()).slice(0, 4).every(name => name === 'ins-stand'), 'the books stand up one after another');
     await page.waitForFunction(() => !document.querySelector('#statsPage.is-entering'), null, { timeout: 3000 });
 
     // A re-render (a sync finishing, say) must not replay the entry.
@@ -45,29 +45,18 @@ try {
     await context.close();
   }
 
-  // 2. Stat numbers count up, then land on the exact value.
-  {
-    const { context, page } = await open(baseUrl);
-    await page.evaluate(() => window.LibriqNavigation.goTo('dashboard'));
-    await page.evaluate(() => window.LibriqNavigation.goTo('stats'));
-    await page.waitForSelector('#statsPage .stat-card-value');
-    const final = await page.evaluate(() => new Promise(resolve => setTimeout(() => resolve([...document.querySelectorAll('#statsPage .stat-card-value')].map(el => el.textContent.trim())), 1200)));
-    assert.ok(final.some(text => /^\d+$/.test(text) && Number(text) >= 2), `a whole-number stat settled on its real value: ${final.join(', ')}`);
-    await context.close();
-  }
-
-  // 3. Reduced motion and automation: no entry class, no count-up, final values immediately.
+  // 2. Reduced motion and automation: no entry class, everything in place immediately.
   for (const opts of [{ reducedMotion: 'reduce' }, { webdriver: true }]) {
     const { context, page } = await open(baseUrl, opts);
     await page.evaluate(() => window.LibriqNavigation.goTo('dashboard'));
     await page.evaluate(() => window.LibriqNavigation.goTo('stats'));
-    await page.waitForSelector('#statsPage .stat-card');
+    await page.waitForSelector('#statsPage .ins-spine');
     const state = await page.evaluate(() => ({
       entering: document.querySelector('#statsPage').classList.contains('is-entering'),
-      animation: getComputedStyle(document.querySelector('#statsPage .stat-card')).animationName,
+      animation: getComputedStyle(document.querySelector('#statsPage .ins-spine')).animationName,
     }));
     assert.equal(state.entering, false, `${JSON.stringify(opts)}: no entry class`);
-    assert.equal(state.animation, 'none', `${JSON.stringify(opts)}: cards do not animate`);
+    assert.equal(state.animation, 'none', `${JSON.stringify(opts)}: books do not animate`);
     await context.close();
   }
 

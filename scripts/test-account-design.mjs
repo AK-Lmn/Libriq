@@ -10,7 +10,7 @@ const output = path.resolve(process.env.LIBRIQ_ACCOUNT_ARTIFACTS || path.join(os
 const html = (await fs.readFile(path.join(root, 'index.html'), 'utf8'))
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
   .replace('class="auth-booting session-choice-active"', 'class="account-design-fixture"')
-  .replace('</head>', '<link rel="stylesheet" href="css/features/profile.css"><link rel="stylesheet" href="css/features/help.css"></head>');
+  .replace('</head>', '<link rel="stylesheet" href="css/features/help.css"></head>');
 // Isolated render fixture: production authentication and shell files remain unchanged.
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
@@ -30,7 +30,7 @@ let browser;
 const results = [];
 try {
   browser = await chromium.launch();
-  for (const feature of ['settings', 'profile', 'help']) {
+  for (const feature of ['settings', 'help']) {
     for (const [variant, width, theme, state, solid] of [
       ['desktop-dark', 1440, 'dark', 'ready', false],
       ['mobile-dark', 390, 'dark', 'ready', false],
@@ -56,7 +56,8 @@ try {
           { name: 'prefers-reduced-motion', value: 'reduce' },
         ] });
       }
-      await page.evaluate(async ({ feature, theme, state }) => {
+      await page.evaluate(async ({ feature, theme, state, longName }) => {
+        document.body.dataset.room = '';
         document.documentElement.dataset.theme = theme;
         document.querySelectorAll('[data-page]').forEach(el => {
           const active = el.dataset.page === feature;
@@ -71,7 +72,7 @@ try {
         const books = empty ? [] : Array.from({ length: 17 }, (_, i) => ({ id: `fixture-book-${i}` }));
         const storage = {
           getBooks: () => books,
-          getProfile: () => ({ name: 'Fixture Reader', bio: 'A personal reading space.' }),
+          getProfile: () => ({ name: longName ? 'A'.repeat(40) : 'Fixture Reader', bio: 'A personal reading space.' }),
           getStats: () => ({ total: empty ? 0 : 17, finished: empty ? 0 : 11, finishedThisYear: empty ? 0 : 6,
             totalPages: empty ? 0 : 4170, avgRating: empty ? null : '4.2', ratedCount: empty ? 0 : 8 }),
           getStreak: () => ({ best: empty ? 0 : 15 }),
@@ -106,12 +107,12 @@ try {
         const { [`create${feature[0].toUpperCase()}${feature.slice(1)}Page`]: createPage } = await import(`./js/features/${feature}/${feature}Page.js`);
         window.fixtureRender = createPage({ storage, utils: { ...Utils, toast: call('toast') }, actions, constants: { VERSION: '4.7.0' } });
         window.fixtureRender();
-      }, { feature, theme, state });
+      }, { feature, theme, state, longName: variant === 'narrow' });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForLoadState('networkidle');
       const rootSelector = `#${feature}Page`;
       const geometry = await page.locator(rootSelector).evaluate((root, feature) => {
-        const surface = root.querySelector(feature === 'settings' ? '.settings-panel' : feature === 'profile' ? '.profile-identity' : '.help-section');
+        const surface = root.querySelector(feature === 'settings' ? '.settings-panel' : '.help-section');
         return {
           scroll: document.documentElement.scrollWidth, width: document.documentElement.clientWidth,
           content: root.getBoundingClientRect().toJSON(),
@@ -129,7 +130,6 @@ try {
           reduced: matchMedia('(prefers-reduced-transparency: reduce)').matches,
           fill: getComputedStyle(surface).backgroundColor, blur: getComputedStyle(surface).backdropFilter,
           animation: getComputedStyle(root).animationName,
-          columns: feature === 'profile' ? getComputedStyle(root.querySelector('.profile-stats-grid')).gridTemplateColumns.split(' ').length : null,
         };
       }, feature);
       assert.deepEqual(errors, [], name);
@@ -142,16 +142,18 @@ try {
         assert.ok(Math.abs(icon.rendered[0] - icon.natural[0]) < 1, `${name}: exported SVG width preserved ${icon.url}`);
       }
       assert.ok(geometry.font, `${name}: local fonts loaded`);
-      if (feature === 'profile') assert.equal(geometry.columns, width >= 1101 ? 5 : 2);
       if (solid) {
         assert.ok(geometry.reduced);
-        assert.ok(geometry.fill.startsWith('rgb('), `${name}: solid fallback (${geometry.fill})`);
+        assert.match(geometry.fill, /^(rgb\([^/]+\)|color\(srgb [\d. ]+\))$/, `${name}: solid fallback (${geometry.fill})`);
         assert.equal(geometry.blur, 'none');
       }
       if (width < 768) assert.equal(geometry.blur, 'none', `${name}: mobile blur limited`);
       const failures = await page.locator(rootSelector).evaluate(root => {
         window.fixtureContrast = root => {
-        const rgba = color => color.match(/[\d.]+/g).map(Number);
+        const rgba = color => {
+          const channels = color.match(/[\d.]+/g).map(Number);
+          return color.startsWith('color(srgb ') ? channels.map((v, i) => (i < 3 ? v * 255 : v)) : channels;
+        };
         const blend = (front, back) => front.slice(0, 3).map((v, i) => v * (front[3] ?? 1) + back[i] * (1 - (front[3] ?? 1)));
         const luminance = color => color.reduce((sum, value, i) => {
           const v = value / 255;
@@ -188,7 +190,6 @@ try {
             await page.locator(`[data-action="${action}"]`).click();
           }
           assert.deepEqual(await page.evaluate(() => window.fixtureCalls), ['export', 'import', 'kindle', 'confirm-library', 'confirm-account', 'restore-preview', 'merge-preview']);
-        } else if (feature === 'profile') {
           await page.locator('.profile-editor summary').click();
           await page.locator('#profileName').fill('Updated Fixture');
           await page.locator('#profileBio').fill('Updated fixture biography');

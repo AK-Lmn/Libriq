@@ -8,9 +8,9 @@ import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 const REPEATS = [
   ['frontend/js/dashboard.js', /dashboard-privacy|Only you can see your library/],
-  ['frontend/js/features/activity/activityPage.js', /private to your account/i],
+  ['frontend/js/features/activity/activityLog.js', /private to your account/i],
   ['frontend/js/features/bookDetails/bookDetailsPage.js', /Private to your account|private to your account|book-details-privacy/],
-  ['frontend/js/features/profile/profilePage.js', /Always private|Only you can see your profile|profile-footer/],
+  ['frontend/js/features/profile/profileSection.js', /Always private|Only you can see your profile|profile-footer/],
   ['frontend/js/features/quotes/quotesPage.js', /Only you can see them/],
   ['frontend/js/features/settings/settingsPage.js', /PRIVATE BY DESIGN/],
   ['frontend/js/features/session/sessionPage.js', /in a private space designed around books|Your library is private\. Sign in/],

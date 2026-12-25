@@ -74,7 +74,8 @@
   background: var(--color-danger-dim);
   color: var(--color-danger);
 }
-.btn-danger:hover { background: var(--color-danger); color: var(--text-strong); }
+/* Fixed red: white on it is 5.4:1 in both themes, which the theme reds are not. */
+.btn-danger:hover { background: #c0392b; border-color: #c0392b; color: #fff; }
 
 .btn-sm {
   min-height: 30px;

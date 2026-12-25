@@ -168,7 +168,6 @@ for (const exported of ['LIBRIQ', 'toInt', 'toRating', 'createBook', 'createBook
 const directImports = new Map([
   ['app.js', ['LIBRIQ']],
   ['cloudBackup.js', ['LIBRIQ', 'createBook', 'createProfile']],
-  ['dashboard.js', ['LIBRIQ']],
   ['library.js', ['LIBRIQ']],
   ['navigation.js', ['LIBRIQ', 'createBook']],
   ['sync.js', ['LIBRIQ', 'createBook']],

@@ -1,0 +1,82 @@
+/* Settings, Help, Discover and Quotes in the room: the same wall and wood as the Library.
+   They keep their own layout and take their colours from the book you are reading. */
+body[data-room] .page:not(.bookcase, #dashboardPage) {
+  --text-strong: var(--room-ink); --text-primary: var(--room-ink); --text-accent: var(--room-ink);
+  --text-body: var(--room-soft); --text-secondary: var(--room-soft); --text-tertiary: var(--room-soft); --text-dim: var(--room-soft); --text-muted: var(--room-soft); --text-faint: var(--room-soft);
+  --text-inverse: var(--room-button-ink);
+  --accent: var(--room-button); --accent-hover: var(--room-button); --accent-primary: var(--room-button); --indigo: var(--room-button); --indigo-hover: var(--room-button); --indigo-strong: var(--room-button);
+  --gold: var(--room-ink); --gold-hover: var(--room-ink); --gold-strong: var(--room-ink); --teal: var(--room-ink);
+  --room-tint: color-mix(in srgb, var(--room-ink) 8%, transparent);
+  --room-tint-more: color-mix(in srgb, var(--room-ink) 14%, transparent);
+  --room-line: color-mix(in srgb, var(--room-ink) 20%, transparent);
+  --glass-fill-1: var(--room-tint); --glass-fill-2: var(--room-tint-more); --glass-fill-3: var(--room-tint); --glass-fill-4: var(--room-tint-more);
+  --indigo-12: var(--room-tint-more); --gold-04: var(--room-tint); --gold-12: var(--room-tint-more); --gold-18: var(--room-tint-more); --accent-dim: var(--room-tint-more); --accent-muted: var(--room-tint-more);
+  --glass-solid-1: color-mix(in srgb, var(--room-ink) 7%, var(--room-wall)); --glass-solid-2: var(--glass-solid-1); --glass-solid-3: var(--glass-solid-1); --glass-solid-4: color-mix(in srgb, var(--room-ink) 13%, var(--room-wall));
+  --bg-surface: var(--room-tint); --bg-elevated: var(--room-tint); --bg-hover: var(--room-tint-more); --surface-1: var(--room-tint); --surface-2: var(--room-tint); --surface-3: var(--room-tint-more);
+  --glass-border: var(--room-line); --glass-highlight: transparent; --border-subtle: var(--room-line); --border-soft: var(--room-line); --border-default: var(--room-line); --border-hairline: var(--room-line); --border-divider: var(--room-line); --border-strong: var(--room-soft);
+  --shadow-glass: none; --shadow-xs: none; --shadow-sm: none; --shadow-md: none;
+  --font-mono: var(--font-sans);
+  color: var(--room-soft);
+}
+body[data-room] .main-content:has(> .page:not(.bookcase, #dashboardPage)) { background-image: radial-gradient(70% 560px at 40% 160px, color-mix(in srgb, var(--room-glow) 50%, transparent), transparent); background-repeat: no-repeat; }
+body[data-room] .page:not(.bookcase, #dashboardPage) :is(.goal-widget, .help-section, .discover-glass, .quote-list-item, .discover-card) { border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body[data-room] .page:not(.bookcase, #dashboardPage) .page-title { font-weight: 500; letter-spacing: -0.3px; }
+body[data-room] .page:not(.bookcase, #dashboardPage) .btn { border-radius: 10px; box-shadow: none; }
+body[data-room] .page:not(.bookcase, #dashboardPage) .btn-primary { border-color: transparent; background: var(--room-button); color: var(--room-button-ink); }
+body[data-room] .page:not(.bookcase, #dashboardPage) .btn-secondary { border-color: transparent; background: var(--room-tint-more); color: var(--room-ink); }
+body[data-room] .page:not(.bookcase, #dashboardPage) :is(button, a, input, textarea, summary):focus-visible { outline: 2px solid var(--room-ink); outline-offset: 2px; }
+.room-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--room-ink); font: 500 14px/1 var(--font-sans); cursor: pointer; }
+.room-back .home-icon { width: 15px; height: 15px; transform: rotate(90deg); }
+
+/* Settings opens with you, then the way to the guide. */
+.profile-identity { display: flex; align-items: center; gap: 20px; }
+.profile-avatar { flex: none; width: 76px; height: 76px; border-radius: 50%; object-fit: cover; }
+.profile-avatar--fallback { display: grid; place-items: center; background: var(--room-button); color: var(--room-button-ink); font: 500 34px/1 var(--font-serif); }
+.profile-copy { min-width: 0; overflow-wrap: anywhere; }
+.settings-profile h2 { margin: 0; color: var(--room-ink); font: 500 26px/1.25 var(--font-serif); letter-spacing: 0; }
+.profile-copy p { margin: 2px 0 0; color: var(--room-soft); font: 400 14.5px/1.5 var(--font-sans); }
+.profile-copy .profile-bio { max-width: 60ch; margin-top: 8px; color: var(--room-ink); }
+.profile-editor { margin-top: 8px; }
+.profile-editor summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--room-ink); font: 500 14px/1.4 var(--font-sans); text-decoration: underline; text-underline-offset: 4px; list-style: none; cursor: pointer; }
+.profile-editor summary::-webkit-details-marker { display: none; }
+.profile-editor form { max-width: 520px; padding: 4px 0 8px; }
+.profile-editor .form-label { display: block; margin: 12px 0 6px; color: var(--room-ink); font: 500 14px/1.4 var(--font-sans); }
+.profile-editor .form-input { width: 100%; min-height: 48px; box-sizing: border-box; border: 0; border-radius: 10px; background: #f6f0e4; color: #2b2118; }
+.profile-editor .form-input::placeholder { color: #6b5d4f; opacity: 1; }
+.profile-counter { margin: 4px 0 12px; font: 400 13px/1.4 var(--font-sans); text-align: right; }
+.settings-help { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; width: 100%; margin: 20px 0 32px; padding: 14px 0; border: solid var(--room-line); border-width: 1px 0; background: none; color: var(--room-soft); font: 400 14px/1.45 var(--font-sans); text-align: left; cursor: pointer; }
+.settings-help > :first-child { color: var(--room-ink); font-size: 15.5px; font-weight: 600; }
+.settings-help .home-icon { grid-area: 1 / 2 / 3; width: 18px; height: 18px; color: var(--room-ink); transform: rotate(-90deg); }
+
+html[data-theme] body[data-room] #settingsPage :is(.settings-callout, .settings-diagnostics) { border: 0; border-radius: 10px; background: var(--room-tint-more); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--room-ink); }
+html[data-theme] body[data-room] #settingsPage .settings-diagnostics { margin-top: 16px; padding: 4px 14px; }
+html[data-theme] body[data-room] #settingsPage .settings-diagnostics summary { min-height: 44px; margin: 0; font-size: 13px; }
+html[data-theme] body[data-room] #settingsPage .settings-diagnostics summary::after { content: ''; width: 9px; height: 9px; margin: -4px 4px 0 0; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+html[data-theme] body[data-room] #settingsPage :is(#settingsCloudBackupCard, #settingsSyncCard) { display: block; }
+html[data-theme] body[data-room] #settingsPage :is(#settingsCloudBackupCard, #settingsSyncCard) .activity-item { padding: 0 0 14px; }
+
+/* Help is one surface per topic; what is inside it lies flat, so the text keeps its contrast. */
+html[data-theme] body[data-room] #helpPage :is(.help-shortcuts-guide, .help-3d-guide, .help-personal-note, .help-3d-card) { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#helpPage > .room-back { grid-column: 1 / -1; justify-self: start; margin-bottom: -16px; }
+html[data-theme] body[data-room] #helpPage .help-shortcuts-table-wrapper { border: 0; border-radius: 0; }
+html[data-theme] body[data-room] #helpPage .help-shortcuts-table :is(th, td) { padding-left: 0; background: none; }
+
+/* Discover opens with a search. */
+.discover-search { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 18px; border: 0; border-radius: 10px; background: #f6f0e4; color: #4c4035; font: 400 16px/1.3 var(--font-sans) !important; text-align: left; cursor: pointer; }
+.discover-search .home-icon { flex: none; width: 19px; height: 19px; }
+html[data-theme] body[data-room] #recommendationsPage.discover-page { --discover-muted: var(--room-soft); --discover-body: var(--room-soft); --discover-strong: var(--room-ink); --discover-accent: var(--room-ink); }
+
+@media (min-width: 769px) {
+  body[data-room] .main-content:has(> .page:not(.bookcase, #dashboardPage)) {
+    background-image:
+      linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.08)), linear-gradient(var(--bar-wood), var(--bar-wood)),
+      linear-gradient(270deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.08)), linear-gradient(var(--bar-wood), var(--bar-wood)),
+      radial-gradient(70% 640px at 40% 200px, color-mix(in srgb, var(--room-glow) 50%, transparent), transparent);
+    background-position: 0 0, 0 0, 100% 0, 100% 0, 0 0;
+    background-size: 14px 100%, 14px 100%, 14px 100%, 14px 100%, 100% 100%;
+  }
+  html[data-theme] body[data-room] .page:not(.bookcase, #dashboardPage) { padding-inline: 52px; }
+}
+@media (hover: hover) {
+  .settings-help:hover > :first-child { text-decoration: underline; text-underline-offset: 4px; }
+}

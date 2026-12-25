@@ -264,55 +264,6 @@
               box-shadow var(--duration-base) var(--ease-out);
 }
 
-.stat-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5) var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  transition: border-color var(--duration-base), box-shadow var(--duration-base);
-}
-
-.stat-card:hover {
-  border-color: var(--border-default);
-  box-shadow: var(--shadow-sm);
-}
-
-.stat-card-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.2rem;
-  margin-bottom: var(--space-1);
-  background: var(--surface-2);
-  border: 1px solid var(--border-soft);
-}
-
-.stat-card-value {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  color: var(--text-primary);
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
-
-.stat-card-label {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.stat-card-footnote {
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
-  color: var(--text-faint);
-}
-
 .help-header {
   margin-bottom: var(--space-6);
 }
@@ -1228,10 +1179,6 @@ html:not([data-theme="dark"]) #recommendationsPage .recommendations-intro-meta .
 }
 
 @media (max-width: 640px) {
-
-  .stat-card {
-    padding: var(--space-4);
-  }
 
   .reading-card-title {
     -webkit-line-clamp: 2;

@@ -12,6 +12,6 @@ test('counts are plain numbers: the sidebar says 2, so a shelf must not say 02',
 });
 
 test('the profile does not label the account private: every account is, and nothing is shared', async () => {
-  const source = await read('frontend/js/features/profile/profilePage.js');
+  const source = await read('frontend/js/features/profile/profileSection.js');
   assert.doesNotMatch(source, /Private account|profile-private/);
 });

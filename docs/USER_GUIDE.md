@@ -122,31 +122,27 @@ The Dashboard summarizes:
 - Recent activity
 - Quick access to Book Details and progress updates
 
-## Statistics and Yearly Recap
+## Insights
 
-Statistics are derived from saved library data and include:
+Statistics, Reading Goals and Activity share one page, Insights. It comes from saved library data and shows:
 
-- Total and finished books
-- Pages read
-- Average rating
-- Reading streak
-- Books and pages per month
-- Genre breakdown
-- Highest-rated books
-- All-time reading summary
-- A selectable Yearly Reading Recap
+- The books you finished this year standing on a shelf, with a space for each one left in your goal
+- The yearly goal and your pace. "Change goal" opens a stepper with quick targets
+- Books or pages for each month
+- Pages read, average rating, busiest month and reading streak
+- Your highest-rated and longest books of the year
+- Totals since you started and the genres in your library
+- Earlier years, from the year menu, and a picture of your shelf to share
 
-Private notes are not used in recap calculations.
+Private notes are not used in these numbers.
 
-## Reading Goals
+### Activity
 
-The Goals view shows the yearly target, completed and remaining books, completion percentage, and progress visualization. Goal presets provide quick target selection.
+"Lately", at the end of Insights, lists book, progress, note, backup, import and metadata events. Filter it by kind or by book, and put the newest or oldest first. Activity is capped to the latest 500 events, is included in JSON backups, and can sync through the signed-in account. Older backups without activity remain compatible.
 
-## Activity
+## Discover
 
-Activity records book, progress, note, backup, metadata, and related reading events. It powers the Activity page and recent Dashboard feed. Activity is capped to the latest 500 events, is included in JSON backups, and can sync through the signed-in account. Older backups without activity remain compatible.
-
-## Recommendations
+Discover searches every book by title, author or ISBN, and recommends some from your own library.
 
 Recommendations are derived from saved-library signals including favorites, genres, authors, ratings, reading status, current reading mood, Want to Read items, reading patterns, and book identity. Saved recommendation cards open Book Details; unsaved recommendations can continue into the existing add flow. Recommendation derivation does not invent book metadata.
 
@@ -171,7 +167,7 @@ See [Firebase](FIREBASE.md) for the operational distinction between backup and s
 
 ## Help & Guide Center
 
-The built-in static guide contains getting-started help, search and manual-entry guidance, library-management tips, progress and notes walkthroughs, backup and cloud-merge guidance, account-backed storage explanations, FAQ and troubleshooting content, and quick actions back to Search or Library.
+Open it from Settings. The built-in static guide contains getting-started help, search and manual-entry guidance, library-management tips, progress and notes walkthroughs, backup and cloud-merge guidance, account-backed storage explanations, FAQ and troubleshooting content, and quick actions back to Search or Library.
 
 ## What's New Modal
 

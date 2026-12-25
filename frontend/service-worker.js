@@ -27,6 +27,7 @@ const SHELL_ASSETS = [
   './assets/dashboard/desktop-lock-keyhole.svg',
   './assets/dashboard/desktop-notebook-pen.svg',
   './assets/dashboard/desktop-plus.svg',
+  './assets/dashboard/desktop-quote.svg',
   './assets/dashboard/desktop-settings2.svg',
   './assets/dashboard/desktop-sparkles.svg',
   './assets/dashboard/desktop-target.svg',

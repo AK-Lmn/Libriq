@@ -137,7 +137,7 @@ async function safe(fn, label) {
   // 3. My Library (empty state)
   // ---------------------------------------------------------------
   console.log('\n[3/12] My Library (empty state)...');
-  await clickNav(page, 'My Library');
+  await clickNav(page, 'My library');
   await takeScreenshot(page, '03-library-empty');
   const libraryText = await safe(() => page.locator('main').innerText(), 'get library text');
   if (libraryText && !libraryText.includes('Library') && !libraryText.includes('library')) {
@@ -228,7 +228,7 @@ async function safe(fn, label) {
   // 5. Reading lists
   // ---------------------------------------------------------------
   console.log('\n[5/12] Reading lists...');
-  for (const list of ['Reading Now', 'Want to Read', 'Finished', 'Favorites']) {
+  for (const list of ['Reading now', 'Want to read', 'Finished', 'Favorites', 'Quotes']) {
     await clickNav(page, list);
     await page.waitForTimeout(500);
     await takeScreenshot(page, `05-${list.toLowerCase().replace(' ', '-')}`);
@@ -246,111 +246,23 @@ async function safe(fn, label) {
   }
 
   // ---------------------------------------------------------------
-  // 6. Statistics
+  // 6. Insights, Discover and Settings (your profile is in Settings)
   // ---------------------------------------------------------------
-  console.log('\n[6/12] Statistics...');
-  await clickNav(page, 'Statistics');
-  await takeScreenshot(page, '06-statistics');
-  const statsText = await safe(() => page.locator('main').innerText(), 'get stats text');
-  if (statsText && !statsText.includes('Statistics') && !statsText.includes('statistics')) {
-    logIssue({
-      title: 'Statistics page does not load',
-      steps: ['Click Statistics in sidebar'],
-      expected: 'Statistics content visible',
-      actual: 'Statistics content not found',
-      severity: 'High',
-      page,
-    });
-  }
-
-  // ---------------------------------------------------------------
-  // 7. Reading Goals
-  // ---------------------------------------------------------------
-  console.log('\n[7/12] Reading Goals...');
-  await clickNav(page, 'Reading Goals');
-  await takeScreenshot(page, '07-goals');
-  const goalsText = await safe(() => page.locator('main').innerText(), 'get goals text');
-  if (goalsText && !goalsText.includes('Goal') && !goalsText.includes('goal')) {
-    logIssue({
-      title: 'Reading Goals page does not load',
-      steps: ['Click Reading Goals in sidebar'],
-      expected: 'Goals content visible',
-      actual: 'Goals content not found',
-      severity: 'High',
-      page,
-    });
-  }
-
-  // ---------------------------------------------------------------
-  // 8. Activity Log
-  // ---------------------------------------------------------------
-  console.log('\n[8/12] Activity Log...');
-  await clickNav(page, 'Activity Log');
-  await takeScreenshot(page, '08-activity');
-  const activityText = await safe(() => page.locator('main').innerText(), 'get activity text');
-  if (activityText && !activityText.includes('Activity') && !activityText.includes('activity')) {
-    logIssue({
-      title: 'Activity Log page does not load',
-      steps: ['Click Activity Log in sidebar'],
-      expected: 'Activity content visible',
-      actual: 'Activity content not found',
-      severity: 'High',
-      page,
-    });
-  }
-
-  // ---------------------------------------------------------------
-  // 9. Recommendations
-  // ---------------------------------------------------------------
-  console.log('\n[9/12] Recommendations...');
-  await clickNav(page, 'Recommendations');
-  await takeScreenshot(page, '09-recommendations');
-  const recText = await safe(() => page.locator('main').innerText(), 'get recommendations text');
-  if (recText && !recText.includes('Recommend') && !recText.includes('recommend')) {
-    logIssue({
-      title: 'Recommendations page does not load',
-      steps: ['Click Recommendations in sidebar'],
-      expected: 'Recommendations content visible',
-      actual: 'Recommendations content not found',
-      severity: 'High',
-      page,
-    });
-  }
-
-  // ---------------------------------------------------------------
-  // 10. Help & Guide
-  // ---------------------------------------------------------------
-  console.log('\n[10/12] Help & Guide...');
-  await clickNav(page, 'Help & Guide');
-  await takeScreenshot(page, '10-help');
-  const helpText = await safe(() => page.locator('main').innerText(), 'get help text');
-  if (helpText && !helpText.includes('Help') && !helpText.includes('help')) {
-    logIssue({
-      title: 'Help & Guide page does not load',
-      steps: ['Click Help & Guide in sidebar'],
-      expected: 'Help content visible',
-      actual: 'Help content not found',
-      severity: 'High',
-      page,
-    });
-  }
-
-  // ---------------------------------------------------------------
-  // 11. Profile
-  // ---------------------------------------------------------------
-  console.log('\n[11/12] Profile...');
-  await clickNav(page, 'Profile');
-  await takeScreenshot(page, '11-profile');
-  const profileText = await safe(() => page.locator('main').innerText(), 'get profile text');
-  if (profileText && !profileText.includes('Profile') && !profileText.includes('profile')) {
-    logIssue({
-      title: 'Profile page does not load',
-      steps: ['Click Profile in sidebar'],
-      expected: 'Profile content visible',
-      actual: 'Profile content not found',
-      severity: 'High',
-      page,
-    });
+  console.log('\n[6/12] Insights, Discover and Settings...');
+  for (const [place, expected] of [['Insights', /Month by month/], ['Discover', /Picked for you|Let your shelf lead/], ['Settings', /Edit profile/]]) {
+    await clickNav(page, place);
+    await takeScreenshot(page, `06-${place.toLowerCase()}`);
+    const placeText = await safe(() => page.locator('main').innerText(), `get ${place} text`);
+    if (placeText && !expected.test(placeText)) {
+      logIssue({
+        title: `${place} page does not load`,
+        steps: [`Click ${place} in sidebar`],
+        expected: `${place} content visible`,
+        actual: `${place} content not found`,
+        severity: 'High',
+        page,
+      });
+    }
   }
 
   // Test profile edit with very long text

@@ -48,11 +48,16 @@ export function buildYearlyRecap(books, year, { finishedStatus, monthLabels }) {
     ? (ratedBooks.reduce((sum, book) => sum + book.rating, 0) / ratedBooks.length).toFixed(1)
     : null;
 
-  const monthCounts = Array(12).fill(0);
-  finishedEntries.forEach(({ finishedDate }) => {
-    const month = new Date(finishedDate).getMonth();
-    if (!Number.isNaN(month)) monthCounts[month]++;
+  // The year's books in the order they were finished, and the same books month by month.
+  const inOrder = finishedEntries.slice().sort((a, b) => new Date(a.finishedDate) - new Date(b.finishedDate));
+  const months = Array.from({ length: 12 }, () => ({ books: [], pages: 0 }));
+  inOrder.forEach(({ book, finishedDate }) => {
+    const month = months[new Date(finishedDate).getMonth()];
+    if (!month) return;
+    month.books.push(book);
+    month.pages += Number(book.pageCount) > 0 ? Number(book.pageCount) : 0;
   });
+  const monthCounts = months.map(month => month.books.length);
   const activeMonthIndex = monthCounts.indexOf(Math.max(...monthCounts));
   const activeMonthLabel = activeMonthIndex >= 0 ? monthLabels[activeMonthIndex] : 'None';
 
@@ -91,12 +96,7 @@ export function buildYearlyRecap(books, year, { finishedStatus, monthLabels }) {
     topBucket = { ...topGenre, type: 'genre' };
   }
 
-  // The year's books in the order they were finished, for the shelf image.
-  const inOrder = finishedEntries
-    .slice()
-    .sort((a, b) => new Date(a.finishedDate) - new Date(b.finishedDate))
-    .map(entry => entry.book);
-  return { finishedCount, finishedBooks: inOrder, pagesRead, avgRating, ratedCount: ratedBooks.length, monthCounts, activeMonthLabel, longestBook, highestRatedBooks, topBucket, missingFinishDates };
+  return { finishedCount, finishedBooks: inOrder.map(entry => entry.book), months, pagesRead, avgRating, ratedCount: ratedBooks.length, monthCounts, activeMonthLabel, longestBook, highestRatedBooks, topBucket, missingFinishDates };
 }
 
 function incrementCount(counts, value) {

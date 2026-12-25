@@ -1,6 +1,6 @@
 /* The Library: oak shelves on the same wall as Home (dashboard.css has the room's colours and
    the spines). Phones first; wider screens at the end. Markup: js/features/library/bookcaseView.js. */
-html[data-theme] body #libraryPage.bookcase {
+html[data-theme] body :is(#libraryPage, #statsPage).bookcase {
   --across: 3; /* covers to a row; set on the page on wide screens */
   --home-side: 20px;
   --stand: 126px; /* the wall a shelf's books stand against */
@@ -115,6 +115,14 @@ button.shelf-mark:focus-visible { outline-color: var(--bar-ink); outline-offset:
 .shelf--none { min-height: 240px; justify-content: flex-end; }
 .shelf--none .home-btn { width: auto; min-width: 150px; min-height: 46px; margin-top: 14px; }
 
+/* The drawer under the shelves, with a brass knob. */
+.shelf-drawer { padding: 36px 14px 40px; }
+.shelf-drawer button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; padding: 0 24px; border: 0; border-radius: 4px; background: linear-gradient(90deg, transparent 8%, var(--bar-grain) 16% 46%, transparent 54%) 0 24px / 100% 1px no-repeat, linear-gradient(90deg, transparent 44%, var(--bar-grain) 56% 90%, transparent 96%) 0 54px / 100% 1px no-repeat, linear-gradient(var(--bar-lit), var(--bar-wood)); box-shadow: inset 0 0 0 1px var(--bar-edge), inset 0 0 0 7px color-mix(in srgb, var(--bar-wood) 82%, #000 18%), 0 10px 18px -4px var(--oak-shadow); color: var(--bar-ink); font: 600 15px/1.2 var(--font-sans); text-align: left; cursor: pointer; }
+.shelf-drawer i { flex: none; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #f7dfa0, #c9973a 46%, #7d5619); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.4); }
+.shelf-drawer .shelf-count { flex: 1; text-align: right; }
+.shelf-drawer button:focus-visible { outline-color: var(--room-ink); }
+.shelf-drawer button:active i { transform: translateY(1px); }
+
 /* A book taken out. */
 .shelf-stage { position: relative; z-index: 1; display: grid; place-items: end center; height: 262px; margin-bottom: -10px; }
 .shelf-stage .shelf-book { --bh: 246px; }
@@ -185,7 +193,7 @@ button.shelf-mark:focus-visible { outline-color: var(--bar-ink); outline-offset:
 /* Wider screens: longer shelves between two uprights. Nothing scrolls sideways (bookcase.js
    leaves out what doesn't fit), so spines can carry their label above the row. */
 @media (min-width: 769px) {
-  html[data-theme] body #libraryPage.bookcase { --home-side: 52px; --panel: clamp(300px, 30vw, 430px); --stand: 184px; min-height: 100dvh; padding-bottom: 40px; background: radial-gradient(70% 640px at 40% 240px, color-mix(in srgb, var(--room-glow) 50%, transparent), transparent); }
+  html[data-theme] body :is(#libraryPage, #statsPage).bookcase { --home-side: 52px; --panel: clamp(300px, 30vw, 430px); --stand: 184px; min-height: 100dvh; padding-bottom: 40px; background: radial-gradient(70% 640px at 40% 240px, color-mix(in srgb, var(--room-glow) 50%, transparent), transparent); }
   .shelf-head { min-height: 96px; padding-top: 18px; }
   .bookcase .shelf-title, .bookcase[data-view="open"] .shelf-title { font-size: 34px; }
   .shelf-total { font-size: 15px; }
@@ -198,6 +206,8 @@ button.shelf-mark:focus-visible { outline-color: var(--bar-ink); outline-offset:
   .bookcase .shelf--covers .shelf-row { gap: 26px; }
   .shelf-row > li[hidden] { display: none; }
   .shelf-row .shelf-book { --bh: 158px; }
+  .shelf-drawer { padding: 48px 52px 28px; }
+  .shelf-drawer button { min-height: 92px; padding: 0 30px; }
   .shelf-gap { width: calc(var(--w) * 0.5 + 37px); height: calc(var(--h) * 1.4); }
   .shelf-gap--cover { width: calc(var(--bh, 158px) * 0.68); height: var(--bh, 158px); margin: 0 auto; border-radius: 3px 5px 5px 3px; }
   .shelf-all { height: 134px; }
@@ -268,7 +278,7 @@ button.shelf-mark:focus-visible { outline-color: var(--bar-ink); outline-offset:
 
   /* Narrow windows: the panel lies over the shelves instead of squeezing them. */
   @media (max-width: 1099px) {
-    html[data-theme] body #libraryPage.bookcase { --panel: 350px; }
+    html[data-theme] body :is(#libraryPage, #statsPage).bookcase { --panel: 350px; }
     .bookcase[data-pulled] :is(.shelf-body, .shelf-head) { margin-right: 0; }
     .bookcase[data-pulled][data-scene] .shelf-body :is(.shelf-top, .shelf-edge) { margin-right: 0; padding-right: 0; }
     .shelf-panel { box-shadow: -18px 0 40px rgba(0, 0, 0, 0.34); }
@@ -288,7 +298,7 @@ button.shelf-mark:focus-visible { outline-color: var(--bar-ink); outline-offset:
   .bookcase .shelf-book { transition: transform var(--duration-base) var(--ease-out); }
   .bookcase button.shelf-book:hover { transform: translateY(-7px); }
   .bookcase .home-spine:hover { transform: translateY(-11px); }
-  .shelf-edge > button:hover .shelf-name { text-decoration: underline; text-underline-offset: 4px; }
+  :is(.shelf-edge > button, .shelf-drawer button):hover .shelf-name { text-decoration: underline; text-underline-offset: 4px; }
   .shelf-arrange:hover { background: color-mix(in srgb, var(--room-ink) 20%, transparent); }
   [data-theme="light"] .shelf-arrange:hover { background: color-mix(in srgb, var(--room-button) 86%, #fff); }
   .shelf-slot:hover, .shelf-all:hover, .panel-close:hover { background: color-mix(in srgb, var(--room-ink) 10%, transparent); }

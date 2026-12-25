@@ -52,7 +52,7 @@ export async function withPhone(testName, flows) {
         window.LibriqNavigation.goTo(route);
         return Object.fromEntries(books.map((book, i) => [book.title, added[i]]));
       }, { books, theme, route });
-      await page.waitForSelector(route === 'library' ? '#libraryPage' : '#dashboardPage .home-stage');
+      await page.waitForSelector(route === 'library' ? '#libraryPage' : route === 'dashboard' ? '#dashboardPage .home-stage' : '#mainContent h1');
       await page.evaluate(() => document.fonts.ready);
       return { context, page, errors, ids, net };
     };

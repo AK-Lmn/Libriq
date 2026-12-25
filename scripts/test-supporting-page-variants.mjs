@@ -11,7 +11,7 @@ const output = path.resolve(process.env.LIBRIQ_SUPPORTING_ARTIFACTS || path.join
 const html = (await fs.readFile(path.join(root, 'index.html'), 'utf8'))
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
   .replace('class="auth-booting session-choice-active"', 'class="supporting-render-fixture"')
-  .replace('</head>', '<link rel="stylesheet" href="css/features/profile.css"><link rel="stylesheet" href="css/components/toast.css"></head>');
+  .replace('</head>', '<link rel="stylesheet" href="css/components/toast.css"></head>');
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
   const file = path.resolve(root, `.${pathname}`);
@@ -34,33 +34,8 @@ const variants = [
   ['desktop-unsupported', 1440, 'dark', 'unsupported'], ['mobile-light-unsupported', 320, 'light', 'unsupported'],
 ];
 
-async function setup(page, feature, theme, state) {
-  await page.evaluate(async ({ feature, theme, state }) => {
-    document.documentElement.dataset.theme = theme;
-    const { Utils } = await import('./js/utils.js');
-    const empty = state === 'empty';
-    const long = state === 'long';
-    const profile = { name: long ? 'A'.repeat(40) : 'Fixture Reader', bio: long ? 'A reading life 日本語 café. '.repeat(10).slice(0, 200) : '' };
-    const books = empty ? [] : Array.from({ length: 4 }, (_, i) => ({
-      id: `set-aside-${i}`, title: long ? 'UnbrokenLongBookTitle'.repeat(12) : ['A story for another day', 'The unfinished chapter', 'A change of pace', 'Not quite my kind of book'][i],
-      author: long ? 'A long author name with café 日本語 '.repeat(4) : 'Fixture Author', status: 'dnf',
-      pageCount: i ? 320 : 0, currentPage: i * 12, tags: i ? [] : ['Owned'], genres: ['Fiction'],
-      description: 'A fixture description.', dateAdded: '2026-10-12', publisher: 'Fixture', publishYear: 2020, language: 'en',
-    }));
-    const calls = [];
-    const storage = {
-      getProfile: () => profile, saveProfile: value => { Object.assign(profile, value); calls.push(['save', value]); },
-      getStats: () => ({ total: books.length, finished: 0, totalPages: 0, avgRating: 0, ratedCount: 0 }),
-      getStreak: () => ({ best: empty ? 0 : 12 }), getBooks: () => books,
-      getBooksByStatus: status => books.filter(book => book.status === status), getBookById: id => books.find(book => book.id === id),
-    };
-    const user = { displayName: profile.name, email: long ? `${'long'.repeat(18)}@example.test` : 'reader@example.test', metadata: { creationTime: '2025-06-17' } };
-    window.fixture = { calls, books, profile };
-    const { createProfilePage } = await import('./js/features/profile/profilePage.js');
-    const render = createProfilePage({ storage, utils: Utils, actions: { getFirebaseState: () => ({ user }), profileSaved: () => calls.push('profile-saved') } });
-    render();
-    window.fixture.render = render;
-  }, { feature, theme, state });
+async function setup(page, theme) {
+  await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState('networkidle');
 }
@@ -102,7 +77,7 @@ async function inspect(page, selector, { fallback = false, mobile = false } = {}
       check(css.color, 'text');
       if (el.getAttribute('placeholder')) check(getComputedStyle(el, '::placeholder').color, 'placeholder');
     }
-    const surfaces = [...root.querySelectorAll('.profile-editor, .toast')].map(el => {
+    const surfaces = [...root.querySelectorAll('.toast')].map(el => {
       const css = getComputedStyle(el);
       return { fill: css.backgroundColor, blur: css.backdropFilter };
     });
@@ -120,7 +95,7 @@ async function inspect(page, selector, { fallback = false, mobile = false } = {}
 }
 
 try {
-  for (const feature of ['profile', 'toasts']) {
+  for (const feature of ['toasts']) {
     for (const [variant, width, theme, state = 'ready'] of variants) {
       const name = `${feature}-${variant}`;
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
@@ -141,50 +116,22 @@ try {
         await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
       }
       await page.goto(`http://127.0.0.1:${server.address().port}`);
-      await setup(page, feature, theme, state);
+      await setup(page, theme);
       const options = { fallback: ['solid', 'unsupported'].includes(state), mobile: width < 768 };
-      if (feature === 'profile') {
-        assert.equal(await page.locator('.profile-editor').getAttribute('open'), null);
-        await inspect(page, '#profilePage', options);
-        await page.screenshot({ path: path.join(output, `${name}-collapsed.png`), fullPage: true });
-        const summary = page.locator('.profile-editor summary');
-        await summary.focus();
-        await page.keyboard.press('Enter');
-        assert.notEqual(await page.locator('.profile-editor').getAttribute('open'), null);
-        assert.equal(await page.locator('#profileName').getAttribute('maxlength'), '40');
-        assert.equal(await page.locator('#profileBio').getAttribute('maxlength'), '200');
-        await inspect(page, '#profilePage', options);
-        await page.screenshot({ path: path.join(output, `${name}-expanded.png`), fullPage: true });
-        await page.locator('#profileName').fill('Updated Reader');
-        await page.locator('#profileBio').fill('Private reading notes.');
-        await page.getByRole('button', { name: 'Save Profile' }).click();
-        // Render backfills the join date from auth metadata (3225f84); the save itself only touches name and bio.
-        const { name: savedName, bio: savedBio, createdAt, joinDate } = await page.evaluate(() => window.fixture.profile);
-        assert.deepEqual({ name: savedName, bio: savedBio }, { name: 'Updated Reader', bio: 'Private reading notes.' });
-        assert.equal(createdAt, '2025-06-17T00:00:00.000Z');
-        assert.equal(joinDate, createdAt);
-        assert.equal(await page.locator('.toast-success').innerText(), 'Profile saved');
-        await page.screenshot({ path: path.join(output, `${name}-saved.png`), fullPage: true });
-        await page.locator('#profileBio').focus();
-        await page.keyboard.press('Escape');
-        assert.equal(await page.locator('.profile-editor').getAttribute('open'), null);
-        assert.ok(await summary.evaluate(el => el === document.activeElement));
-      } else {
-        assert.equal(await page.locator('#toastContainer').getAttribute('aria-live'), 'polite');
-        await page.evaluate(async state => {
-          const { Utils } = await import('./js/utils.js');
-          for (const [type, message] of [['success', 'Profile saved.'], ['error', 'Could not save your changes. Please try again.'], ['warning', 'You’re offline. Changes will sync when you reconnect.'], ['info', 'Your private reading space is ready.']]) {
-            Utils.toast(state === 'long' ? `${message} ${'A long message with café 日本語 and uninterruptedtext'.repeat(4)}` : message, type);
-          }
-        }, state);
-        await inspect(page, '#toastContainer', options);
-        const placement = await page.locator('#toastContainer').evaluate(el => ({ bottom: el.getBoundingClientRect().bottom, top: el.getBoundingClientRect().top, navTop: document.querySelector('.mobile-bottom-nav').getBoundingClientRect().top }));
-        if (width <= 768) assert.ok(placement.bottom <= placement.navTop - 8, 'Toasts clear the bottom navigation');
-        assert.ok(placement.top >= 0, 'Toast stack stays on screen');
-        assert.equal(await page.locator('.toast').count(), 4);
-        await page.screenshot({ path: path.join(output, `${name}.png`) });
-        await page.waitForFunction(() => document.querySelectorAll('.toast').length === 0, null, { timeout: 6000 });
-      }
+      assert.equal(await page.locator('#toastContainer').getAttribute('aria-live'), 'polite');
+      await page.evaluate(async state => {
+        const { Utils } = await import('./js/utils.js');
+        for (const [type, message] of [['success', 'Profile saved.'], ['error', 'Could not save your changes. Please try again.'], ['warning', 'You’re offline. Changes will sync when you reconnect.'], ['info', 'Your private reading space is ready.']]) {
+          Utils.toast(state === 'long' ? `${message} ${'A long message with café 日本語 and uninterruptedtext'.repeat(4)}` : message, type);
+        }
+      }, state);
+      await inspect(page, '#toastContainer', options);
+      const placement = await page.locator('#toastContainer').evaluate(el => ({ bottom: el.getBoundingClientRect().bottom, top: el.getBoundingClientRect().top, navTop: document.querySelector('.mobile-bottom-nav').getBoundingClientRect().top }));
+      if (width <= 768) assert.ok(placement.bottom <= placement.navTop - 8, 'Toasts clear the bottom navigation');
+      assert.ok(placement.top >= 0, 'Toast stack stays on screen');
+      assert.equal(await page.locator('.toast').count(), 4);
+      await page.screenshot({ path: path.join(output, `${name}.png`) });
+      await page.waitForFunction(() => document.querySelectorAll('.toast').length === 0, null, { timeout: 6000 });
       assert.deepEqual(errors, [], name);
       results.push({ name, passed: true, contrast: 'WCAG AA', fallback: options.fallback });
       console.log(`${name}: passed`);

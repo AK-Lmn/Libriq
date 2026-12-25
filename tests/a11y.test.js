@@ -50,26 +50,12 @@ test('chart bars are one keyboard stop, each bar named with its value', async ()
   assert.doesNotMatch(chartBarAttrs('<b>1</b> in "Jan"', false), /<b>|"Jan"/, 'label is escaped');
 });
 
-test('both Stats charts are keyboard-readable and keep the screen-reader table', async () => {
-  const dashboard = await read('frontend/js/dashboard.js');
-  const monthly = dashboard.slice(dashboard.indexOf('export function buildMonthlyChart'), dashboard.indexOf('export function buildGenreRow'));
-  const stats = await read('frontend/js/features/statistics/statisticsPage.js');
-  const pages = stats.slice(stats.indexOf('function buildPagesChart'));
-  for (const [name, chart] of [['monthly', monthly], ['pages', pages]]) {
-    assert.ok(!chart.includes('aria-hidden="true"'), `${name}: bars are no longer hidden (they are focusable)`);
-    assert.ok(chart.includes('chartGroupAttrs('), `${name}: chart is a labelled group`);
-    assert.ok(chart.includes('chartBarAttrs('), `${name}: bars are named`);
-    assert.ok(chart.includes('chartDataTable({'), `${name}: table kept`);
-  }
-  assert.ok(!dashboard.includes('function buildPagesChart'), 'unused duplicate removed');
-});
-
-test('goal stepper buttons are 44px touch targets', async () => {
-  const css = await read('frontend/css/features/goals.css');
-  const rule = css.match(/\.goal-stepper button \{([^}]*)\}/)?.[1] || '';
-  assert.match(rule, /width: 44px/);
-  assert.match(rule, /height: 44px/);
-  assert.match(css, /\.goal-stepper \{[^}]*flex-direction: row/);
+test('the Insights chart is keyboard-readable and keeps a table for books and for pages', async () => {
+  const source = await read('frontend/js/features/insights/insightsView.js');
+  const chart = source.slice(source.indexOf('function renderMonths'), source.indexOf('const fact ='));
+  assert.ok(chart.includes('chartGroupAttrs('), 'a labelled group');
+  assert.ok(chart.includes('chartBarAttrs('), 'months are named');
+  assert.equal(chart.match(/chartDataTable\(\{/g).length, 2);
 });
 
 test('mobile bottom nav stays readable over scrolling content', async () => {

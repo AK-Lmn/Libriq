@@ -28,8 +28,8 @@ body {
   --oak-shadow: rgba(60, 38, 18, 0.2);
 }
 
-/* The wall runs behind everything on Home and in the Library, bars included. */
-body:is([data-route="dashboard"], [data-route="library"], [data-route="reading"], [data-route="wishlist"], [data-route="finished"], [data-route="favorites"], [data-route="abandoned"]), body:is([data-route="dashboard"], [data-route="library"], [data-route="reading"], [data-route="wishlist"], [data-route="finished"], [data-route="favorites"], [data-route="abandoned"]) .main-content { background-color: var(--room-wall); }
+/* The wall runs behind every page once you are signed in, bars included. */
+body[data-room], body[data-room] .main-content { background-color: var(--room-wall); }
 
 html[data-theme] body #dashboardPage {
   --home-side: max(var(--page-gutter), calc((100% - var(--page-max)) / 2));
@@ -265,8 +265,8 @@ html[data-theme] body #dashboardPage {
   .home-range { height: 44px; }
   .home-range + .home-pages { margin-top: -6px; }
   .home-notice .home-link { min-height: 44px; }
-  body:is([data-route="dashboard"], [data-route="library"], [data-route="reading"], [data-route="wishlist"], [data-route="finished"], [data-route="favorites"], [data-route="abandoned"]) .mobile-topbar { border-bottom-color: transparent; background: var(--room-wall); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  body:is([data-route="dashboard"], [data-route="library"], [data-route="reading"], [data-route="wishlist"], [data-route="finished"], [data-route="favorites"], [data-route="abandoned"]) .mobile-topbar :is(.mobile-logo, .mobile-menu-btn, .mobile-search-btn) { color: var(--room-ink); }
+  body[data-room] .mobile-topbar { border-bottom-color: transparent; background: var(--room-wall); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body[data-room] .mobile-topbar :is(.mobile-logo, .mobile-menu-btn, .mobile-search-btn) { color: var(--room-ink); }
 }
 /* Short phones: a smaller book keeps the button on the first screen. */
 @media (max-width: 768px) and (max-height: 760px) {
@@ -289,13 +289,13 @@ html[data-theme] body #dashboardPage {
 /* Wider than a phone: the shelves run between two uprights, and the front edge of the lower one
    carries its name, as in the Library. */
 @media (min-width: 769px) {
-  :is(#dashboardPage, #libraryPage.bookcase) { position: relative; }
-  :is(#dashboardPage, #libraryPage.bookcase)::before, :is(#dashboardPage, #libraryPage.bookcase)::after {
+  :is(#dashboardPage, .page.bookcase) { position: relative; }
+  :is(#dashboardPage, .page.bookcase)::before, :is(#dashboardPage, .page.bookcase)::after {
     content: ''; position: absolute; z-index: 0; top: 0; bottom: 0; width: 14px;
     background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.08)), var(--bar-wood);
   }
-  :is(#dashboardPage, #libraryPage.bookcase)::before { left: 0; }
-  :is(#dashboardPage, #libraryPage.bookcase)::after { right: 0; transform: scaleX(-1); }
+  :is(#dashboardPage, .page.bookcase)::before { left: 0; }
+  :is(#dashboardPage, .page.bookcase)::after { right: 0; transform: scaleX(-1); }
   html[data-theme] body #dashboardPage { --home-side: 52px; --home-foot: 30px; }
   .home-ledge { height: 52px; }
   .home-ledge::before { inset: 0 0 32px; clip-path: none; }

@@ -19,17 +19,13 @@ test('pageHeader keeps page-specific hooks for layout and scripts', () => {
   assert.match(html, /<header class="page-header status-header"><div class="page-heading status-heading"><h1 class="page-title">Reading<\/h1><span class="note">DNF<\/span>/);
 });
 
-// Home and the Library are rooms with a look of their own (home-view.test.js, bookcase-view.test.js). Every other signed-in page opens with the shared header and no label above the
+// Home, the Library and Insights have a look of their own (home-view, bookcase-view and insights tests). Every other signed-in page opens with the shared header and no label above the
 // title, so headers look and read the same from page to page.
 test('app pages use the shared header and no eyebrow label', async () => {
   const pages = [
     'frontend/js/features/recommendations/recommendationsPage.js',
-    'frontend/js/features/statistics/statisticsPage.js',
-    'frontend/js/features/activity/activityPage.js',
-    'frontend/js/features/goals/goalsPage.js',
     'frontend/js/features/quotes/quotesPage.js',
     'frontend/js/features/settings/settingsPage.js',
-    'frontend/js/features/profile/profilePage.js',
   ];
   for (const file of pages) {
     const source = await read(file);
@@ -47,7 +43,7 @@ test('one page frame sets the width, gutter and top padding of every page', asyn
   assert.match(css, /--page-gutter:/);
   assert.match(css, /--page-top:/);
   assert.match(css, /--page-max:/);
-  for (const id of ['dashboardPage', 'libraryPage', 'statsPage', 'activityPage', 'goalsPage', 'quotesPage', 'settingsPage', 'profilePage', 'helpPage', 'recommendationsPage']) {
+  for (const id of ['dashboardPage', 'libraryPage', 'statsPage', 'quotesPage', 'settingsPage', 'helpPage', 'recommendationsPage']) {
     assert.match(css, new RegExp(`#${id}\\b`), `${id} is in the page frame`);
   }
   assert.match(css, /max-width:\s*var\(--page-max\)/);
@@ -67,11 +63,4 @@ test('the shell no longer varies by route: one top bar height, and the page owns
 test('Recommendations no longer draws its own title block', async () => {
   const recs = await read('frontend/js/features/recommendations/recommendationsPage.js');
   assert.doesNotMatch(recs, /discover-title|discover-state-row|discover-introduction/);
-});
-
-test('Goals is left aligned like the other pages, with a 480px form', async () => {
-  const css = await read('frontend/css/features/goals.css');
-  assert.doesNotMatch(css, /max-width:\s*528px/, 'the page itself is not a 528px column');
-  assert.doesNotMatch(css, /\.page-header\s*\{[^}]*text-align:\s*center/);
-  assert.match(css, /\.goal-widget\s*\{[^}]*max-width:\s*480px/s);
 });

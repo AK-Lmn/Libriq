@@ -34,10 +34,11 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
     main.innerHTML = `
       <div class="page recommendations-page discover-page" id="recommendationsPage">
         ${pageHeader({
-          title: 'Recommendations',
+          title: 'Discover',
           subtitle: state.hasSignal ? 'Your next chapter, picked from your library.' : 'Save a few books and your next chapter shows up here.',
           className: 'discover-header',
         })}
+        <button class="discover-search" type="button" data-action="open-search"><span class="home-icon home-icon--search" aria-hidden="true"></span>Search every book by title, author or ISBN</button>
         <div class="discover-signals discover-glass">
             <div class="discover-summary">
               <p>${state.hasSignal ? 'A few books that feel like you.' : 'A space for discoveries that feel like you.'}</p>

@@ -217,7 +217,7 @@ assert.doesNotMatch(appModulesSource, /loadClassicScript|window\.LIBRIQ/);
 assert.match(appModulesSource, /window\.Utils\s*=\s*Utils/);
 assert.doesNotMatch(indexSource, /<script[^>]+src=["']js\/utils\.js["']/);
 
-for (const file of ['app.js', 'library.js', 'search.js', 'dashboard.js', 'navigation.js', 'sync.js', 'cloudBackup.js']) {
+for (const file of ['app.js', 'library.js', 'search.js', 'navigation.js', 'sync.js', 'cloudBackup.js']) {
   const consumerSource = await readFile(new URL(`../frontend/js/${file}`, import.meta.url), 'utf8');
   assert.match(consumerSource, /import\s*\{\s*Utils\s*\}\s*from\s*['"]\.\/utils\.js['"]/);
   assert.doesNotMatch(consumerSource, /(?:window|globalThis)\.Utils/);

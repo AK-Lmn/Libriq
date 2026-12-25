@@ -356,7 +356,6 @@ html, body {
   }
 
   .dashboard-grid,
-  .stats-row,
   .recommendation-card-grid,
   .help-grid,
   .search-filter-grid,
@@ -368,7 +367,6 @@ html, body {
   .goal-widget,
   .help-card,
   .book-preview,
-  .stat-card,
   .search-result-item {
     width: 100%;
   }

@@ -1,7 +1,5 @@
-// Statistics, Settings and Help layout rules, measured in a real page:
+// Insights, Settings and Help layout rules, measured in a real page:
 // - Settings columns end at about the same height instead of leaving a void under one of them.
-// - The Statistics recap is divided columns inside its card, not four more cards inside a card.
-// - The Statistics side column carries All-Time Summary and Genres, so the charts column is not alone.
 // - Help has no 01-07 section numbers and no closing call-to-action card.
 // - None of the three pages scrolls sideways on a phone.
 import assert from 'node:assert/strict';
@@ -39,24 +37,10 @@ try {
   assert.ok(Math.abs(columns[0] - columns[1]) / Math.max(...columns) <= 0.15, `settings columns should end close together, got ${columns.join(' vs ')}`);
   assert.equal(await desktop.evaluate(() => Boolean(document.querySelector('#settingsPage .settings-footer'))), false, 'the settings footer repeated the About text');
 
-  await desktop.evaluate(() => window.LibriqNavigation.goTo('stats'));
-  await desktop.waitForSelector('#statsPage .recap-metric');
-  const recap = await desktop.evaluate(() => {
-    const tile = el => { const css = getComputedStyle(el); return { fill: css.backgroundColor, shadow: css.boxShadow, radius: css.borderTopLeftRadius }; };
-    return {
-      metrics: [...document.querySelectorAll('#statsPage .recap-metric')].map(tile),
-      highlights: [...document.querySelectorAll('#statsPage .recap-highlight')].map(tile),
-      side: [...document.querySelectorAll('#statsPage .stats-side-stack h2')].map(h => h.textContent.trim()),
-    };
-  });
-  for (const tile of [...recap.metrics, ...recap.highlights]) {
-    assert.equal(tile.fill, 'rgba(0, 0, 0, 0)', 'recap figures sit on the recap card, they are not cards themselves');
-    assert.equal(tile.shadow, 'none');
-    assert.equal(tile.radius, '0px');
-  }
-  assert.deepEqual(recap.side, ['All-Time Summary', 'Genres']);
-
   await desktop.evaluate(() => window.LibriqNavigation.goTo('help'));
+  await desktop.waitForSelector('#helpPage');
+  const guide = await desktop.evaluate(() => ['.help-reading-column', '.help-contents'].map(name => document.querySelector(`#helpPage ${name}`).getBoundingClientRect().width));
+  assert.ok(guide[0] > guide[1] * 2, `the guide is the wide column, its contents the narrow one (${guide})`);
   await desktop.waitForSelector('#helpPage .help-section');
   const help = await desktop.evaluate(() => ({
     numbers: document.querySelectorAll('#helpPage .help-section-number').length,

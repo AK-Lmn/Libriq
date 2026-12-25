@@ -2,6 +2,7 @@
 // up, a book taken out, and search. Markup only; bookcase.js brings it to life.
 // On phones a book taken out gets the page to itself. On wider screens (`wide`) it stands on a
 // panel beside the shelves, which stay where they are.
+import { aggregateLibraryQuotes } from '../quotes/quotesPage.js';
 import { Utils } from '../../utils.js';
 import { readFraction } from '../../shared/book3d.js';
 import { renderSpine, spineSize } from '../dashboard/homeView.js';
@@ -38,6 +39,7 @@ export function bookcaseModel(books, arrangement, state = {}, now = new Date()) 
     told: state.told || 0,
     typed: state.query || '',
     total: all.length,
+    quotes: aggregateLibraryQuotes(all).length,
     matches: query ? matchBooks([...new Set(shelves.flatMap(shelf => shelf.books))], query) : [],
     found: state.found || { status: 'idle', books: [] },
     limit: state.limit || 0,
@@ -220,9 +222,13 @@ function renderEmpty() {
     </section>`).join('');
 }
 
-function renderShelves({ shelves, limit, arrangement, wide, pulled }) {
+// Under the shelves, a drawer for the sentences you kept.
+const renderDrawer = count => `
+    <div class="shelf-drawer"><button type="button" data-action="open-quotes"><span class="shelf-name">Quotes</span><i aria-hidden="true"></i><span class="shelf-count">${count ? `${count} saved` : 'None yet'}</span></button></div>`;
+
+function renderShelves({ shelves, limit, arrangement, wide, pulled, quotes }) {
   const shown = shelves.slice(0, Math.max(limit, SHELF_BATCH));
-  return shown.map((shelf, index) => renderShelf(shelf, { show: arrangement.show, index, wide, pulled: wide ? pulled : null })).join('') + more(shelves.length - shown.length, 'shelves');
+  return shown.map((shelf, index) => renderShelf(shelf, { show: arrangement.show, index, wide, pulled: wide ? pulled : null })).join('') + more(shelves.length - shown.length, 'shelves') + renderDrawer(quotes);
 }
 
 export function renderHead(model) {

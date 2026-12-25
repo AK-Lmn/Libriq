@@ -209,7 +209,7 @@ async function theWall() {
   assert.match(await page.locator('.home-lately').innerText(), /Page \d+ of (Current|Older) Read/);
   for (const route of ['goals', 'stats', 'activity']) {
     await page.locator(`.home-facts [data-route="${route}"]`).first().click();
-    await page.waitForFunction(r => document.body.dataset.route === r, route);
+    await page.waitForFunction(r => document.body.dataset.route === 'stats' && (r === 'stats' || document.activeElement.closest(`[data-part="${r === 'goals' ? 'goal' : r}"]`)), route);
     await page.evaluate(() => window.LibriqNavigation.goTo('dashboard'));
   }
   assert.deepEqual(errors, []);

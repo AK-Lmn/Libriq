@@ -312,6 +312,7 @@ export function createBookcase({ storage, actions = {} }) {
     };
 
     const handlers = {
+      'open-quotes': () => actions.navigate?.('quotes'),
       'open-shelf': el => openShelf(el.dataset.shelf),
       'close-shelf': closeShelf,
       'take-out': takeOut,

@@ -1,10 +1,13 @@
 import { pageHeader } from '../../shared/pageHeader.js';
+import { createProfileSection } from '../profile/profileSection.js';
+
 export function createSettingsPage({ storage, utils, constants, actions, documentRoot }) {
   if (!storage || !utils || !constants || !actions) {
     throw new TypeError('createSettingsPage requires storage, utils, constants, and actions.');
   }
   const pageDocument = documentRoot || globalThis.document;
   let boundMain = null;
+  const profile = createProfileSection({ storage, utils, actions, documentRoot });
 
   function _icon(name) {
     return `<img class="settings-icon" src="assets/revamp/account/23-5548-${name}.svg" alt="" aria-hidden="true" />`;
@@ -36,10 +39,11 @@ export function createSettingsPage({ storage, utils, constants, actions, documen
       <div class="page settings-page" id="settingsPage">
         ${pageHeader({
           title: 'Settings',
-          subtitle: 'Appearance, backups, sync and your account.',
           className: 'settings-header',
           headingClass: 'settings-heading',
         })}
+        ${profile.render()}
+        <button class="settings-help" type="button" data-action="open-help"><span>Help and guide</span><span>How to add books, import, back up and use LibriQ offline</span><span class="home-icon home-icon--chevron" aria-hidden="true"></span></button>
         <div class="settings-grid">
           <div class="settings-column">
             <section class="goal-widget settings-panel settings-panel-theme">
@@ -170,9 +174,6 @@ export function createSettingsPage({ storage, utils, constants, actions, documen
       hasPasswordProvider: false,
       hasEmail: Boolean(String(user.email || '').trim()),
     };
-    const avatar = user.photoURL
-      ? `<img src="${utils.sanitize(user.photoURL)}" alt="" aria-hidden="true" class="account-avatar" />`
-      : `<div class="account-avatar account-avatar--fallback">${utils.sanitize((user.displayName || user.email || 'U').slice(0,1).toUpperCase())}</div>`;
     const cloudState = actions.getCloudBackupState();
     const hasFirestore = actions.hasFirestore();
     const offlineMode = actions.getSessionPreference?.() === 'offline';
@@ -191,10 +192,8 @@ export function createSettingsPage({ storage, utils, constants, actions, documen
     return `
       <div class="settings-account-card">
         <div class="settings-account-identity">
-          ${avatar}
           <div class="settings-account-copy">
-            <div class="activity-title">${utils.sanitize(actions.getDisplayName(user) || 'Signed in')}</div>
-            <div class="activity-subtitle">${utils.sanitize(user.email || '')}</div>
+            <div class="activity-title">Signed in${user.email ? ` as ${utils.sanitize(user.email)}` : ''}</div>
             ${isGoogleOnly ? `
               <div class="activity-subtitle">Signed in with Google</div>
               <div class="activity-subtitle">Your email is managed by Google.</div>
@@ -468,6 +467,7 @@ export function createSettingsPage({ storage, utils, constants, actions, documen
   function bindSettingsActions(main) {
     if (boundMain === main) return;
     boundMain = main;
+    profile.bind(main);
     main.addEventListener('click', event => {
       const trigger = event.target.closest?.('[data-action]');
       if (!trigger || trigger.disabled) return;
@@ -477,6 +477,7 @@ export function createSettingsPage({ storage, utils, constants, actions, documen
           const currentTheme = actions.getActiveTheme?.() || pageDocument.documentElement.getAttribute('data-theme') || 'dark';
           if (trigger.dataset.themeChoice !== currentTheme) actions.toggleTheme?.();
         },
+        'open-help': () => actions.navigate?.('help'),
         'choose-session-mode': () => actions.navigate?.('session'),
         'export-data': () => actions.exportData?.(),
         'prompt-import': () => actions.promptImportData?.(),

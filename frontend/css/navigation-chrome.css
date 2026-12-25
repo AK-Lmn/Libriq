@@ -1,6 +1,4 @@
-.nav-hub > summary { list-style: none; cursor: pointer; }
-.nav-hub > summary::-webkit-details-marker { display: none; }
-.nav-hub > summary:focus-visible { outline-offset: 4px; border-radius: 4px; }
+
 .mobile-search-btn i, .theme-toggle i {
   display: inline-block; width: 18px; height: 18px; flex-shrink: 0; background: currentColor;
   -webkit-mask: var(--chrome-icon) center / contain no-repeat; mask: var(--chrome-icon) center / contain no-repeat;

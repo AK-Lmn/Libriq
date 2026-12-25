@@ -9,8 +9,8 @@ import { startE2EServer, waitForServer, waitForAppReady, stopE2EServer, closePla
 const testName = 'page-header-browser';
 let baseUrl;
 const server = startE2EServer({ testName });
-// Home and the Library have no title bar; tests of their own cover them.
-const ROUTES = ['stats', 'activity', 'goals', 'quotes', 'settings', 'profile', 'recommendations', 'help'];
+// Home, the Library and Insights are drawn as furniture; tests of their own cover them.
+const ROUTES = ['quotes', 'settings', 'recommendations', 'help'];
 // Help puts its title in the column beside the guide's contents, so it is left out of two comparisons.
 const NO_LEFT_CHECK = new Set(['help']);
 const NO_TOP_CHECK = new Set(['help']);
@@ -76,7 +76,7 @@ try {
     same(column('pageWidth'), 'the page width');
     if (width < 769) same(column('topbar'), 'the mobile top bar height');
 
-    for (const route of ['stats', 'settings']) {
+    for (const route of ['quotes', 'settings']) {
       await page.evaluate(r => window.LibriqNavigation.goTo(r), route);
       await page.screenshot({ path: `artifacts/ux/header-${route}-${theme}-${width}.png` });
     }

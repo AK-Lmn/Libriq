@@ -29,10 +29,6 @@
 .quote-list-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
 .progress-summary { margin-top: var(--space-2); }
 .progress-bar--spaced { margin-bottom: var(--space-1); }
-.stats-row--spaced { margin-bottom: var(--space-8); }
-.goal-widget--section { margin-bottom: var(--space-8); }
-.goal-widget--section-sm { margin-bottom: var(--space-6); }
-.goal-widget--fit { height: fit-content; }
 .goal-header--responsive { align-items: center; flex-wrap: wrap; gap: var(--space-3); justify-content: space-between; }
 .library-sort-label--flush { margin: 0; }
 .library-sort-select--year { max-width: 140px; }
