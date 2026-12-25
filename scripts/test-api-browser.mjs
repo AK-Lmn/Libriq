@@ -138,10 +138,6 @@ try {
   const initialTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
   await page.evaluate(() => Navigation.toggleTheme());
   assert.notEqual(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), initialTheme);
-  await page.evaluate(() => document.getElementById('mobileMenuBtn')?.click());
-  assert.equal(await page.locator('#sidebar').evaluate(node => node.classList.contains('open')), true);
-  await page.evaluate(() => document.getElementById('sidebarOverlay')?.click());
-  assert.equal(await page.locator('#sidebar').evaluate(node => node.classList.contains('open')), false);
   await page.evaluate(() => Navigation.goTo('dashboard'));
   await page.waitForSelector('.dashboard-page');
   await page.waitForSelector('#dashboardPage[data-state="empty"]');

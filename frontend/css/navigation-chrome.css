@@ -4,6 +4,7 @@
   -webkit-mask: var(--chrome-icon) center / contain no-repeat; mask: var(--chrome-icon) center / contain no-repeat;
 }
 .mobile-search-btn i::before, .theme-toggle i::before { display: none; }
+html .mobile-search-btn i { width: 24px; height: 24px; }
 .mobile-search-btn { --chrome-icon: url('../assets/revamp/library/search.svg'); }
 .theme-toggle { --chrome-icon: url('../assets/revamp/account/23-5548-moon.svg'); }
 
@@ -12,5 +13,4 @@
     -webkit-backdrop-filter: blur(min(6px, var(--glass-blur-modal)));
     backdrop-filter: blur(min(6px, var(--glass-blur-modal)));
   }
-  .mobile-menu-btn, .mobile-search-btn { min-width: 44px; min-height: 44px; }
 }

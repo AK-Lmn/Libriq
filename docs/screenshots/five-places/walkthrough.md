@@ -25,3 +25,10 @@ Discover opens with a search of every book. Quotes has its own line under My lib
 
 ![Discover on a desktop](discover.png)
 ![Quotes on a desktop](quotes.png)
+
+## The top of a phone
+
+The logo is on the wall at the left, with Discover and search at the right. It scrolls away with the page. The old menu button is gone: the bar at the bottom has the other four places, the shelves and Quotes open from the Library, and the theme is in Settings.
+
+![Home on a phone](phone-home.png)
+![The Library on a phone](phone-library.png)

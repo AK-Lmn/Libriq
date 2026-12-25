@@ -264,11 +264,10 @@ button.session-card:hover:not(:disabled) { border-color: var(--indigo); }
 
 body.session-choice-active { overflow-x: hidden; overflow-y: auto; }
 body.session-choice-active:not(.app-booting) .app-shell { display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr; min-height: 100dvh; }
-body.session-choice-active:not(.app-booting) :is(.sidebar, .mobile-topbar, .mobile-bottom-nav, #sidebar, #sidebarOverlay) { display: none !important; }
+body.session-choice-active:not(.app-booting) :is(.sidebar, .mobile-topbar, .mobile-bottom-nav, #sidebar) { display: none !important; }
 /* Returning visitors boot inside the app chrome (js/shell-hint.js), so the
    dashboard does not push the page when it arrives. The chrome stays inert
    until the app knows who is signed in. */
-body.app-booting #sidebarOverlay { display: none !important; }
 body.app-booting :is(.sidebar, .mobile-topbar, .mobile-bottom-nav) { pointer-events: none; }
 body.session-choice-active:not(.app-booting) #app { min-height: 100dvh; }
 body.session-choice-active:not(.app-booting) #mainContent { grid-column: 1; min-height: 100dvh; display: block; width: 100%; overflow: visible; padding: 0; }

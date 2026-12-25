@@ -88,7 +88,7 @@ export function createHelpPage({ storage, actions, documentRoot }) {
             </div>
           </div>
         </div>
-        ${paragraph('Find, filter, and tidy', 'Search looks on your shelves first, then for new books. Open one shelf from the menu, or from its name on the bookcase. Open a book to edit its details. Before removing an entry, check its progress and notes and save anything you want to keep.')}
+        ${paragraph('Find, filter, and tidy', 'Search looks on your shelves first, then for new books. Tap a shelf’s name on the bookcase to open it, or pick it from the menu on a computer. Open a book to edit its details. Before removing an entry, check its progress and notes and save anything you want to keep.')}
         ${question('What should I do with duplicate editions?', 'Compare the edition, ISBN, progress and notes before removing anything. Export a backup first. A manual cloud merge skips duplicates and keeps this device’s version where details conflict.')}`],
       ['Progress &amp; notes', `
         ${paragraph('Keep your place', 'Open a book and enter your current page. Check that the total pages match your edition so the progress percentage is meaningful. For a book without a reliable page count, use the reading status and notes instead.')}

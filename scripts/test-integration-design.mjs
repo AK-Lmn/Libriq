@@ -213,16 +213,10 @@ try {
         if (width <= 768) assert.equal(result.bottom, 'fixed');
       }
       if (window === 'library' && variant === 'mobile-dark') {
-        assert.ok(await page.locator('#sidebar').evaluate(el => el.inert));
-        assert.equal(await page.locator('#mobileMenuBtn').getAttribute('aria-expanded'), 'false');
-        assert.equal(await page.locator('#mobileMenuBtn').getAttribute('aria-controls'), 'sidebar');
-        await page.locator('#mobileMenuBtn').click();
-        assert.ok(await page.locator('#sidebar').evaluate(el => !el.inert && el.contains(document.activeElement)));
-        assert.equal(await page.locator('#mobileMenuBtn').getAttribute('aria-expanded'), 'true');
-        await page.keyboard.press('Escape');
-        assert.ok(await page.locator('#sidebar').evaluate(el => el.inert));
-        assert.equal(await page.locator('#mobileMenuBtn').getAttribute('aria-expanded'), 'false');
-        assert.ok(await page.locator('#mobileMenuBtn').evaluate(el => el === document.activeElement));
+        assert.equal(await page.locator('#sidebar').isVisible(), false, 'phones have no second menu');
+        await page.locator('.mobile-discover-btn').click();
+        assert.equal(await page.locator('body').getAttribute('data-route'), 'recommendations');
+        assert.equal(await page.locator('.mobile-discover-btn').getAttribute('aria-current'), 'page');
         assert.equal(await page.locator('#themeToggle').getAttribute('aria-pressed'), 'true', 'dark theme shows the toggle as pressed');
         await page.locator('.mobile-bottom-item[data-page="stats"]').click();
         assert.equal(await page.locator('body').getAttribute('data-route'), 'stats');
@@ -238,13 +232,10 @@ try {
         await page.waitForFunction(() => document.querySelector('a.skip-link').getBoundingClientRect().top >= 0);
         await skip.evaluate(el => el.blur());
         await page.waitForFunction(() => document.querySelector('a.skip-link').getBoundingClientRect().bottom <= 0);
-        await page.locator('#mobileMenuBtn').click();
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.waitForFunction(() => !document.getElementById('sidebar').classList.contains('open'));
-        assert.equal(await page.locator('body').evaluate(el => el.style.overflow), '');
-        assert.equal(await page.locator('#sidebarOverlay').evaluate(el => el.classList.contains('visible')), false);
+        assert.ok(await page.locator('#sidebar').isVisible());
         await page.setViewportSize({ width: 390, height: 900 });
-        await page.waitForFunction(() => document.getElementById('sidebar').inert);
+        assert.equal(await page.locator('#sidebar').isVisible(), false);
       }
       if (window === 'danger') { assert.equal(result.dialog, 'dangerConfirmModal'); await page.locator('#dangerConfirmCancel').click(); }
       if (['signin', 'signup', 'reset'].includes(window)) assert.equal(await page.locator('#emailAuthForm').getAttribute('data-auth-mode'), window === 'signup' ? 'signup' : window === 'reset' ? 'reset' : 'signin');

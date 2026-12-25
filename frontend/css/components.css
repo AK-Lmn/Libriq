@@ -5104,8 +5104,10 @@ html[data-theme] body :is(#libraryPage, #statsPage).bookcase {
   min-height: calc(100dvh - var(--topbar-height));
   padding: 0 0 calc(var(--bar-height) + env(safe-area-inset-bottom));
   overflow: hidden;
-  background: radial-gradient(120% 420px at 62% 60px, color-mix(in srgb, var(--room-glow) 55%, transparent), transparent);
   color: var(--room-ink);
+}
+@media (max-width: 768px) {
+  .main-content:has(> .bookcase) { background-image: radial-gradient(120% 476px at 62% 100px, color-mix(in srgb, var(--room-glow) 55%, transparent), transparent); background-repeat: no-repeat; }
 }
 .page.bookcase.is-entering { animation: none; }
 .bookcase :is(button, input):focus-visible, .arrange button:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 2px; }
@@ -5815,11 +5817,10 @@ button.session-card:hover:not(:disabled) { border-color: var(--indigo); }
 
 body.session-choice-active { overflow-x: hidden; overflow-y: auto; }
 body.session-choice-active:not(.app-booting) .app-shell { display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr; min-height: 100dvh; }
-body.session-choice-active:not(.app-booting) :is(.sidebar, .mobile-topbar, .mobile-bottom-nav, #sidebar, #sidebarOverlay) { display: none !important; }
+body.session-choice-active:not(.app-booting) :is(.sidebar, .mobile-topbar, .mobile-bottom-nav, #sidebar) { display: none !important; }
 /* Returning visitors boot inside the app chrome (js/shell-hint.js), so the
    dashboard does not push the page when it arrives. The chrome stays inert
    until the app knows who is signed in. */
-body.app-booting #sidebarOverlay { display: none !important; }
 body.app-booting :is(.sidebar, .mobile-topbar, .mobile-bottom-nav) { pointer-events: none; }
 body.session-choice-active:not(.app-booting) #app { min-height: 100dvh; }
 body.session-choice-active:not(.app-booting) #mainContent { grid-column: 1; min-height: 100dvh; display: block; width: 100%; overflow: visible; padding: 0; }

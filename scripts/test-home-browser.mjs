@@ -80,10 +80,11 @@ async function readingFlow() {
 
   // The wall is the cover's orange, in the page, the top bar and behind the menu bar.
   await page.waitForFunction(() => { const [r, g, b] = getComputedStyle(document.querySelector('.main-content')).backgroundColor.match(/\d+/g).map(Number); return r > g + 20 && r > b + 30; });
-  const bars = await page.evaluate(() => ['.mobile-topbar', '#mobileBottomNav'].map(s => getComputedStyle(document.querySelector(s)).backgroundColor.match(/[\d.]+/g).map(Number)));
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.mobile-topbar')).backgroundColor), 'rgba(0, 0, 0, 0)', 'the logo is on the wall, not on a bar');
+  const bars = await page.evaluate(() => ['#mobileBottomNav'].map(s => getComputedStyle(document.querySelector(s)).backgroundColor.match(/[\d.]+/g).map(Number)));
   for (const [r, , b] of bars) assert.ok(r > b, `the bars follow the wall (${bars})`);
   assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content.toLowerCase() !== '#0b0e14'), true, 'the phone status bar follows the wall');
-  assert.ok(await page.locator('#mobileMenuBtn').isVisible(), 'the menu stays reachable');
+  assert.ok(await page.getByRole('button', { name: 'Discover' }).isVisible(), 'Discover stays reachable');
 
   // Update the page in place, with no dialog.
   await page.locator('[data-action="edit-page"]').click();

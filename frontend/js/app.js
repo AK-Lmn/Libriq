@@ -27,8 +27,6 @@ const RELEASE_KEY = 'libriq_seen_version';
     if (typeof Library !== 'undefined' && Library.closeAddModal) Library.closeAddModal();
     closeWhatsNew();
 
-    document.getElementById('sidebar')?.classList.remove('open');
-    document.getElementById('sidebarOverlay')?.classList.remove('visible');
     document.body.style.overflow = '';
   }
 

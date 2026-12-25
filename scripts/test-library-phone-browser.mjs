@@ -203,9 +203,7 @@ async function statusPages(open) {
   await page.locator('#arrangeSheet [data-name="by"][data-value="author"]').click();
   await page.locator('#arrangeSheet').waitFor({ state: 'detached' });
 
-  // From the menu, as you would.
-  await page.locator('#mobileMenuBtn').click();
-  await page.locator('.nav-item[data-page="wishlist"]').click();
+  await goTo('wishlist');
   assert.equal(await heading(), 'Want to read 6 books');
   assert.equal(await page.evaluate(() => document.querySelector('.mobile-bottom-item.active').dataset.page), 'library');
   for (const [route, text] of [['reading', 'Reading now 2 books'], ['finished', 'Finished 9 books'], ['favorites', 'Favorites 1 book'], ['abandoned', 'Set aside 1 book']]) {

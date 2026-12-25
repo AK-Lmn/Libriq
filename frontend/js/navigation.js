@@ -26,7 +26,7 @@ import { createKindleQuoteImport } from './services/kindleQuoteImport.js';
 import { parseGoodreadsCsv } from './services/goodreadsCsvParser.js';
 import { createGoodreadsImportService } from './services/goodreadsImportService.js';
 import { executeGoodreadsImport } from './services/goodreadsImportExecution.js';
-import { applyNavigationChrome, initializeNavigationChrome } from './navigationChrome.js';
+import { applyNavigationChrome } from './navigationChrome.js';
 import { MIN_PASSWORD_LENGTH } from './shared/passwordPolicy.js';
 import { STORAGE_KEYS } from './shared/storageKeys.js';
 import { ProductEvents } from './shared/productEvents.js';
@@ -525,13 +525,12 @@ export const Navigation = (() => {
       if (name !== 'library') resetSidebarSearch();
       // Pages without an entry of their own belong to another one's.
       const entry = { abandoned: 'library', help: 'settings' }[name] || name;
-      markActive('.nav-item', page => page === entry);
+      markActive('.nav-item, .mobile-discover-btn', page => page === entry);
       const tabs = {
         library: ['library', 'reading', 'wishlist', 'finished', 'favorites', 'abandoned', 'quotes', 'kindle'],
         settings: ['settings', 'help'],
       };
       markActive('.mobile-bottom-item', tab => Boolean(tab) && (tab === name || Boolean(tabs[tab]?.includes(name))));
-      closeMobileSidebar();
     },
     afterNavigate: ({ name, previousRoute, root }) => {
       if (name !== 'dashboard') paintRoom();
@@ -708,33 +707,6 @@ export const Navigation = (() => {
     return false;
   }
 
-  function openMobileSidebar() {
-    const sidebar  = document.getElementById('sidebar');
-    const overlay  = document.getElementById('sidebarOverlay');
-    if (!sidebar || !overlay) return;
-    sidebar.inert = false;
-    sidebar.setAttribute('aria-hidden', 'false');
-    sidebar.classList.add('open');
-    overlay.classList.add('visible');
-    document.getElementById('mobileMenuBtn')?.setAttribute('aria-expanded', 'true');
-    document.body.style.overflow = 'hidden';
-    sidebar.querySelector('.nav-item.active')?.focus();
-  }
-
-  function closeMobileSidebar() {
-    const sidebar  = document.getElementById('sidebar');
-    const overlay  = document.getElementById('sidebarOverlay');
-    if (!sidebar || !overlay) return;
-    const mobile = globalThis.matchMedia?.('(max-width: 768px)').matches ?? false;
-    if (mobile && sidebar.contains(document.activeElement)) document.getElementById('mobileMenuBtn')?.focus();
-    sidebar.inert = mobile;
-    sidebar.setAttribute('aria-hidden', String(mobile));
-    sidebar.classList.remove('open');
-    overlay.classList.remove('visible');
-    document.getElementById('mobileMenuBtn')?.setAttribute('aria-expanded', 'false');
-    document.body.style.overflow = '';
-  }
-
   function updateBadges() {
     const stats = Storage.getStats();
     const map = {
@@ -814,11 +786,8 @@ export const Navigation = (() => {
   function init() {
     if (initialized) return;
     initialized = true;
-    initializeNavigationChrome(() => _currentPage);
+    applyNavigationChrome(_currentPage);
     initSidebarSearch({ getRoute: () => _currentPage, goTo });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && document.getElementById('sidebar')?.classList.contains('open')) closeMobileSidebar();
-    });
     Utils.$$('.nav-item').forEach(btn => {
       btn.addEventListener('click', () => {
         resetSidebarSearch();
@@ -826,7 +795,7 @@ export const Navigation = (() => {
       });
     });
 
-    Utils.$$('.mobile-bottom-item').forEach(btn => {
+    Utils.$$('.mobile-bottom-item, .mobile-discover-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const destination = btn.dataset.tab || btn.dataset.page;
         if (destination) goTo(destination);
@@ -835,10 +804,6 @@ export const Navigation = (() => {
     document.getElementById('mobileBottomSearchBtn')?.addEventListener('click', () => {
       Search.open();
     });
-
-    document.getElementById('mobileMenuBtn')?.addEventListener('click', openMobileSidebar);
-    document.getElementById('sidebarOverlay')?.addEventListener('click', closeMobileSidebar);
-    document.getElementById('sidebarOverlay')?.addEventListener('touchstart', closeMobileSidebar, { passive: true });
 
     document.getElementById('themeToggle')?.addEventListener('click', toggleTheme);
     document.getElementById('themeToggleDesktop')?.addEventListener('click', toggleTheme);

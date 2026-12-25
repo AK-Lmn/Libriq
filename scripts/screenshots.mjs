@@ -298,8 +298,6 @@ async function captureMobile(browser, baseUrl) {
     await page.screenshot({ path: path.join(screenshotsDir, 'dashboard-mobile.png'), fullPage: true });
 
     await page.evaluate(() => {
-      document.getElementById('sidebar')?.classList.remove('open');
-      document.getElementById('sidebarOverlay')?.classList.remove('visible');
       document.body.style.overflow = '';
     });
     await page.evaluate(() => Navigation.goTo('library'));
@@ -312,12 +310,8 @@ async function captureMobile(browser, baseUrl) {
     await page.waitForFunction(() => {
       const title = document.querySelector('#helpPage .page-title');
       const intro = document.querySelector('#helpPage .help-intro-card');
-      const sidebar = document.getElementById('sidebar');
-      const overlay = document.getElementById('sidebarOverlay');
       return title?.textContent?.trim() === 'Help & Guide Center'
-        && !!intro
-        && !sidebar?.classList.contains('open')
-        && !overlay?.classList.contains('visible');
+        && !!intro;
     });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: path.join(screenshotsDir, 'help-guide-mobile.png') });

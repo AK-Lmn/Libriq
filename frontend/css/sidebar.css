@@ -109,8 +109,6 @@ html[data-theme] .sidebar-search:is(:focus-within, [data-filled]) { background: 
   [data-theme="light"] .sidebar-add:hover { background: #2c3b43; }
 }
 
-.sidebar-overlay { display: none; position: fixed; z-index: 45; inset: 0; background: rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity var(--duration-slow) var(--ease-out); }
-
 /* Short laptop screens. */
 @media (min-width: 769px) and (max-height: 860px) {
   .sidebar-logo { padding: 18px 6px 12px; }
@@ -118,17 +116,9 @@ html[data-theme] .sidebar-search:is(:focus-within, [data-filled]) { background: 
   .theme-toggle { margin-bottom: 12px; }
 }
 
-/* Phones: a drawer. The top bar has the search. */
-@media (max-width: 768px) {
-  .sidebar { width: calc(min(86vw, 320px) + var(--ribbon-out)); padding-top: env(safe-area-inset-top); transform: translateX(-100%); transition: transform var(--duration-slow) var(--ease-out); will-change: transform; }
-  .sidebar.open { transform: none; }
-  .sidebar-search { display: none; }
-  .nav-item, .nav-sub .nav-item, .theme-toggle { min-height: 44px; }
-  .theme-toggle { margin-bottom: calc(20px + env(safe-area-inset-bottom)); }
-  .sidebar-overlay { display: block; pointer-events: none; touch-action: none; }
-  .sidebar-overlay.visible { opacity: 1; pointer-events: auto; }
-}
-@media (prefers-reduced-motion: reduce) { .nav-item::before, .sidebar, .sidebar-add { transition: none; } }
+/* Phones have the bar at the bottom, and Discover and search at the top. */
+@media (max-width: 768px) { .sidebar { display: none; } }
+@media (prefers-reduced-motion: reduce) { .nav-item::before, .sidebar-add { transition: none; } }
 
 .nav-item[data-page="library"], .mobile-bottom-item[data-page="library"] { --nav-icon: url('../assets/dashboard/desktop-library.svg'); }
 .nav-item[data-page="reading"] { --nav-icon: url('../assets/dashboard/desktop-book-open.svg'); }
@@ -143,10 +133,6 @@ html[data-theme] .sidebar-search:is(:focus-within, [data-filled]) { background: 
 .mobile-bottom-action { --nav-icon: url('../assets/dashboard/desktop-plus.svg'); }
 
 .mobile-bottom-nav { display: none; }
-
-@media (prefers-reduced-transparency: reduce) {
-  .mobile-topbar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-}
 
 @media (max-width: 768px) {
   .mobile-bottom-nav {
@@ -240,14 +226,4 @@ html[data-theme] .sidebar-search:is(:focus-within, [data-filled]) { background: 
 }
 @media (max-width: 768px) and (prefers-reduced-motion: reduce) {
   .mobile-bottom-item::before, .mobile-bottom-item i, .mobile-bottom-action-pill { transition: none !important; }
-}
-
-@media (max-width: 768px) {
-  .mobile-topbar {
-    background: var(--glass-fill-3);
-    border-bottom-color: var(--glass-highlight);
-    -webkit-backdrop-filter: blur(var(--glass-blur-nav));
-    backdrop-filter: blur(var(--glass-blur-nav));
-  }
-  .mobile-logo { font: 400 22px var(--font-serif); }
 }

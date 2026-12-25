@@ -9,8 +9,10 @@ html[data-theme] body :is(#libraryPage, #statsPage).bookcase {
   min-height: calc(100dvh - var(--topbar-height));
   padding: 0 0 calc(var(--bar-height) + env(safe-area-inset-bottom));
   overflow: hidden;
-  background: radial-gradient(120% 420px at 62% 60px, color-mix(in srgb, var(--room-glow) 55%, transparent), transparent);
   color: var(--room-ink);
+}
+@media (max-width: 768px) {
+  .main-content:has(> .bookcase) { background-image: radial-gradient(120% 476px at 62% 100px, color-mix(in srgb, var(--room-glow) 55%, transparent), transparent); background-repeat: no-repeat; }
 }
 .page.bookcase.is-entering { animation: none; }
 .bookcase :is(button, input):focus-visible, .arrange button:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 2px; }

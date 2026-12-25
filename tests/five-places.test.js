@@ -58,3 +58,11 @@ test('the join date is kept the first time it is known', () => {
   assert.equal(saved.length, 1);
   assert.match(saved[0].createdAt, /^2025-06-17/);
 });
+
+test('on a phone the logo leads the top of the wall, and Discover and search follow it', async () => {
+  const html = await readFile(new URL('../frontend/index.html', import.meta.url), 'utf8');
+  const bar = html.slice(html.indexOf('<header class="mobile-topbar"'), html.indexOf('</header>'));
+  const order = ['mobile-logo', 'data-page="recommendations"', 'id="mobileSearchBtn"'].map(part => bar.indexOf(part));
+  assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < order[2], order.join());
+  assert.doesNotMatch(html, /mobileMenuBtn|sidebarOverlay/, 'no second menu behind a button');
+});
