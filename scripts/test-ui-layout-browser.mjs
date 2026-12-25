@@ -61,34 +61,24 @@ try {
     await context.close();
   }
 
-  // 2. Book Details: a compact Close button, and an action bar flush with the screen edge.
+  // 2. Book details: a compact way back, and on a short desktop window the book stays put while
+  //    its papers scroll.
   {
     const { context, page, errors } = await openApp({ viewport: { width: 1440, height: 620 } });
     await page.evaluate(() => window.LibriqNavigation.goTo('dashboard'));
     await page.locator('[data-action="show-book-details"]').first().click();
-    await page.waitForSelector('#bookDetailsModal .book-details-footer', { state: 'visible' });
-    // Measure the settled dialog: during its open animation (scale 0.97 to 1) the bar is
-    // briefly up to a pixel off, which says nothing about where it rests.
-    await page.evaluate(() => Promise.all(document.querySelector('#bookDetailsModal .book-details-modal').getAnimations().map(a => a.finished)));
-    const d = await page.evaluate(() => {
-      const close = document.querySelector('#bookDetailsModal .modal-close').getBoundingClientRect();
-      const footer = document.querySelector('#bookDetailsModal .book-details-footer').getBoundingClientRect();
-      const modal = document.querySelector('#bookDetailsModal .book-details-modal').getBoundingClientRect();
-      const under = document.elementFromPoint(footer.left + footer.width / 2, innerHeight - 4);
-      return { closeWidth: close.width, footerBottom: footer.bottom, modalHeight: modal.height, vh: innerHeight, underFooter: Boolean(under?.closest('.book-details-footer')) };
+    await page.waitForSelector('#bookDetailsModal .book-details-side', { state: 'visible' });
+    const measure = () => page.evaluate(() => {
+      const rect = selector => document.querySelector(`#bookDetailsModal ${selector}`).getBoundingClientRect();
+      return { back: rect('.modal-close').width, book: rect('.book-details-side').top, end: rect('.book-details-footer').bottom, vh: innerHeight };
     });
-    assert.ok(d.modalHeight > d.vh, 'the dialog is taller than the screen, so the bar has to stick');
-    assert.ok(d.closeWidth < 200, `the Close button is ${Math.round(d.closeWidth)}px wide, it should hug its label`);
-    assert.ok(Math.abs(d.footerBottom - d.vh) <= 1, `the action bar ends ${(d.vh - d.footerBottom).toFixed(2)}px above the bottom of the screen, it should be flush`);
-    assert.ok(d.underFooter, 'nothing shows through below the action bar');
-    // Scrolled to the end, the dialog still has room below it.
-    const end = await page.evaluate(() => {
-      const overlay = document.querySelector('#bookDetailsModal');
-      overlay.scrollTop = overlay.scrollHeight;
-      const modal = document.querySelector('#bookDetailsModal .book-details-modal').getBoundingClientRect();
-      return { room: innerHeight - modal.bottom };
-    });
-    assert.ok(end.room >= 24, `only ${Math.round(end.room)}px below the dialog once scrolled to the end`);
+    const top = await measure();
+    assert.ok(top.back < 200, `the way back is ${Math.round(top.back)}px wide, it should hug its label`);
+    assert.ok(top.end > top.vh, 'the page is taller than the screen, so there is something to scroll');
+    await page.locator('#bookDetailsModal').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    const end = await measure();
+    assert.ok(Math.abs(end.book) <= 1, `the book moved ${end.book}px with the page`);
+    assert.ok(end.vh - end.end >= 24, `only ${Math.round(end.vh - end.end)}px below the last links`);
     assert.deepEqual(errors, []);
     await context.close();
   }

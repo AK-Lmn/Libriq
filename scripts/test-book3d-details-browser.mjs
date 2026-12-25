@@ -25,7 +25,7 @@ const fixture = `<!doctype html><html lang="en" data-theme="dark"><head><meta na
   const storage = {getBookById: () => book, updateBook: (id, updates) => Object.assign(book, updates), removeBook: () => true};
   const details = createBookDetailsPage({storage, utils: {...Utils, toast: () => {}}, constants: LIBRIQ,
     bookApi: {getSourceLabels: () => [], normalizeSource: value => value}, confirmAction: () => true,
-    actions: {getMetadataQuality: () => ({className:'verified', label:'Metadata verified'}), parseShelfInput: value => value.split(','),
+    actions: {parseShelfInput: value => value.split(','),
       showProgressModal: () => {}, setStatus: () => {}, setRating: () => {}, refreshMetadata: async () => ({status:'no-new'}), toggleFavorite: () => book}});
   window.showBook = data => { book = structuredClone(data); details.render(book.id); return document.fonts.ready; };
   window.closeBook = () => details.close();
@@ -84,7 +84,8 @@ try {
   assert.equal(await value(), -22);
   assert.equal(await slider.getAttribute('aria-valuetext'), 'Showing the cover');
   const box = await slider.evaluate(el => ({ w: el.offsetWidth, h: el.offsetHeight, touch: getComputedStyle(el).touchAction }));
-  assert.deepEqual(box, { w: 184, h: 276, touch: 'pan-y' });
+  assert.equal(box.touch, 'pan-y');
+  assert.ok(box.h >= 276 && Math.abs(box.w / box.h - 2 / 3) < 0.01, JSON.stringify(box));
   assert.equal(await page.locator('#bookDetailsBook .b3d-spine-title').textContent(), base.title, 'the spine carries the title');
   assert.equal(await page.locator('#bookDetailsBook .b3d-front img, #bookDetailsBook .b3d-front .book-cover-placeholder').count(), 1, 'the cover is the front face');
 
@@ -147,24 +148,18 @@ try {
   await show({ ...reading(300, 150), coverUrl: 'tall-cover.svg' });
   const front = await page.locator('#bookDetailsBook .book-3d').evaluate(el => el.offsetWidth / el.offsetHeight);
   assert.ok(Math.abs(front - 0.6) < 0.01, `the book takes the cover's 3:5 shape, got ${front}`);
-  assert.deepEqual(await slider.evaluate(el => [el.offsetWidth, el.offsetHeight]), [184, 276]);
+  assert.deepEqual(await slider.evaluate(el => [el.offsetWidth, el.offsetHeight]), [box.w, box.h]);
 
   // Light theme and a phone: the details page still fits.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
   await show(reading(480, 200));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll at 390px');
-  // On a phone the pinned actions stay compact, and every one is still a thumb-sized target.
-  const bar = await page.locator('#bookDetailsFooter').evaluate(el => ({ height: el.offsetHeight, buttons: [...el.querySelectorAll('.btn')].map(b => ({ h: b.offsetHeight, clipped: b.scrollWidth > b.clientWidth })) }));
-  assert.ok(bar.height <= 160, `the action bar takes at most two short rows, got ${bar.height}px`);
-  assert.ok(bar.buttons.every(b => b.h >= 44 && !b.clipped), JSON.stringify(bar.buttons));
-  await page.locator('#bookDetailsFooter').screenshot({ path: path.join(output, 'phone-actions.png') });
-  // A finished book has three actions: they share one row (none is stretched across it).
-  await show({ ...base, status: 'finished', pageCount: 300 });
-  const oneRow = await page.locator('#bookDetailsFooter').evaluate(el => ({ height: el.offsetHeight }));
-  assert.ok(oneRow.height <= 90, `three actions sit in one row (bar ${oneRow.height}px)`);
-  await show(reading(480, 200));
-  await page.locator('#bookDetailsModal .book-details-hero').screenshot({ path: path.join(output, 'phone-light.png') });
+  // On a phone the main button is on the first screen, and everything is a thumb-sized target.
+  const phone = await page.evaluate(() => ({ bottom: document.querySelector('#bookDetailsPrimaryBtn').getBoundingClientRect().bottom, small: [...document.querySelectorAll('#bookDetailsModal button')].filter(b => b.offsetHeight && (b.offsetHeight < 44 || b.scrollWidth > b.clientWidth)).map(b => b.id || b.textContent) }));
+  assert.ok(phone.bottom <= 844, `the main button ends at ${phone.bottom}px`);
+  assert.deepEqual(phone.small, []);
+  await page.locator('#bookDetailsModal .book-details-side').screenshot({ path: path.join(output, 'phone-light.png') });
 
   // Reduced motion: turning has no animation.
   await page.emulateMedia({ reducedMotion: 'reduce' });

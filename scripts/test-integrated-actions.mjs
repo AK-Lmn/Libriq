@@ -31,12 +31,12 @@ try {
 
     await render(page, 'details', theme, 'ready');
     let original = await fingerprint();
-    await page.locator('[data-details-action="destructive"]').click();
+    await page.locator('#removeBookBtn').click();
     assert.equal(await page.locator('#actionConfirmationCancel').evaluate(el => document.activeElement === el), true);
     await audit('remove-book-confirm');
     await closeConfirmation();
     assert.equal(await fingerprint(), original);
-    assert.equal(await page.locator('[data-details-action="destructive"]').evaluate(el => document.activeElement === el), true);
+    assert.equal(await page.locator('#removeBookBtn').evaluate(el => document.activeElement === el), true);
     await page.locator('[data-quote-action="delete"]').click();
     await audit('delete-quote-confirm');
     await page.locator('#actionConfirmationCancel').click();

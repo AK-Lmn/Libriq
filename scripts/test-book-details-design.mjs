@@ -12,11 +12,8 @@ const source = await fs.readFile(path.join(root, 'js/features/bookDetails/bookDe
 assert.doesNotMatch(css + source, /figma\.com\/api\/mcp\/asset|var\(--gold/);
 assert.match(css, /prefers-reduced-motion/);
 assert.match(css, /max-width: 767px/);
-assert.match(css, /var\(--glass-fill-3\)/);
-assert.match(css, /var\(--glass-solid-1\)/);
-assert.match(css, /var\(--glass-blur-modal\)/);
 const assets = await fs.readdir(path.join(root, 'assets/revamp/book-details'));
-assert.equal(assets.length, 13);
+assert.equal(assets.length, 5);
 for (const name of assets) {
   const svg = await fs.readFile(path.join(root, 'assets/revamp/book-details', name), 'utf8');
   assert.match(svg, /<svg[^>]*viewBox="0 0 (6 6|14 14|18 18|20 20)"/);
@@ -38,7 +35,7 @@ const fixture = `<!doctype html><html lang="en" data-theme="dark"><head><meta na
   const storage = {getBookById: () => book, updateBook: (id, updates) => Object.assign(book, updates), removeBook: () => window.calls.push('remove')};
   const feature = createBookDetailsPage({storage, utils: {...Utils, toast: (text) => window.calls.push(text)}, constants: LIBRIQ,
     bookApi: {getSourceLabels: () => ['Open Library'], normalizeSource: value => value}, confirmAction: () => true,
-    actions: {getMetadataQuality: () => ({className:'verified', label:'Metadata verified'}), parseShelfInput: value => value.split(',').map(tag => tag.trim()).filter(Boolean),
+    actions: {parseShelfInput: value => value.split(',').map(tag => tag.trim()).filter(Boolean),
       showProgressModal: () => window.calls.push('progress'), setStatus: () => window.calls.push('finished'),
       setRating: (id, rating) => Object.assign(book, {rating:book.rating === rating ? null : rating}), refreshMetadata: async () => ({status:'no-new'}),
       toggleFavorite: () => {book.isFavorite = !book.isFavorite; return book;}}});
@@ -86,24 +83,28 @@ try {
     await session.send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'reduce'}, {name:'prefers-reduced-transparency',value:reduced ? 'reduce' : 'no-preference'}]});
     await page.evaluate(({data, theme}) => {document.documentElement.dataset.theme = theme; window.renderFixture(data); document.getElementById('bookDetailsModal').scrollTop = 0;}, {data, theme});
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForFunction(() => [...document.querySelectorAll('.book-details-icon')].every(img => img.complete && img.naturalWidth));
+    await page.evaluate(() => document.getAnimations().forEach(a => a.finish()));
   }
 
   async function checkLayout(name) {
     const result = await page.evaluate(() => {
       const modal = document.getElementById('bookDetailsModal');
       const panel = modal.firstElementChild;
-      const parse = value => {const parts = value.match(/[\d.]+/g)?.map(Number) || [0,0,0]; return [...parts.slice(0,3), parts.length > 3 ? parts[3] : 1];};
+      const parse = value => {const parts = value.match(/[\d.]+/g)?.map(Number) || [0,0,0]; if (value.startsWith('color(srgb')) for (let i = 0; i < 3; i += 1) parts[i] *= 255; return [...parts.slice(0,3), parts.length > 3 ? parts[3] : 1];};
       const compose = (fg,bg) => [...fg.slice(0,3).map((v,i) => v * fg[3] + bg[i] * (1-fg[3])), 1];
       const luminance = rgb => rgb.slice(0,3).map(v => {v /= 255; return v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4;}).reduce((v,x,i) => v+x*[.2126,.7152,.0722][i],0);
       const rootBg = parse(getComputedStyle(document.body).backgroundColor);
-      const background = el => {if (!el || el === document.body) return rootBg; return compose(parse(getComputedStyle(el).backgroundColor), background(el.parentElement));};
+      // Measure the forms too, open.
+      const forms = [...panel.querySelectorAll('.book-details-form[hidden], .book-details-save[hidden]')];
+      forms.forEach(el => { el.hidden = false; });
+      const wall = parse(getComputedStyle(modal).backgroundColor);
+      const background = el => {if (!el || el === document.body) return rootBg; if (el === modal) return wall; if (el.matches('.book-details-shelf span')) return parse(getComputedStyle(el).getPropertyValue('--bar-wood').replace(/^#(..)(..)(..)$/, (m, r, g, b) => [r, g, b].map(v => parseInt(v, 16)).join(' '))); return compose(parse(getComputedStyle(el).backgroundColor), background(el.parentElement));};
       const contrast = [];
       const walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) {
         if (!walker.currentNode.textContent.trim()) continue;
         const el = walker.currentNode.parentElement;
-        if (!el.getClientRects().length || ['STYLE','SCRIPT'].includes(el.tagName)) continue;
+        if (!el.getClientRects().length || el.closest('.b3d-face, .book-details-book') || ['STYLE','SCRIPT'].includes(el.tagName)) continue;
         const fg = parse(getComputedStyle(el).color), bg = background(el);
         const a = luminance(compose(fg,bg)), b = luminance(bg);
         contrast.push({text:walker.currentNode.textContent.trim().slice(0,55), ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05), color:getComputedStyle(el).color, background:bg});
@@ -121,24 +122,25 @@ try {
       const book = panel.querySelector('#bookDetailsBook');
       const cover = {width: book.offsetWidth, height: book.offsetHeight};
       const overflowing = [...panel.querySelectorAll('*')].filter(el => el.getClientRects().length && (el.getBoundingClientRect().right > panel.getBoundingClientRect().right + 1 || el.getBoundingClientRect().left < panel.getBoundingClientRect().left - 1)).map(el => el.id || el.className);
-      return {overflow:modal.scrollWidth > modal.clientWidth, documentOverflow:document.documentElement.scrollWidth > innerWidth, overflowing,
-        cover:{width:cover.width,height:cover.height}, padding:getComputedStyle(panel).padding, panelWidth:panel.getBoundingClientRect().width,
+      const measured = {overflow:modal.scrollWidth > modal.clientWidth, documentOverflow:document.documentElement.scrollWidth > innerWidth, overflowing,
+        cover:{width:cover.width,height:cover.height}, panelWidth:panel.getBoundingClientRect().width,
         minContrast:Math.min(...contrast.map(item => item.ratio)), badContrast:contrast.filter(item => item.ratio < 4.5),
-        blur:getComputedStyle(panel).backdropFilter, modalBlur:getComputedStyle(modal).backdropFilter,
-        alpha:parse(getComputedStyle(panel).backgroundColor)[3],
+        alpha:wall[3],
         backTop:panel.querySelector('#bookDetailsModal .modal-close').getBoundingClientRect().top,
         smallTargets:innerWidth < 768 ? [...panel.querySelectorAll('button,input,a')].filter(el => el.getBoundingClientRect().width < 44 || el.getBoundingClientRect().height < 44).map(el => el.id || el.textContent.trim()) : [],
-        icons:[...panel.querySelectorAll('.book-details-icon')].map(img => ({src:img.getAttribute('src'), loaded:img.complete && img.naturalWidth > 0, proportion:img.clientWidth / img.clientHeight}))};
+        icons:[...panel.querySelectorAll('.book-details-icon')].map(el => el.getBoundingClientRect()).map(r => ({proportion:r.width / r.height}))};
+      forms.forEach(el => { el.hidden = true; });
+      return measured;
     });
     assert.equal(result.overflow, false, `${name}: modal overflow`);
     assert.equal(result.documentOverflow, false, `${name}: document overflow`);
     assert.deepEqual(result.overflowing, [], `${name}: content overflow`);
-    assert.equal(result.cover.width,184);
-    assert.equal(result.cover.height,276);
+    assert.ok(result.cover.height >= 210 && Math.abs(result.cover.width / result.cover.height - 2 / 3) < .01, `${name}: a book-shaped book ${JSON.stringify(result.cover)}`);
+    assert.equal(result.alpha,1, `${name}: the wall is solid`);
     assert.ok(result.backTop >= 0, `${name}: header must start within viewport`);
     assert.deepEqual(result.smallTargets, [], `${name}: mobile touch targets`);
     assert.deepEqual(result.badContrast, [], `${name}: text contrast below AA`);
-    assert.ok(result.icons.every(icon => icon.loaded && icon.proportion === 1), `${name}: icon loading/proportion`);
+    assert.ok(result.icons.every(icon => icon.proportion === 1), `${name}: icon proportion`);
     report.push({name,...result});
     if (output) {
       const panel = page.locator('.book-details-modal');
@@ -154,18 +156,13 @@ try {
     for (const theme of ['dark','light']) {
       const name = `${viewport.width}-${theme}`;
       await render(book,theme,viewport);
-      const result = await checkLayout(name);
-      assert.equal(result.padding,viewport.width < 768 ? '20px' : viewport.width < 1200 ? '32px' : '40px');
-      if (viewport.width < 768) assert.equal(result.blur,'none');
+      await checkLayout(name);
     }
   }
   for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     for (const theme of ['dark','light']) {
       await render(book,theme,viewport,true);
-      const result = await checkLayout(`${viewport.width}-${theme}-reduced-transparency`);
-      assert.equal(result.alpha,1);
-      assert.equal(result.blur,viewport.width < 768 ? 'none' : 'blur(0px)');
-      assert.equal(result.modalBlur,'blur(0px)');
+      await checkLayout(`${viewport.width}-${theme}-reduced-transparency`);
       await render(empty,theme,viewport);
       await checkLayout(`${viewport.width}-${theme}-empty`);
       assert.equal(await page.locator('.quote-empty-state').count(),1);
@@ -182,7 +179,7 @@ try {
   await page.keyboard.press('Tab');
   assert.equal(await page.locator('#bookDetailsModal .modal-close').evaluate(el => el === document.activeElement),true);
   await page.getByRole('button',{name:'Rate 5 out of 5'}).click();
-  assert.equal(await page.locator('.book-details-rating-text').textContent(),'5/5');
+  assert.equal(await page.locator('.book-details-rating-text').textContent(),'Your rating');
   assert.equal(await page.getByRole('button',{name:'Rate 5 out of 5'}).getAttribute('aria-pressed'),'true');
   await page.getByRole('button',{name:'Rate 5 out of 5'}).click();
   assert.equal(await page.locator('.book-details-rating-text').textContent(),'Not rated');
@@ -190,11 +187,14 @@ try {
   await page.locator('#bookNotesTextarea').fill('Changed private notes');
   await page.locator('#saveBookNoteBtn').click();
   assert.equal(await page.evaluate(() => window.fixtureBook().notes),'Changed private notes');
-  await page.locator('#clearBookNoteBtn').click();
+  await page.locator('#bookNotesTextarea').fill('');
+  await page.locator('#saveBookNoteBtn').click();
   assert.equal(await page.evaluate(() => window.fixtureBook().notes),'');
+  await page.locator('#editBookTagsBtn').click();
   await page.locator('#bookShelvesInput').fill('Favorites, Club');
   await page.locator('#saveBookShelvesBtn').click();
   assert.deepEqual(await page.evaluate(() => window.fixtureBook().tags),['Favorites','Club']);
+  await page.locator('#addBookQuoteBtn').click();
   await page.locator('#bookQuoteTextInput').fill('A new favorite line');
   await page.locator('#bookQuotePageInput').fill('42');
   await page.locator('#saveBookQuoteBtn').click();
@@ -217,18 +217,15 @@ try {
   assert.equal(await page.locator('#app').evaluate(el => el.inert),false);
   assert.equal(await page.locator('#bookDetailsModal').getAttribute('hidden'),'');
   await render(book,'dark',{width:1440,height:1000});
-  await page.getByRole('button',{name:'Mark Finished',exact:true}).click();
+  await page.getByRole('button',{name:'Mark finished',exact:true}).click();
   assert.ok(await page.evaluate(() => window.calls.includes('finished')));
   await render(book,'dark',{width:1440,height:1000});
-  await page.getByRole('button',{name:'Refresh metadata',exact:true}).click();
-  assert.ok(await page.evaluate(() => window.calls.includes('No new metadata found')));
+  await page.getByRole('button',{name:'Look up details again',exact:true}).click();
+  assert.ok(await page.evaluate(() => window.calls.includes('No new details found')));
   await page.getByRole('button',{name:'Remove book',exact:true}).click();
   assert.ok(await page.evaluate(() => window.calls.includes('remove')));
   await render(book,'dark',{width:1440,height:1000});
   await page.locator('.modal-close').click();
-  assert.equal(await page.locator('#bookDetailsModal').getAttribute('hidden'),'');
-  await render(book,'dark',{width:1440,height:1000});
-  await page.locator('#bookDetailsModal').click({position:{x:10,y:10}});
   assert.equal(await page.locator('#bookDetailsModal').getAttribute('hidden'),'');
   await page.route('**/fixture-cover.png', async route => route.fulfill({body:await fs.readFile(path.join(root,'assets/icons/icon-192.png')),contentType:'image/png'}));
   await render({...book,coverUrl:`${baseUrl}/fixture-cover.png`},'dark',{width:1440,height:1000});
@@ -236,19 +233,8 @@ try {
   assert.equal(await page.locator('.book-cover img').getAttribute('alt'),'Cover of The Midnight Library');
   assert.equal(await page.locator('.book-cover img').getAttribute('src'),`${baseUrl}/fixture-cover.png`);
 
-  const tokens = await fs.readFile(path.join(root,'css/tokens.css'),'utf8');
-  const unsupported = tokens.replace('@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))','@supports (display: block)');
-  assert.notEqual(unsupported,tokens);
-  await page.route('**/css/tokens.css', route => route.fulfill({body:unsupported,contentType:'text/css'}));
-  await page.reload();
-  await page.waitForFunction(() => window.fixtureReady);
   await render(book,'dark',{width:1440,height:1000});
-  const fallback = await checkLayout('1440-dark-simulated-unsupported-backdrop');
-  assert.equal(fallback.alpha,1);
-  assert.equal(fallback.blur,'blur(0px)');
-  assert.equal(fallback.modalBlur,'blur(0px)');
-  await render(book,'dark',{width:1440,height:1000});
-  await page.getByRole('button',{name:'Update Progress',exact:true}).click();
+  await page.getByRole('button',{name:'Update page',exact:true}).click();
   assert.ok(await page.evaluate(() => window.calls.includes('progress')));
   await render(book,'dark',{width:390,height:844});
   await page.locator('#bookDetailsModal .modal-close').click();

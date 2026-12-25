@@ -90,7 +90,6 @@ const feature = createBookDetailsPage({
   createId: () => 'quote-id',
   confirmAction: () => true,
   actions: {
-    getMetadataQuality: () => ({ className: 'ok', label: 'OK' }),
     parseShelfInput: () => [],
     showProgressModal() {},
     setStatus() {},
@@ -103,29 +102,15 @@ const feature = createBookDetailsPage({
   },
 });
 
-function countButtons(fragment) {
-  const visit = node => (String(node?.innerHTML || '').includes(fragment) ? 1 : 0)
-    + (node?.children || []).reduce((sum, child) => sum + visit(child), 0);
-  return visit(footer);
+const countButtons = label => body.innerHTML.split(`>${label}</button>`).length - 1;
+
+for (let i = 0; i < 2; i += 1) {
+  feature.render('book-1');
+  assert.equal(modal.hidden, false);
+  for (const label of ['Update page', 'Mark finished', 'Look up details again', 'Remove book']) assert.equal(countButtons(label), 1, label);
 }
 
-feature.render('book-1');
-assert.equal(modal.hidden, false);
-assert.equal(countButtons('Update Progress'), 1);
-assert.equal(countButtons('Mark Finished'), 1);
-assert.equal(countButtons('Refresh metadata'), 1);
-assert.equal(countButtons('Remove book'), 1);
-
-feature.render('book-1');
-assert.equal(countButtons('Update Progress'), 1);
-assert.equal(countButtons('Mark Finished'), 1);
-assert.equal(countButtons('Refresh metadata'), 1);
-assert.equal(countButtons('Remove book'), 1);
-
 closeButton.listeners.click();
-assert.equal(modal.hidden, true);
-feature.render('book-1');
-modal.listeners.click({ target: modal });
 assert.equal(modal.hidden, true);
 
 console.log('Modal regression test passed.');

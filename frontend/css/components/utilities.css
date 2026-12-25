@@ -19,8 +19,6 @@
 .field-help { margin-top: var(--space-2); }
 .modal-footer--embedded { border: 0; margin-top: var(--space-2); padding: 0; }
 .manual-entry-copy { margin: 0; }
-.book-detail-form-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--space-3); }
-.book-quotes-list { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
 .quote-empty-state { margin: 0; padding: var(--space-3); }
 .quote-empty-state .empty-state-body { margin: 0; }
 .quote-list-item { align-items: flex-start; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: var(--space-3); }

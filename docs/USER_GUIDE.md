@@ -88,27 +88,22 @@ Each saved book can include:
 
 ## Book Details
 
-Book Details provides:
+The book stands on the shelf it belongs to, on a wall in its cover's color. Drag it, or use the arrow keys, to turn it. The page has:
 
-- Cover, title, author, status, genre, and source information
-- Rating controls
-- Current-page tracking and a Mark Finished action
-- Private Notes with save, clear, and last-updated information
-- Private quotes with optional page number and thought or context
-- Favorite and unfavorite actions
-- Remove-book action
-- An About this book section
-- Refresh Metadata action
+- One main button: Update page while you read, Start reading for a book you want to read
+- Mark finished (or I've read it), then your stars
+- Quotes, each with an optional page and thought
+- Notes. Save appears when you change them, and leaving the page saves them too
+- About this book: the description, publisher, dates, and links to read it online when there are any
+- Tags, with Edit
+- A heart for favorites
+- Look up details again, and Remove book, which you can undo right after
 
-If no synopsis is available, LibriQ shows:
-
-> No description available yet.
-
-Metadata refresh can fill missing synopsis, publisher, page count, cover, language, and genres. It does not overwrite progress, status, rating, favorite state, private notes, or quotes.
+Look up details again can fill missing synopsis, publisher, page count, cover, language, and genres. It does not overwrite progress, status, rating, favorite state, private notes, or quotes.
 
 ## Private Notes and Quotes
 
-Users can write, edit, save, and clear personal notes, see when a note was last updated, and save private quotes with an optional page and thought. These values stay local unless they are included in an export, cloud backup, or enabled account-sync workflow. They are not public or used for analytics.
+Users can write and edit personal notes, clear them by deleting the text, see when a note was last saved, and save private quotes with an optional page and thought. These values stay local unless they are included in an export, cloud backup, or enabled account-sync workflow. They are not public or used for analytics.
 
 ## Dashboard
 

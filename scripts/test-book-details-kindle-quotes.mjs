@@ -94,7 +94,6 @@ function createHarness(initialBook) {
     createId: () => `generated-${++generatedId}`,
     confirmAction: () => true,
     actions: {
-      getMetadataQuality: () => ({ className: 'ok', label: 'OK' }),
       parseShelfInput: value => String(value || '').split(',').map(item => item.trim()).filter(Boolean),
       showProgressModal() {},
       setStatus() {},
@@ -169,7 +168,7 @@ assert.equal(mixed.getBook().quotes.some(quote => quote.id === 'manual'), false)
 
 const empty = createHarness(baseBook([]));
 empty.show();
-assert.match(empty.element('bookQuotesList').innerHTML, /No private quotes yet\./);
+assert.match(empty.element('bookQuotesList').innerHTML, /None yet\./);
 
 const kindleOnly = createHarness(baseBook([
   { id: 'note-only', text: '', page: 88, note: 'Original Kindle note', source: 'kindle' },

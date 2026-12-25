@@ -66,12 +66,13 @@ test('buildCover can put the title on a fluid book\'s spine when asked', () => {
 });
 
 test('the details page shows a turnable 3D book as a slider', async () => {
-  const source = await read('frontend/js/features/bookDetails/bookDetailsPage.js');
-  assert.match(source, /import \{[^}]*bindBookTurn[^}]*\} from '\.\.\/\.\.\/shared\/book3dTurn\.js'/);
+  const page = await read('frontend/js/features/bookDetails/bookDetailsPage.js');
+  const source = await read('frontend/js/features/bookDetails/bookDetailsView.js');
+  assert.match(page, /import \{[^}]*bindBookTurn[^}]*\} from '\.\.\/\.\.\/shared\/book3dTurn\.js'/);
   assert.match(source, /buildCover\(book, 'cover-xl', \{ threeD: true, spineText: true \}\)/);
   assert.match(source, /role="slider"/);
   assert.match(source, /aria-valuemin="-180" aria-valuemax="180"/);
-  assert.match(source, /bindBookTurn\(/);
+  assert.match(page, /bindBookTurn\(/);
 });
 
 test('details CSS: the book keeps its angle under the pointer, scrolls vertically on touch, and has a focus ring', async () => {

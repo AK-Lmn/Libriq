@@ -102,7 +102,6 @@ const feature = createBookDetailsPage({
   confirmAction: () => true,
   actions: {
     logActivity: (...args) => calls.activity.push(args),
-    getMetadataQuality: () => ({ className: 'complete', label: 'Complete' }),
     parseShelfInput: value => String(value).split(',').map(item => item.trim()).filter(Boolean),
     showProgressModal: () => { calls.progress += 1; },
     setStatus: () => {},
@@ -117,8 +116,9 @@ const feature = createBookDetailsPage({
 assert.equal(feature.render('book-1'), undefined);
 assert.equal(modal.hidden, false);
 assert.match(body.html, /Dune/);
-assert.match(body.html, /40% Complete/);
-assert.match(body.html, /4\/5/);
+assert.match(body.html, /Page 40 of 100/);
+assert.match(body.html, /60 pages left/);
+assert.match(body.html, /Your rating</);
 assert.match(elements.get('bookQuotesList').innerHTML, /Kindle note/);
 assert.match(elements.get('bookQuotesList').innerHTML, /p\. 44/);
 assert.doesNotMatch(body.html, /onclick\s*=/i);
@@ -130,9 +130,16 @@ assert.match(body.html, /for="bookQuoteTextInput"/);
 assert.match(body.html, /for="bookQuotePageInput"/);
 assert.match(body.html, /for="bookQuoteNoteInput"/);
 
+const saveNote = elements.get('saveBookNoteBtn');
 elements.get('bookNotesTextarea').value = 'Updated thoughts';
-elements.get('saveBookNoteBtn').listeners.click();
+elements.get('bookNotesTextarea').listeners.input();
+assert.equal(saveNote.hidden, false, 'Save appears once the note changes');
+saveNote.listeners.click();
 assert.equal(book.notes, 'Updated thoughts');
+assert.equal(saveNote.hidden, true);
+
+elements.get('addBookQuoteBtn').listeners.click();
+assert.equal(elements.get('bookQuoteForm').hidden, false);
 
 elements.get('bookQuoteTextInput').value = 'New quote';
 elements.get('bookQuotePageInput').value = '12';
@@ -141,6 +148,7 @@ elements.get('saveBookQuoteBtn').listeners.click();
 assert.equal(book.quotes[0].text, 'New quote');
 const createdId = book.quotes[0].id;
 const quoteCount = book.quotes.length;
+assert.equal(elements.get('bookQuoteForm').hidden, true, 'the form closes once the quote is kept');
 elements.get('bookQuoteTextInput').value = 'Invalid page quote';
 elements.get('bookQuotePageInput').value = '1.5';
 elements.get('saveBookQuoteBtn').listeners.click();
@@ -162,34 +170,28 @@ for (const rating of ['0', '6', '2.5', 'not-a-rating']) {
 }
 assert.equal(calls.rating, 1);
 
-function findButton(fragment) {
-  const queue = [...footer.children];
-  while (queue.length) {
-    const current = queue.shift();
-    if (String(current.innerHTML || '').includes(fragment) || String(current.title || '').includes(fragment)) return current;
-    queue.push(...(current.children || []));
-  }
-  return null;
-}
-
-findButton('Update Progress').listeners.click();
+elements.get('bookDetailsPrimaryBtn').listeners.click();
 assert.equal(calls.progress, 1);
 assert.equal(modal.hidden, true);
 
 feature.render('book-1');
-await findButton('Refresh metadata').listeners.click();
+await elements.get('refreshBookBtn').listeners.click();
 assert.equal(calls.metadata, 1);
 assert.ok(calls.renders >= 1);
 
-findButton('favorites').listeners.click();
+elements.get('bookDetailsFavorite').listeners.click();
 assert.equal(calls.favorite, 1);
 assert.ok(calls.badges >= 1);
 
+// Leaving keeps a note you typed and didn't save, whichever way you leave.
+elements.get('bookNotesTextarea').value = 'Typed, not saved';
 closeButton.listeners.click();
 assert.equal(modal.hidden, true);
+assert.equal(book.notes, 'Typed, not saved');
 feature.render('book-1');
-modal.listeners.click({ target: modal });
-assert.equal(modal.hidden, true);
+elements.get('bookNotesTextarea').value = 'Then Escape';
+modal.listeners['dialog:close']({ target: modal });
+assert.equal(book.notes, 'Then Escape');
 
 assert.ok(calls.activity.some(args => args[0] === 'note_saved'));
 assert.ok(calls.activity.some(args => args[0] === 'quote_saved'));

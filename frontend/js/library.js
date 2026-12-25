@@ -226,27 +226,6 @@ export const Library = (() => {
     ));
   }
 
-  function _getMetadataGaps(book) {
-    if (!book) return [];
-    const gaps = [];
-    if (!book.coverUrl) gaps.push('cover');
-    if (!book.description) gaps.push('description');
-    if (!book.pageCount) gaps.push('pageCount');
-    if (!Array.isArray(book.genres) || book.genres.length === 0) gaps.push('genres');
-    if (!book.publishYear) gaps.push('publishYear');
-    if (!book.publisher) gaps.push('publisher');
-    if (!book.language) gaps.push('language');
-    return gaps;
-  }
-
-  function _getMetadataQuality(book) {
-    const gaps = _getMetadataGaps(book);
-    if (gaps.length === 0) return { label: 'Complete', className: 'complete' };
-    if (gaps.includes('cover')) return { label: 'Missing cover', className: 'missing-cover' };
-    if (gaps.includes('description')) return { label: 'No description yet', className: 'missing-description' };
-    return { label: 'Missing details', className: 'missing-details' };
-  }
-
   function _getSourceLabels(book) {
     const labels = Identity.getSourceLabels(book);
     if (labels.length > 0) return labels;
@@ -356,10 +335,7 @@ export const Library = (() => {
     _logActivity('rating_updated', Storage.getBookById(bookId), { rating: newRating }, current.source || 'system');
     Utils.toast(newRating ? `Rated ${newRating} of 5` : 'Rating cleared', 'info');
     const detailsModal = document.getElementById('bookDetailsModal');
-    if (detailsModal && !detailsModal.hasAttribute('hidden')) {
-      Library.showDetailsModal(bookId);
-      return;
-    }
+    if (detailsModal && !detailsModal.hasAttribute('hidden')) return; // it fills in its own stars
     if (Navigation.currentPage === 'library' || Navigation.currentPage === 'finished') {
       Navigation.renderCurrentPage();
     }
@@ -618,6 +594,9 @@ export const Library = (() => {
     return false;
   }
 
+  // Where Book details goes back to.
+  const PLACE_NAMES = { dashboard: 'Home', library: 'Library', reading: 'Library', wishlist: 'Library', finished: 'Library', quotes: 'Quotes', recommendations: 'Discover', stats: 'Insights', favorites: 'Library' };
+
   const bookDetailsFeature = createBookDetailsPage({
     confirmAction,
     storage: Storage,
@@ -627,7 +606,6 @@ export const Library = (() => {
     createId: () => crypto.randomUUID(),
     actions: {
       logActivity: (...args) => _logActivity(...args),
-      getMetadataQuality: book => _getMetadataQuality(book),
       parseShelfInput: value => _parseShelfInput(value),
       showProgressModal: bookId => showProgressModal(bookId),
       setStatus: (bookId, status) => setStatus(bookId, status),
@@ -637,6 +615,7 @@ export const Library = (() => {
       toggleFavorite: bookId => toggleFavorite(bookId),
       updateBadges: () => globalThis.Navigation?.updateBadges?.(),
       renderCurrentPage: () => globalThis.Navigation?.renderCurrentPage?.(),
+      placeName: () => PLACE_NAMES[globalThis.Navigation?.currentPage],
     },
   });
 

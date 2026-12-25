@@ -1,6 +1,13 @@
 import { confirmAction as presentConfirmation } from '../../components/ui/confirmation.js';
-import { TURN_REST, bindBookTurn, turnValueText } from '../../shared/book3dTurn.js';
+import { motionAllowed } from '../../motion.js';
+import { bindBookTurn } from '../../shared/book3dTurn.js';
+import { knownCoverColor, readCoverColor } from '../../shared/coverColor.js';
 import { fitCoverShape } from '../../shared/coverShape.js';
+import { coverStatusBar, paintWalls, uncoverStatusBar, wallColor } from '../../shared/roomPaint.js';
+import { playOpening } from './bookDetailsMotion.js';
+import { quoteCount, ratingLabel, renderDescription, renderDetails, renderQuotes, renderTags, safeLink, tagsLabel } from './bookDetailsView.js';
+
+const SOURCE_NAMES = { openlibrary: 'Open Library', google: 'Google Books' };
 
 export function createBookDetailsPage({
   storage,
@@ -9,666 +16,347 @@ export function createBookDetailsPage({
   bookApi,
   actions = {},
   documentRoot,
-  createId,
-  confirmAction,
+  createId = () => globalThis.crypto.randomUUID(),
+  confirmAction: confirm = presentConfirmation,
 } = {}) {
   if (!storage || !utils || !constants || !bookApi) throw new TypeError('createBookDetailsPage requires storage, utils, constants, and bookApi.');
-  const Storage = storage;
-  const Utils = utils;
-  const LIBRIQ = constants;
-  const BookAPI = bookApi;
-  const document = documentRoot || globalThis.document;
-  const crypto = { randomUUID: createId || (() => globalThis.crypto.randomUUID()) };
-  const confirm = confirmAction || presentConfirmation;
-  const _logActivity = (...args) => actions.logActivity?.(...args);
-  const _parseShelfInput = value => actions.parseShelfInput?.(value) || [];
-  const _autoEnrichDescription = bookId => actions.autoEnrichDescription?.(bookId);
-  const Navigation = {
-    updateBadges: () => actions.updateBadges?.(),
-    renderCurrentPage: () => actions.renderCurrentPage?.(),
-  };
-  const Library = {
-    showDetailsModal: bookId => showDetailsModal(bookId),
-    showProgressModal: bookId => actions.showProgressModal?.(bookId),
-    setStatus: (bookId, status) => actions.setStatus?.(bookId, status),
-    setRating: (bookId, rating) => actions.setRating?.(bookId, rating),
-    refreshMetadata: bookId => actions.refreshMetadata?.(bookId),
-    toggleFavorite: bookId => actions.toggleFavorite?.(bookId),
-  };
+  const { STATUS } = constants;
+  const doc = documentRoot || globalThis.document;
+  const esc = utils.sanitize;
+  const log = (type, book, payload = {}) => actions.logActivity?.(type, book, payload, book?.source || 'system');
+
+  // What is on screen: the book's id, and a way to keep a note that was typed but not saved.
+  let shown = null;
   let boundModal = null;
-  const icon = name => `<img class="book-details-icon" src="assets/revamp/book-details/${name}.svg" alt="" aria-hidden="true" />`;
-  const safeLink = value => {
-    try {
-      const url = new URL(String(value || ''));
-      return ['https:', 'http:'].includes(url.protocol) ? url.href : null;
-    } catch { return null; }
+
+  const getModal = () => doc.getElementById('bookDetailsModal');
+  const isOpen = modal => Boolean(modal) && !modal.hasAttribute('hidden');
+
+  function sourceNames(book) {
+    const names = bookApi.getSourceLabels(book);
+    if (names.length) return names;
+    if (safeLink(book.archiveUrl)) return ['Internet Archive'];
+    if (!book.source || book.source === 'api') return [];
+    return [SOURCE_NAMES[bookApi.normalizeSource(book.source)]].filter(Boolean);
+  }
+
+  const redrawPage = () => {
+    actions.updateBadges?.();
+    actions.renderCurrentPage?.();
   };
 
-  function showDetailsModal(bookId) {
-    const book   = Storage.getBookById(bookId);
-    if (!book) return;
+  // The wall takes the opened book's colour. Only this page's wall: the one behind keeps its own.
+  function paint(modal, book) {
+    if (!modal.style?.setProperty) return;
+    const apply = rgb => {
+      paintWalls(modal.style, rgb);
+      coverStatusBar(doc, wallColor(modal, doc));
+    };
+    apply(knownCoverColor(book));
+    readCoverColor(book, { doc }).then(rgb => { if (rgb && shown?.id === book.id && isOpen(modal)) apply(rgb); });
+  }
 
-    const modal  = document.getElementById('bookDetailsModal');
-    const body   = document.getElementById('bookDetailsBody');
-    if (!modal || !body) return;
+  // Runs however the page is closed: the back button, Escape, or an action that leaves it.
+  function leave() {
+    shown?.keepNote();
+    shown = null;
+    uncoverStatusBar(doc);
+  }
 
-    const pct       = Math.max(0, Math.min(100, Number(Utils.readingProgress(book.currentPage, book.pageCount)) || 0));
-    const isReading = book.status === LIBRIQ.STATUS.READING;
-    const hasPages  = book.pageCount > 0;
+  function close() {
+    leave();
+    utils.hide(getModal());
+  }
 
-    const description = book.description
-      ? book.description.replace(/<[^>]*>/g, '')
-      : null;
-    const synopsis = description || (book.author ? `A work by ${book.author}.` : 'Saved in your library.');
-    const notes = book.notes ?? '';
-    const notesUpdatedText = book.notesUpdatedAt
-      ? `Last updated ${Utils.formatDate(book.notesUpdatedAt)}`
-      : '';
-    const genreBadges = (book.genres || []).slice(0, 3)
-      .map(g => `<span class="badge badge-genre">${Utils.sanitize(g)}</span>`)
-      .join('');
-    const shelfBadges = Array.isArray(book.tags) && book.tags.length
-      ? book.tags.map(tag => `<span class="badge badge-accent">${Utils.sanitize(tag)}</span>`).join('')
-      : '';
-    const subjectList = Array.isArray(book?.subjects) && book.subjects.length > 0
-      ? book.subjects
-      : [];
-    const subjectBadges = subjectList.slice(0, 5)
-      .map(subject => `<span class="badge badge-accent">${Utils.sanitize(subject)}</span>`)
-      .join('');
-    const readableLinks = Array.from(new Set((Array.isArray(book.readableSourceLinks) ? book.readableSourceLinks : [])
-      .map(safeLink).filter(Boolean)));
-    const archiveLinks = readableLinks.filter(link => /(^|\.)archive\.org$/.test(new URL(link).hostname));
-    const archiveUrl = safeLink(book.archiveUrl) || archiveLinks[0] || null;
-    const sourceLabels = (() => {
-      const labels = BookAPI.getSourceLabels(book);
-      if (labels.length > 0) return labels;
-      if (archiveUrl) return ['Internet Archive'];
-      if (book?.source && book.source !== 'api') {
-        const normalized = BookAPI.normalizeSource(book.source);
-        const sourceLabelMap = {
-          openlibrary: 'Open Library',
-          google: 'Google Books',
-        };
-        return sourceLabelMap[normalized] ? [sourceLabelMap[normalized]] : [];
-      }
-      return [];
-    })();
-    const sourceMeta = sourceLabels.length
-      ? `<div class="book-details-meta-row">
-              <dt>Sources</dt><dd>${sourceLabels.map(label => Utils.sanitize(label)).join(', ')}</dd>
-            </div>`
-      : '';
-    const sourceLinks = Array.from(new Set([archiveUrl, ...readableLinks].filter(Boolean)));
-    const archiveLinkBlock = sourceLinks.length
-      ? `
-      <div class="book-details-notes" id="bookArchiveLinksSection">
-        <h3 class="book-details-section-title">Read / Archive</h3>
-        <div class="book-details-link-list">
-          ${sourceLinks.map(link => `<a class="btn btn-secondary btn-sm" href="${Utils.sanitize(link)}" target="_blank" rel="noopener noreferrer">${icon('progress')}${/(^|\.)archive\.org$/.test(new URL(link).hostname) ? 'Read on Internet Archive' : `Read on ${Utils.sanitize(new URL(link).hostname)}`}</a>`).join('')}
-        </div>
-      </div>`
-      : '';
+  function render(bookId) {
+    const book = storage.getBookById(bookId);
+    const modal = getModal();
+    const body = doc.getElementById('bookDetailsBody');
+    if (!book || !modal || !body) return;
 
-    body.innerHTML = `
-      <div class="book-details-overview">
-      <div class="book-details-hero">
-        <div class="book-details-book-wrap">
-          <div class="book-details-book" id="bookDetailsBook" role="slider" tabindex="0" aria-label="Turn the book" aria-valuemin="-180" aria-valuemax="180" aria-valuenow="${TURN_REST}" aria-valuetext="${turnValueText(TURN_REST, book)}">
-            ${Utils.buildCover(book, 'cover-xl', { threeD: true, spineText: true })}
-          </div>
-          <p class="book-details-turn-hint" aria-hidden="true">Drag to turn the book</p>
-        </div>
-        <div class="book-details-hero-info">
-          <h2 class="book-details-title">${Utils.sanitize(book.title)}</h2>
-          <div class="book-details-author">${Utils.sanitize(book.author)}</div>
+    const opening = !isOpen(modal) || shown?.id !== book.id;
+    if (shown) shown.keepNote();
 
-          <div class="book-details-badges">
-            <span class="badge ${Utils.statusBadgeClass(book.status)}">
-              ${book.status === LIBRIQ.STATUS.READING ? icon('status-reading') : ''}${Utils.statusLabel(book.status)}
-            </span>
-            ${genreBadges}
-          </div>
-          ${subjectBadges ? `<div class="book-details-source-badges">${subjectBadges}</div>` : ''}
+    body.innerHTML = renderDetails(storage.getBookById(bookId), { utils, sources: sourceNames(book) });
+    const find = id => body.querySelector(`#${id}`);
+    const on = (id, handler) => find(id)?.addEventListener('click', handler);
+    const fresh = () => storage.getBookById(book.id);
 
-          <div class="book-details-rating-panel">
-            <div class="book-details-rating" id="bookDetailsRating" role="group" aria-label="Your rating">
-              <div class="star-rating">${[1, 2, 3, 4, 5].map(value => `<button class="star ${book.rating !== null && value <= book.rating ? 'filled' : ''}" type="button" data-action="set-book-rating" data-rating="${value}" aria-pressed="${value === book.rating}" aria-label="Rate ${value} out of 5">${icon(book.rating !== null && value <= book.rating ? 'star-filled' : 'star-empty')}</button>`).join('')}</div>
-              <span class="book-details-rating-text">${book.rating ? `${Utils.sanitize(book.rating)}/5` : 'Not rated'}</span>
-            </div>
-            <p class="book-details-hint">Your rating · just for you</p>
-          </div>
-        </div>
-      </div>
-      <section class="book-details-information" aria-label="Book information">
-          <h3 class="book-details-eyebrow">Book information</h3>
-          <dl class="book-details-meta">
-            ${book.publishYear ? `<div class="book-details-meta-row">
-              <dt>Published</dt><dd>${Utils.sanitize(String(book.publishYear))}</dd>
-            </div>` : ''}
-            ${book.publisher ? `<div class="book-details-meta-row">
-              <dt>Publisher</dt><dd>${Utils.sanitize(book.publisher)}</dd>
-            </div>` : ''}
-            ${book.language ? `<div class="book-details-meta-row">
-              <dt>Language</dt><dd>${Utils.sanitize(book.language)}</dd>
-            </div>` : ''}
-            ${hasPages ? `<div class="book-details-meta-row">
-              <dt>Pages</dt><dd>${book.pageCount.toLocaleString()}</dd>
-            </div>` : ''}
-            ${book.dateStarted ? `<div class="book-details-meta-row">
-              <dt>Started</dt><dd>${Utils.formatDate(book.dateStarted)}</dd>
-            </div>` : ''}
-            ${book.dateAdded ? `<div class="book-details-meta-row">
-              <dt>Date added</dt><dd>${Utils.formatDate(book.dateAdded)}</dd>
-            </div>` : ''}
-            <div class="book-details-meta-row">
-              <dt>Date finished</dt><dd>${book.dateFinished ? Utils.formatDate(book.dateFinished) : 'Not finished yet'}</dd>
-            </div>
-            ${sourceMeta}
-          </dl>
-      </section>
-      </div>
-
-      ${(isReading && hasPages) ? `
-        <section class="book-details-progress" aria-label="Reading progress">
-          <div class="book-details-progress-header">
-            <span class="book-details-progress-label">Reading Progress</span>
-            <span class="book-details-progress-pct">${pct}% Complete</span>
-          </div>
-          <div class="progress-bar" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
-            <div class="progress-fill" style="width:${pct}%"></div>
-          </div>
-          <div class="book-details-progress-pages">
-            Page ${(Number(book.currentPage) || 0).toLocaleString()} of ${(Number(book.pageCount) || 0).toLocaleString()}
-          </div>
-        </section>` : ''}
-
-      <div class="book-details-workspace">
-      <div class="book-details-main-column">
-      <div class="book-details-description ${description ? '' : 'book-details-description--empty'}">
-        <h3 class="book-details-section-title">About this book</h3>
-        <p class="book-details-desc-text">${Utils.sanitize(synopsis)}</p>
-      </div>
-
-      ${archiveLinkBlock}
-
-      <div class="book-details-notes" id="bookShelvesSection">
-        <h3 class="book-details-section-title">Shelves</h3>
-        <label class="book-details-notes-label" for="bookShelvesInput">Shelf tags</label>
-        <input
-          id="bookShelvesInput"
-          class="form-input"
-          type="text"
-          value="${Utils.sanitize(Array.isArray(book.tags) ? book.tags.join(', ') : '')}"
-          placeholder="e.g. Classics, Philosophy, Books to reread"
-        />
-        <p class="book-details-hint">Separate tags with commas.</p>
-        ${shelfBadges ? `<div class="book-details-shelf-list">${shelfBadges}</div>` : ''}
-        <div class="book-details-notes-actions book-details-shelf-actions">
-          <span class="book-details-hint">${Array.isArray(book.tags) ? book.tags.length : 0} shelves</span>
-          <button type="button" class="btn btn-primary" id="saveBookShelvesBtn">
-            Save Shelves
-          </button>
-        </div>
-      </div>
-
-      <div class="book-details-notes" data-book-id="${Utils.sanitize(book.id)}">
-        <h3 class="book-details-section-title">Private Notes</h3>
-        <label class="book-details-notes-label" for="bookNotesTextarea">Your notes</label>
-        <textarea
-          id="bookNotesTextarea"
-          class="book-details-notes-textarea"
-          rows="6"
-          placeholder="Write your private thoughts about this book..."
-        >${Utils.sanitize(notes)}</textarea>
-        <div class="book-details-notes-meta" id="bookNotesMeta"${notesUpdatedText ? '' : ' hidden'}>${Utils.sanitize(notesUpdatedText)}</div>
-        <div class="book-details-notes-actions">
-          <button type="button" class="btn btn-primary" id="saveBookNoteBtn">
-            Save Note
-          </button>
-          <button type="button" class="btn btn-ghost" id="clearBookNoteBtn">
-            Clear Note
-          </button>
-        </div>
-      </div>
-      </div>
-
-      <div class="book-details-notes" data-book-id="${Utils.sanitize(book.id)}" id="bookQuotesSection">
-        <div class="book-details-quotes-heading"><h3 class="book-details-section-title">Private Quotes</h3><span id="bookQuotesCount" class="book-details-hint">${quoteCountLabel(book.quotes?.length || 0)}</span></div>
-        <p class="book-details-hint">Keep the words you want to return to.</p>
-        <label for="bookQuoteTextInput" class="book-details-notes-label">Quote</label>
-        <textarea
-          id="bookQuoteTextInput"
-          class="book-details-notes-textarea"
-          rows="4"
-          placeholder="Paste a quote you want to keep..."
-        ></textarea>
-        <div class="book-detail-form-grid">
-          <div><label for="bookQuotePageInput" class="book-details-notes-label">Page (optional)</label><input id="bookQuotePageInput" class="form-input" type="number" min="1" ${hasPages ? `max="${book.pageCount}"` : ''} step="1" placeholder="e.g. 86" /></div>
-          <div><label for="bookQuoteNoteInput" class="book-details-notes-label">Your thought (optional)</label><input id="bookQuoteNoteInput" class="form-input" type="text" placeholder="A personal reflection…" /></div>
-        </div>
-        <div class="book-details-notes-actions">
-          <button type="button" class="btn btn-primary" id="saveBookQuoteBtn">
-            Save Quote
-          </button>
-        </div>
-        <h4 class="book-details-eyebrow book-details-saved-heading">Saved quotes</h4>
-        <div id="bookQuotesList" class="book-quotes-list" aria-live="polite"></div>
-      </div>
-      </div>
-      `;
-
-    const closeButton = modal.querySelector('.modal-close');
-    // One way out: the Close button (the old 'Back to library' did the same thing).
-    if (closeButton && !closeButton.dataset.labelled) {
-      closeButton.dataset.labelled = 'true';
-      closeButton.innerHTML = `${icon('close')}<span>Close</span>`;
+    const back = modal.querySelector('.modal-close');
+    if (back) {
+      const place = actions.placeName?.() || 'Back';
+      back.innerHTML = `<span class="home-icon home-icon--chevron" aria-hidden="true"></span><span>${esc(place)}</span>`;
+      back.setAttribute?.('aria-label', place === 'Back' ? 'Back' : `Back to ${place}`);
     }
 
-    Utils.show(modal);
+    if (boundModal !== modal) {
+      boundModal = modal;
+      back?.addEventListener('click', close);
+      modal.addEventListener('dialog:close', event => { if (event.target === modal) leave(); });
+    }
 
-    if (!book.description && typeof _autoEnrichDescription === 'function') {
-      Promise.resolve(_autoEnrichDescription(book.id)).then(updated => {
-        if (updated) {
-          const fresh = Storage.getBookById(book.id);
-          if (fresh?.description) {
-            const descEl = body.querySelector('.book-details-desc-text');
-            const descContainer = body.querySelector('.book-details-description');
-            if (descEl && modal && !modal.hasAttribute('hidden')) {
-              descEl.textContent = fresh.description.replace(/<[^>]*>/g, '').trim();
-              descContainer?.classList.remove('book-details-description--empty');
-            }
-          }
-        }
+    const turn = find('bookDetailsBook');
+    bindBookTurn(turn, book);
+    fitCoverShape(turn);
+    bindNote();
+    bindQuotes();
+    bindTags();
+    bindBook();
+    paint(modal, book);
+    utils.show(modal);
+    if (opening) {
+      modal.scrollTop = 0;
+      if (motionAllowed(doc.defaultView)) playOpening(modal, book.id, doc);
+    }
+    if (!book.description) lookUpDescription();
+
+    function lookUpDescription() {
+      Promise.resolve(actions.autoEnrichDescription?.(book.id)).then(updated => {
+        const box = updated && shown?.id === book.id && find('bookDescription');
+        if (box) box.innerHTML = renderDescription(fresh()?.description, esc);
       }).catch(error => console.warn('[Libriq] Description lookup failed:', error));
     }
 
-    let actions = modal.querySelector('#bookDetailsFooter');
-    if (!actions) {
-      actions = document.createElement('div');
-      actions.className = 'modal-footer book-details-footer';
-      actions.id = 'bookDetailsFooter';
-      body.appendChild(actions);
-    }
-    actions.replaceChildren();
-    const primaryActions = document.createElement('div');
-    primaryActions.className = 'book-details-primary-row';
-    const secondaryActions = document.createElement('div');
-    secondaryActions.className = 'book-details-secondary-row';
-    const utilityActions = document.createElement('div');
-    utilityActions.className = 'book-details-utility-row';
-    const notesTextarea = body.querySelector('#bookNotesTextarea');
-    const notesMeta = body.querySelector('#bookNotesMeta');
-    const saveNoteBtn = body.querySelector('#saveBookNoteBtn');
-    const clearNoteBtn = body.querySelector('#clearBookNoteBtn');
-    const quoteTextInput = body.querySelector('#bookQuoteTextInput');
-    const quotePageInput = body.querySelector('#bookQuotePageInput');
-    const quoteNoteInput = body.querySelector('#bookQuoteNoteInput');
-    const saveQuoteBtn = body.querySelector('#saveBookQuoteBtn');
-    const quotesList = body.querySelector('#bookQuotesList');
-    const shelvesInput = body.querySelector('#bookShelvesInput');
-    const saveShelvesBtn = body.querySelector('#saveBookShelvesBtn');
-    const ratingControl = body.querySelector('#bookDetailsRating');
-    const turnControl = body.querySelector('#bookDetailsBook');
-    bindBookTurn(turnControl, book);
-    fitCoverShape(turnControl);
-    let editingQuoteId = null;
-
-    function syncNotesMeta(updatedAt) {
-      if (!notesMeta) return;
-      if (!updatedAt) {
-        notesMeta.textContent = '';
-        notesMeta.hidden = true;
-        return;
-      }
-      notesMeta.textContent = `Last updated ${Utils.formatDate(updatedAt)}`;
-      notesMeta.hidden = false;
-    }
-
-    function saveNotes(nextNotes) {
-      const updatedAt = new Date().toISOString();
-      const updated = Storage.updateBook(book.id, {
-        notes: nextNotes,
-        notesUpdatedAt: updatedAt,
+    // Notes: one page of paper. Save appears once you change it, and leaving keeps what you wrote.
+    function bindNote() {
+      const input = find('bookNotesTextarea');
+      const saveButton = find('saveBookNoteBtn');
+      const typed = () => input.value.trimEnd();
+      const changed = () => typed() !== (fresh()?.notes ?? '').trimEnd();
+      const save = () => {
+        const notes = typed();
+        const updated = storage.updateBook(book.id, { notes, notesUpdatedAt: new Date().toISOString() });
+        log(notes ? 'note_saved' : 'note_cleared', updated, notes ? { length: notes.length } : {});
+        find('bookNotesMeta').textContent = notes ? `Saved ${utils.formatDate(updated?.notesUpdatedAt)}` : '';
+        saveButton.hidden = true;
+        utils.toast(notes ? 'Note saved' : 'Note cleared', 'success');
+      };
+      input.value = book.notes ?? '';
+      input.addEventListener('input', () => { saveButton.hidden = !changed(); });
+      saveButton.addEventListener('click', () => {
+        save();
+        input.focus();
       });
-      syncNotesMeta(updated?.notesUpdatedAt || updatedAt);
-      _logActivity(nextNotes ? 'note_saved' : 'note_cleared', updated, nextNotes ? { length: nextNotes.length } : {}, updated?.source || 'system');
-      return updated;
+      shown = { id: book.id, keepNote: () => { if (fresh() && changed()) save(); } };
     }
 
-    function normalizeQuotes(list) {
-      return (Array.isArray(list) ? list : []).map(quote => ({
+    function bindQuotes() {
+      const form = find('bookQuoteForm');
+      const list = find('bookQuotesList');
+      const add = find('addBookQuoteBtn');
+      const saveButton = find('saveBookQuoteBtn');
+      const [text, page, note] = ['bookQuoteTextInput', 'bookQuotePageInput', 'bookQuoteNoteInput'].map(find);
+      let editing = null;
+
+      const quotes = () => (fresh()?.quotes || []).map(quote => ({
         ...quote,
-        id: quote.id || crypto.randomUUID(),
+        id: quote.id || createId(),
         text: String(quote.text || ''),
         page: quote.page ?? null,
         note: String(quote.note || ''),
         createdAt: quote.createdAt || new Date().toISOString(),
         updatedAt: quote.updatedAt || quote.createdAt || new Date().toISOString(),
       }));
-    }
 
-    function renderQuotes() {
-      if (!quotesList) return;
-      const safeQuotes = normalizeQuotes(Storage.getBookById(book.id)?.quotes || book.quotes || []);
-      const count = body.querySelector('#bookQuotesCount');
-      if (count) count.textContent = quoteCountLabel(safeQuotes.length);
-      if (!safeQuotes.length) {
-      quotesList.innerHTML = `<div class="empty-state quote-empty-state"><div class="empty-state-body">No private quotes yet.</div></div>`;
-        return;
-      }
+      const draw = (saved, newId) => {
+        list.innerHTML = renderQuotes(saved, esc, motionAllowed(doc.defaultView) ? newId : null);
+        find('bookQuotesCount').textContent = quoteCount(saved.length);
+      };
 
-      quotesList.innerHTML = safeQuotes.map(quote => {
-        const quoteText = quote.text.trim();
-        const noteText = quote.note.trim();
-        const isKindle = quote.source === 'kindle';
-        const primaryText = quoteText || noteText || 'Untitled quote';
-        const details = [
-          isKindle ? (quoteText ? 'Kindle highlight' : 'Kindle note') : '',
-          quote.page !== null && quote.page !== '' ? `p. ${Utils.sanitize(String(quote.page))}` : '',
-          quoteText && noteText ? Utils.sanitize(noteText) : '',
-        ].filter(Boolean);
-        return `
-        <div class="activity-item quote-list-item">
-          <div class="activity-text quote-list-copy">
-            <div class="activity-title quote-list-text">${Utils.sanitize(primaryText)}</div>
-            ${details.length ? `<div class="activity-subtitle">${details.join(' · ')}</div>` : ''}
-          </div>
-          <div class="activity-time quote-list-actions">
-            <button type="button" class="btn btn-ghost btn-sm" data-quote-action="edit" data-quote-id="${Utils.sanitize(quote.id)}">${icon('edit')}Edit</button>
-            <button type="button" class="btn btn-ghost btn-sm" data-quote-action="delete" data-quote-id="${Utils.sanitize(quote.id)}">${icon('delete')}Delete</button>
-          </div>
-        </div>
-      `;
-      }).join('');
-    }
+      const keep = (next, type, payload, newId) => {
+        const updated = storage.updateBook(book.id, { quotes: next });
+        draw(quotes(), newId);
+        log(type, updated, payload);
+        return updated;
+      };
 
-    function persistQuotes(nextQuotes, eventType, payload = {}) {
-      const updated = Storage.updateBook(book.id, {
-        quotes: nextQuotes,
-      });
-      renderQuotes();
-      _logActivity(eventType, updated, payload, updated?.source || 'system');
-      return updated;
-    }
+      const openForm = quote => {
+        editing = quote?.id || null;
+        text.value = quote?.text || '';
+        page.value = quote?.page ?? '';
+        note.value = quote?.note || '';
+        saveButton.textContent = quote ? 'Save changes' : 'Save quote';
+        form.hidden = false;
+        add.hidden = true;
+        text.focus();
+      };
 
-    function validateQuoteInput(text, pageValue, noteValue, allowNoteOnly = false) {
-      const quoteText = String(text || '').trim();
-      const quoteNote = String(noteValue || '').trim();
-      if (!quoteText && !(allowNoteOnly && quoteNote)) return 'Quote text is required.';
+      const closeForm = () => {
+        editing = null;
+        form.hidden = true;
+        add.hidden = false;
+        add.focus();
+      };
 
-      if (pageValue) {
-        const page = Number(pageValue);
-        if (!Number.isInteger(page) || page <= 0) return 'Page number must be a positive number.';
-        if (book.pageCount && page > book.pageCount) return `Page number cannot exceed ${book.pageCount}.`;
-      }
-
-      return null;
-    }
-
-    function saveQuote(quoteId = editingQuoteId) {
-      const text = quoteTextInput?.value || '';
-      const pageValue = quotePageInput?.value || '';
-      const noteValue = quoteNoteInput?.value || '';
-      const currentQuotes = normalizeQuotes(Storage.getBookById(book.id)?.quotes || []);
-      const editingQuote = quoteId ? currentQuotes.find(quote => quote.id === quoteId) : null;
-      const validationError = validateQuoteInput(text, pageValue, noteValue, editingQuote?.source === 'kindle');
-      if (validationError) {
-        Utils.toast(validationError, 'error');
+      const problem = (words, thought, onPage, old) => {
+        if (!words && !(old?.source === 'kindle' && thought)) return ['Type the quote to save it.', text];
+        if (!onPage) return null;
+        const number = Number(onPage);
+        if (!Number.isInteger(number) || number <= 0) return ['Page number must be a positive number.', page];
+        if (book.pageCount && number > book.pageCount) return [`Page number cannot exceed ${book.pageCount}.`, page];
         return null;
-      }
+      };
 
-      const now = new Date().toISOString();
-      const page = pageValue ? Number(pageValue) : null;
-
-      let nextQuotes;
-      let eventType;
-      let eventPayload = page ? { page } : {};
-
-      if (quoteId) {
-        nextQuotes = currentQuotes.map(quote => quote.id === quoteId ? {
-          ...quote,
-          text: text.trim(),
-          page,
-          note: noteValue.trim(),
-          updatedAt: now,
-        } : quote);
-        eventType = 'quote_updated';
-        eventPayload = { ...eventPayload, quoteCount: nextQuotes.length };
-      } else {
-        nextQuotes = [
-          {
-            id: crypto.randomUUID(),
-            text: text.trim(),
-            page,
-            note: noteValue.trim(),
-            createdAt: now,
-            updatedAt: now,
-          },
-          ...currentQuotes,
-        ];
-        eventType = 'quote_saved';
-        eventPayload = { ...eventPayload, quoteCount: nextQuotes.length };
-      }
-
-      const updated = persistQuotes(nextQuotes, eventType, eventPayload);
-      if (updated) {
-        quoteTextInput.value = '';
-        if (quotePageInput) quotePageInput.value = '';
-        if (quoteNoteInput) quoteNoteInput.value = '';
-        editingQuoteId = null;
-        if (saveQuoteBtn) saveQuoteBtn.textContent = 'Save Quote';
-        Utils.toast(quoteId ? 'Quote updated' : 'Quote saved', 'success');
-      }
-      return updated;
-    }
-
-    function deleteQuote(quoteId) {
-      const currentQuotes = normalizeQuotes(Storage.getBookById(book.id)?.quotes || []);
-      const nextQuotes = currentQuotes.filter(quote => quote.id !== quoteId);
-      const updated = persistQuotes(nextQuotes, 'quote_deleted', { quoteCount: nextQuotes.length });
-      if (updated) Utils.toast('Quote deleted', 'info');
-      return updated;
-    }
-
-    renderQuotes();
-
-    function saveShelves(nextShelves) {
-      const updated = Storage.updateBook(book.id, { tags: _parseShelfInput(nextShelves) });
-      const refreshed = updated || Storage.getBookById(book.id);
-      if (document.getElementById('bookDetailsModal')?.hasAttribute('hidden')) return refreshed;
-      Library.showDetailsModal(book.id);
-      return refreshed;
-    }
-
-    if (saveNoteBtn && notesTextarea) {
-      saveNoteBtn.addEventListener('click', () => {
-        saveNotes(notesTextarea.value.trimEnd());
-        Utils.toast('Note saved', 'success');
-      });
-    }
-
-    if (clearNoteBtn && notesTextarea) {
-      clearNoteBtn.addEventListener('click', () => {
-        notesTextarea.value = '';
-        saveNotes('');
-        Utils.toast('Note cleared', 'info');
-      });
-    }
-
-    if (saveShelvesBtn && shelvesInput) {
-      saveShelvesBtn.addEventListener('click', () => {
-        saveShelves(shelvesInput.value);
-        Utils.toast('Shelves saved', 'success');
-      });
-    }
-
-    if (saveQuoteBtn) {
-      saveQuoteBtn.addEventListener('click', () => saveQuote());
-    }
-
-    ratingControl?.addEventListener('click', event => {
-      const trigger = event.target.closest?.('[data-action="set-book-rating"]');
-      const rating = Number(trigger?.dataset.rating);
-      if (trigger && Number.isInteger(rating) && rating >= 1 && rating <= 5) {
-        Library.setRating(book.id, rating);
-        const selectedRating = Storage.getBookById(book.id)?.rating || 0;
-        ratingControl.querySelectorAll?.('[data-action="set-book-rating"]').forEach(button => {
-          const value = Number(button.dataset.rating);
-          button.setAttribute('aria-pressed', String(value === selectedRating));
-          button.classList.toggle('filled', value <= selectedRating);
-          button.innerHTML = icon(value <= selectedRating ? 'star-filled' : 'star-empty');
-        });
-        const ratingText = ratingControl.querySelector?.('.book-details-rating-text');
-        if (ratingText) ratingText.textContent = selectedRating ? `${selectedRating}/5` : 'Not rated';
-      }
-    });
-
-    quotesList?.addEventListener('click', async (e) => {
-      const btn = e.target.closest('button[data-quote-action]');
-      if (!btn) return;
-      const quoteId = btn.dataset.quoteId;
-      const action = btn.dataset.quoteAction;
-      const currentQuote = normalizeQuotes(Storage.getBookById(book.id)?.quotes || []).find(q => q.id === quoteId);
-      if (!currentQuote) return;
-
-      if (action === 'delete') {
-        if (!await confirm('Delete this private quote?', { title: 'Delete private quote?', confirmLabel: 'Delete quote', trigger: btn })) return;
-        deleteQuote(quoteId);
-        return;
-      }
-
-      if (action === 'edit') {
-        editingQuoteId = quoteId;
-        if (quoteTextInput) quoteTextInput.value = currentQuote.text || '';
-        if (quotePageInput) quotePageInput.value = currentQuote.page ?? '';
-        if (quoteNoteInput) quoteNoteInput.value = currentQuote.note || '';
-        if (saveQuoteBtn) saveQuoteBtn.textContent = 'Update Quote';
-        quoteTextInput?.focus();
-        return;
-      }
-    });
-
-    if (isReading) {
-      const updateBtn = document.createElement('button');
-      updateBtn.className = 'btn btn-primary';
-      updateBtn.dataset.detailsAction = 'primary';
-      updateBtn.innerHTML = `${icon('progress')}Update Progress`;
-      updateBtn.addEventListener('click', () => {
-        closeDetailsModal();
-        Library.showProgressModal(book.id);
-      });
-      primaryActions.appendChild(updateBtn);
-    }
-
-    if (book.status !== LIBRIQ.STATUS.FINISHED) {
-      const finishBtn = document.createElement('button');
-      finishBtn.className = 'btn btn-secondary';
-      finishBtn.dataset.detailsAction = 'secondary';
-      finishBtn.innerHTML = `${icon('check')}Mark Finished`;
-      finishBtn.className += ' book-details-finish';
-      finishBtn.addEventListener('click', () => {
-        Library.setStatus(book.id, LIBRIQ.STATUS.FINISHED);
-        closeDetailsModal();
-        Navigation.renderCurrentPage();
-      });
-      secondaryActions.appendChild(finishBtn);
-    }
-
-    const refreshBtn = document.createElement('button');
-    refreshBtn.className = 'btn btn-secondary';
-    refreshBtn.dataset.detailsAction = 'secondary';
-    refreshBtn.innerHTML = `${icon('refresh')}Refresh metadata`;
-    refreshBtn.addEventListener('click', async () => {
-      refreshBtn.disabled = true;
-      try {
-        const result = await Library.refreshMetadata(book.id);
-        if (result?.status === 'updated') {
-          Utils.toast('Metadata updated', 'success');
-          Navigation.updateBadges();
-          Navigation.renderCurrentPage();
-          if (!document.getElementById('bookDetailsModal')?.hasAttribute('hidden')) {
-            Library.showDetailsModal(book.id);
-          }
+      const save = () => {
+        const saved = quotes();
+        const old = saved.find(quote => quote.id === editing);
+        const words = String(text.value || '').trim();
+        const thought = String(note.value || '').trim();
+        const wrong = problem(words, thought, page.value, old);
+        if (wrong) {
+          utils.toast(wrong[0], 'error');
+          wrong[1].focus();
           return;
         }
+        const now = new Date().toISOString();
+        const fields = { text: words, page: page.value ? Number(page.value) : null, note: thought, updatedAt: now };
+        const id = old?.id || createId();
+        const next = old
+          ? saved.map(quote => (quote.id === id ? { ...quote, ...fields } : quote))
+          : [{ id, createdAt: now, ...fields }, ...saved];
+        const payload = { ...(fields.page ? { page: fields.page } : {}), quoteCount: next.length };
+        if (!keep(next, old ? 'quote_updated' : 'quote_saved', payload, old ? null : id)) return;
+        closeForm();
+        utils.toast(old ? 'Quote updated' : 'Quote saved', 'success');
+      };
 
-        if (result?.status === 'no-new') {
-          Utils.toast('No new metadata found', 'info');
-        } else {
-          Utils.toast("Couldn't refresh metadata", 'error');
+      add.addEventListener('click', () => openForm(null));
+      on('cancelBookQuoteBtn', closeForm);
+      saveButton.addEventListener('click', save);
+      list.addEventListener('click', async event => {
+        const button = event.target.closest('button[data-quote-action]');
+        const quote = button && quotes().find(item => item.id === button.dataset.quoteId);
+        if (!quote) return;
+        if (button.dataset.quoteAction === 'edit') {
+          openForm(quote);
+          return;
         }
-      } catch {
-        Utils.toast("Couldn't refresh metadata", 'error');
-      } finally {
-        refreshBtn.disabled = false;
-      }
-    });
-    secondaryActions.appendChild(refreshBtn);
-
-    const favBtn = document.createElement('button');
-    favBtn.className = 'btn btn-ghost book-details-favorite';
-    favBtn.dataset.detailsAction = 'icon';
-    favBtn.title = book.isFavorite ? 'Remove from favorites' : 'Add to favorites';
-    favBtn.innerHTML = `${icon('heart')}${favBtn.title}`;
-    favBtn.setAttribute?.('aria-pressed', String(Boolean(book.isFavorite)));
-    favBtn.addEventListener('click', () => {
-      const updated = Library.toggleFavorite(book.id);
-      favBtn.title = updated?.isFavorite ? 'Remove from favorites' : 'Add to favorites';
-      favBtn.innerHTML = `${icon('heart')}${favBtn.title}`;
-      favBtn.setAttribute?.('aria-pressed', String(Boolean(updated?.isFavorite)));
-      Navigation.updateBadges();
-      Navigation.renderCurrentPage();
-    });
-    utilityActions.appendChild(favBtn);
-
-    const removeBtn = document.createElement('button');
-    removeBtn.className = 'btn btn-danger';
-    removeBtn.dataset.detailsAction = 'destructive';
-    removeBtn.innerHTML = `${icon('delete')}Remove book`;
-    removeBtn.addEventListener('click', async () => {
-      if (!await confirm(`Remove "${book.title}" from your library?`, { title: 'Remove book?', confirmLabel: 'Remove book', trigger: removeBtn })) return;
-      const snapshot = Storage.getBookById(book.id);
-      closeDetailsModal();
-      if (!Storage.removeBook(book.id)) return;
-      Utils.toast(`"${book.title}" removed`, 'info', {
-        action: {
-          label: 'Undo',
-          onClick: () => {
-            if (!snapshot || !Storage.restoreBook(snapshot)) return;
-            Utils.toast(`"${book.title}" restored`, 'success');
-            Navigation.updateBadges();
-            Navigation.renderCurrentPage();
-          },
-        },
+        if (!await confirm('Delete this private quote?', { title: 'Delete private quote?', confirmLabel: 'Delete quote', trigger: button })) return;
+        const next = quotes().filter(item => item.id !== quote.id);
+        if (editing === quote.id) closeForm();
+        if (keep(next, 'quote_deleted', { quoteCount: next.length })) utils.toast('Quote deleted', 'info');
+        if (form.hidden) add.focus();
       });
-      Navigation.updateBadges();
-      Navigation.renderCurrentPage();
-    });
-    utilityActions.appendChild(removeBtn);
+      draw(quotes());
+    }
 
-    if (primaryActions.childElementCount) actions.appendChild(primaryActions);
-    if (secondaryActions.childElementCount) actions.appendChild(secondaryActions);
-    if (utilityActions.childElementCount) actions.appendChild(utilityActions);
+    function bindTags() {
+      const form = find('bookTagsForm');
+      const toggle = find('editBookTagsBtn');
+      const input = find('bookShelvesInput');
+      const setOpen = open => {
+        form.hidden = !open;
+        toggle.setAttribute?.('aria-expanded', String(open));
+        toggle.textContent = open ? 'Cancel' : tagsLabel(fresh()?.tags);
+      };
+      toggle.addEventListener('click', () => {
+        const open = form.hidden;
+        setOpen(open);
+        if (!open) return;
+        input.value = (fresh()?.tags || []).join(', ');
+        input.focus();
+      });
+      on('saveBookShelvesBtn', () => {
+        const updated = storage.updateBook(book.id, { tags: actions.parseShelfInput?.(input.value) || [] });
+        find('bookTagsList').innerHTML = renderTags(updated?.tags, esc);
+        setOpen(false);
+        toggle.focus();
+        utils.toast('Tags saved', 'success');
+      });
+    }
 
-    if (boundModal !== modal) {
-      boundModal = modal;
-      modal.querySelector('.modal-close')?.addEventListener('click', closeDetailsModal);
-      modal.addEventListener('click', event => {
-        if (event.target === modal) closeDetailsModal();
+    // The book itself: how far you are, your stars, the heart, and the quiet links at the end.
+    function bindBook() {
+      // It moves to another shelf, so the page is drawn again with that shelf's words.
+      const moveTo = (status, focus) => {
+        actions.setStatus?.(book.id, status);
+        redrawPage();
+        render(book.id);
+        body.querySelector(focus)?.focus({ preventScroll: true });
+      };
+
+      on('bookDetailsPrimaryBtn', () => {
+        if (book.status !== STATUS.READING) {
+          moveTo(STATUS.READING, '#bookDetailsPrimaryBtn');
+          return;
+        }
+        close();
+        actions.showProgressModal?.(book.id);
+      });
+      on('bookDetailsFinishBtn', () => moveTo(STATUS.FINISHED, '#bookDetailsRating button'));
+
+      const stars = find('bookDetailsRating');
+      stars?.addEventListener('click', event => {
+        const value = Number(event.target.closest?.('[data-action="set-book-rating"]')?.dataset.rating);
+        if (!Number.isInteger(value) || value < 1 || value > 5) return;
+        actions.setRating?.(book.id, value);
+        const rating = fresh()?.rating || 0;
+        stars.querySelectorAll?.('[data-rating]').forEach(star => {
+          const at = Number(star.dataset.rating);
+          star.classList.toggle('filled', at <= rating);
+          star.setAttribute('aria-pressed', String(at === rating));
+        });
+        const words = stars.querySelector?.('.book-details-rating-text');
+        if (words) words.textContent = ratingLabel(rating);
+        redrawPage();
+      });
+
+      const heart = find('bookDetailsFavorite');
+      heart.addEventListener('click', () => {
+        const favorite = Boolean(actions.toggleFavorite?.(book.id)?.isFavorite);
+        const label = favorite ? 'Remove from favorites' : 'Add to favorites';
+        heart.title = label;
+        heart.setAttribute?.('aria-label', label);
+        heart.setAttribute?.('aria-pressed', String(favorite));
+        redrawPage();
+      });
+
+      find('bookDescription')?.addEventListener('click', event => {
+        const button = event.target.closest?.('[data-details-action="unfold"]');
+        if (!button) return;
+        const folded = button.previousElementSibling.classList.toggle('is-folded');
+        button.setAttribute('aria-expanded', String(!folded));
+        button.textContent = folded ? 'Read more' : 'Read less';
+      });
+
+      const refresh = find('refreshBookBtn');
+      refresh.addEventListener('click', async () => {
+        refresh.disabled = true;
+        try {
+          const { status } = await actions.refreshMetadata?.(book.id) || {};
+          if (status === 'updated') {
+            utils.toast('Details updated', 'success');
+            redrawPage();
+            if (shown?.id === book.id) render(book.id);
+          } else if (status === 'no-new') utils.toast('No new details found', 'info');
+          else utils.toast('Couldn’t look up the details', 'error');
+        } catch {
+          utils.toast('Couldn’t look up the details', 'error');
+        } finally {
+          refresh.disabled = false;
+        }
+      });
+
+      const remove = find('removeBookBtn');
+      remove.addEventListener('click', async () => {
+        if (!await confirm(`Remove "${book.title}" from your library?`, { title: 'Remove book?', confirmLabel: 'Remove book', trigger: remove })) return;
+        close();
+        const snapshot = fresh();
+        if (!storage.removeBook(book.id)) return;
+        utils.toast(`"${book.title}" removed`, 'info', {
+          action: {
+            label: 'Undo',
+            onClick: () => {
+              if (!snapshot || !storage.restoreBook(snapshot)) return;
+              utils.toast(`"${book.title}" restored`, 'success');
+              redrawPage();
+            },
+          },
+        });
+        redrawPage();
       });
     }
   }
 
-  function closeDetailsModal() {
-    const modal = document.getElementById('bookDetailsModal');
-    Utils.hide(modal);
-  }
-
-
-  function quoteCountLabel(n) {
-    return `${n} ${n === 1 ? 'quote' : 'quotes'}`;
-  }
-
-  return { render: showDetailsModal, close: closeDetailsModal };
+  return { render, close };
 }

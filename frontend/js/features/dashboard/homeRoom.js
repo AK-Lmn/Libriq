@@ -4,7 +4,8 @@ import { Storage } from '../../storage.js';
 import { knownCoverColor, readCoverColor } from '../../shared/coverColor.js';
 import { motionAllowed } from '../../motion.js';
 import { fitCoverShape } from '../../shared/coverShape.js';
-import { roomColors, spineColors } from '../../shared/roomColor.js';
+import { spineColors } from '../../shared/roomColor.js';
+import { paintWalls, setStatusBar, wallColor } from '../../shared/roomPaint.js';
 import { clearScene, playScene, startScene, stopScene } from './homeMotion.js';
 import { clampPage, homeModel, placeOf, renderPanel, renderPulled, renderStage, ringOffset, saveLabel, stepFront } from './homeView.js';
 
@@ -24,34 +25,23 @@ export function resetHome() {
 
 const model = () => homeModel(Storage.getBooks(), homeState.frontId, homeState.pulledId);
 
-function setRoom(rgb, doc) {
-  const style = doc.body?.style;
-  if (!style?.setProperty) return;
-  for (const theme of ['dark', 'light']) {
-    for (const [name, value] of Object.entries(roomColors(rgb, theme))) style.setProperty(`--room-${theme}-${name.toLowerCase()}`, value);
-  }
-}
-
 // The front book colours the walls and the ribbon on every page's menu bar. A page with a book
 // of its own to show, like one taken out in the Library, passes that instead.
 let painted = null;
 export function paintRoom(doc = document, after = () => {}, book = model().front) {
   painted = book?.id ?? null;
-  setRoom(book ? knownCoverColor(book) : NEW_ROOM, doc);
+  paintWalls(doc.body?.style, book ? knownCoverColor(book) : NEW_ROOM);
   after();
-  if (book) readCoverColor(book, { doc }).then(rgb => { if (rgb && painted === book.id) { setRoom(rgb, doc); after(); } });
+  if (book) readCoverColor(book, { doc }).then(rgb => { if (rgb && painted === book.id) { paintWalls(doc.body?.style, rgb); after(); } });
 }
 
 // The phone's own status bar is part of the wall too, for as long as the page is a room.
 export function tintStatusBar(doc) {
-  const light = doc.documentElement?.dataset?.theme === 'light';
-  const wall = doc.body?.style?.getPropertyValue?.(`--room-${light ? 'light' : 'dark'}-wall`);
-  if (wall) doc.querySelector?.('meta[name="theme-color"]')?.setAttribute('content', wall);
+  setStatusBar(doc, wallColor(doc.body, doc));
 }
 
 export function clearStatusBar(doc) {
-  const base = doc.defaultView?.getComputedStyle?.(doc.documentElement).getPropertyValue('--bg').trim();
-  if (base) doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', base);
+  setStatusBar(doc, doc.defaultView?.getComputedStyle?.(doc.documentElement).getPropertyValue('--bg').trim());
 }
 
 export function watchTheme(doc) {

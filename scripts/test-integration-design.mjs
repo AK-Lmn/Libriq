@@ -244,6 +244,7 @@ try {
       if (window === 'kindle') assert.equal(result.dialog, 'kindleImportModal');
       if (window === 'details') {
         assert.equal(result.dialog, 'bookDetailsModal');
+        await page.locator('#addBookQuoteBtn').click();
         await page.locator('#bookQuoteTextInput').scrollIntoViewIfNeeded();
         await page.screenshot({ path: path.join(output, `${name}-quotes-workspace.png`) });
         await page.locator('#bookDetailsModal').evaluate(el => { el.scrollTop = el.scrollHeight; });
