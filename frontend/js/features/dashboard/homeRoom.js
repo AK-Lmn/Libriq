@@ -2,18 +2,27 @@
 // reading, and the page number is changed in place. homeView.js draws; this only listens.
 import { Storage } from '../../storage.js';
 import { knownCoverColor, readCoverColor } from '../../shared/coverColor.js';
+import { motionAllowed } from '../../motion.js';
 import { fitCoverShape } from '../../shared/coverShape.js';
 import { roomColors, spineColors } from '../../shared/roomColor.js';
-import { clampPage, homeModel, placeOf, renderPanel, ringOffset, saveLabel, stepFront } from './homeView.js';
+import { clearScene, playScene, startScene, stopScene } from './homeMotion.js';
+import { clampPage, homeModel, placeOf, renderPanel, renderPulled, renderStage, ringOffset, saveLabel, stepFront } from './homeView.js';
 
 const SWIPE = 40; // px before a drag counts as a swipe
 const NEW_ROOM = [74, 86, 143]; // the wall when there is no book to take a colour from
 
 // Kept outside the markup, so a redraw (a sync finishing, say) keeps the book you swiped to
 // and the page you were typing.
-export const homeState = { frontId: null, edit: null };
+// `pulledId` is a book you took off the shelf, `arrivingId` one that was just added.
+export const homeState = { frontId: null, edit: null, pulledId: null, arrivingId: null };
 
-const model = () => homeModel(Storage.getBooks(), homeState.frontId);
+// Coming to Home fresh, not a redraw of it.
+export function resetHome() {
+  Object.assign(homeState, { edit: null, pulledId: null, arrivingId: null });
+  clearScene();
+}
+
+const model = () => homeModel(Storage.getBooks(), homeState.frontId, homeState.pulledId);
 
 function setRoom(rgb, doc) {
   const style = doc.body?.style;
@@ -46,8 +55,8 @@ export function mountHome(root, actions = {}) {
   };
 
   const showPanel = () => {
-    const { front } = model();
-    if (front) panel.innerHTML = renderPanel(front, homeState.edit);
+    const { front, pulled } = model();
+    if (front) panel.innerHTML = pulled ? renderPulled(pulled) : renderPanel(front, homeState.edit);
   };
 
   const bringToFront = id => {
@@ -68,6 +77,55 @@ export function mountHome(root, actions = {}) {
     showPanel();
     paintRoom();
     page.querySelector('#homeSaid').textContent = `${front.title}, page ${Number(front.currentPage) || 0}`;
+  };
+
+  // Taking a book off the shelf and putting it back swap who stands on the stage. Only the
+  // stage and the words change, so the shelf stays scrolled where it was.
+  const restage = () => {
+    const leaving = [...stage.querySelectorAll('.home-book')];
+    const now = model();
+    page.dataset.state = now.state;
+    stage.innerHTML = renderStage(now);
+    page.querySelectorAll('.home-spine[data-book-id]').forEach(el => { el.toggleAttribute('data-out', el.dataset.bookId === now.pulled?.id); });
+    stage.querySelectorAll('.home-book').forEach(fitCoverShape);
+    showPanel();
+    paintRoom();
+    return leaving;
+  };
+
+  const pullBook = id => {
+    homeState.edit = null;
+    homeState.pulledId = id;
+    const leaving = restage();
+    const { pulled } = model();
+    if (!pulled) return;
+    page.querySelector('#homeSaid').textContent = `${pulled.title}, off the shelf`;
+    if (motionAllowed(win)) {
+      leaving.forEach(el => {
+        el.classList.add('home-leaving');
+        el.inert = true;
+        delete el.dataset.action;
+        delete el.dataset.bookId;
+        el.dataset.place += '-leaving';
+        stage.append(el);
+      });
+    }
+    startScene(root, { kind: 'pull', id });
+    panel.querySelector('.home-btn')?.focus({ preventScroll: true });
+    const barHeight = parseFloat(win.getComputedStyle?.(stage).scrollMarginTop) || 0;
+    if (stage.getBoundingClientRect().top < barHeight - 1) stage.scrollIntoView({ block: 'start', behavior: motionAllowed(win) ? 'smooth' : 'auto' });
+  };
+
+  const coverShape = () => stage.querySelector('.home-book[data-place="front"] .book-3d')?.style.getPropertyValue('--b3d-cover');
+
+  const putBack = () => {
+    const { pulled } = model();
+    if (!pulled) return;
+    const shape = coverShape();
+    homeState.pulledId = null;
+    restage();
+    startScene(root, { kind: 'shelve', id: pulled.id, shape });
+    [...page.querySelectorAll('.home-spine')].find(el => el.dataset.bookId === pulled.id)?.focus({ preventScroll: true });
   };
 
   // The number box, the slider and the button always say the same page.
@@ -98,6 +156,14 @@ export function mountHome(root, actions = {}) {
   const focusMain = () => root.querySelector('#homePanel .home-btn')?.focus({ preventScroll: true });
 
   const handlers = {
+    'pull-book': el => pullBook(el.dataset.bookId),
+    'put-back': putBack,
+    'start-reading': el => {
+      homeState.frontId = el.dataset.bookId;
+      homeState.pulledId = null;
+      actions.startReading?.(el.dataset.bookId);
+      focusMain();
+    },
     'front-book': el => bringToFront(el.dataset.bookId),
     'edit-page': () => {
       const { front } = model();
@@ -111,8 +177,10 @@ export function mountHome(root, actions = {}) {
     'cancel-page': closeEditor,
     'step-page': el => setPage((homeState.edit?.page ?? 0) + Number(el.dataset.step)),
     'finish-book': el => {
+      const shape = coverShape();
       homeState.edit = null;
       actions.finishBook?.(el.dataset.bookId);
+      startScene(root, { kind: 'shelve', id: el.dataset.bookId, shape, opens: true });
       focusMain();
     },
   };
@@ -150,17 +218,22 @@ export function mountHome(root, actions = {}) {
       input.focus();
       return;
     }
-    const changed = next !== (Number(front.currentPage) || 0);
+    const before = Number(front.currentPage) || 0;
+    const shape = coverShape();
     closeEditor();
-    if (changed) actions.savePage?.(front.id, next);
+    if (next !== before) {
+      actions.savePage?.(front.id, next);
+      const done = Storage.getBookById(front.id)?.status === 'finished';
+      startScene(root, done ? { kind: 'shelve', id: front.id, shape, opens: true } : { kind: 'turn', id: front.id, from: before, to: next, pages: Number(front.pageCount) || 0 });
+    }
     focusMain(); // saving the last page finishes the book, and the next one takes its place
   };
 
   const onKeyDown = event => {
-    if (event.key === 'Escape' && homeState.edit) {
-      event.stopPropagation();
-      closeEditor();
-    }
+    if (event.key !== 'Escape' || !(homeState.edit || model().pulled)) return;
+    event.stopPropagation();
+    if (homeState.edit) closeEditor();
+    else putBack();
   };
 
   // Swipe with a finger or the mouse. The books follow until you let go; pan-y in the CSS
@@ -168,7 +241,7 @@ export function mountHome(root, actions = {}) {
   let drag = null;
   const onPointerDown = event => {
     swiped = false;
-    if (event.button || model().reading.length < 2) return;
+    if (event.button || model().pulled || model().reading.length < 2) return;
     drag = { id: event.pointerId, x: event.clientX, dx: 0, held: false };
   };
   const onPointerMove = event => {
@@ -210,6 +283,18 @@ export function mountHome(root, actions = {}) {
   page.querySelectorAll('.home-book').forEach(fitCoverShape);
   paintRoom();
 
+  // A book added from here arrives once its dialog has closed, which is a redraw or two later.
+  const onAdded = event => { homeState.arrivingId = event.detail?.id || null; };
+  win.addEventListener?.('libriq:book:added', onAdded);
+  const arriving = homeState.arrivingId;
+  if (arriving && !doc.querySelector('#addBookModal:not([hidden])')) {
+    homeState.arrivingId = null;
+    const isFront = model().front?.id === arriving;
+    startScene(root, isFront ? { kind: 'land', id: arriving } : { kind: 'shelve', id: arriving, opens: true, fromAbove: true });
+  } else {
+    playScene(page);
+  }
+
   const themeWatch = win.MutationObserver && new win.MutationObserver(() => tintStatusBar(doc));
   themeWatch?.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
@@ -228,6 +313,8 @@ export function mountHome(root, actions = {}) {
 
   return () => {
     live = false;
+    stopScene(page);
+    win.removeEventListener?.('libriq:book:added', onAdded);
     root.removeEventListener('click', onClick, true);
     themeWatch?.disconnect();
     spineWatch?.disconnect();

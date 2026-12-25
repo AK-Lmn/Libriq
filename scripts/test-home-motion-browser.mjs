@@ -1,0 +1,212 @@
+// The four moments on Home that move: a book comes off the shelf, pages turn when you save,
+// a finished book drops into the shelf, a new book lands. Playwright reports
+// navigator.webdriver, which switches motion off by design, so that flag is hidden here.
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+import { startE2EServer, waitForServer, waitForAppReady, stopE2EServer, closePlaywright } from './e2e-test-utils.mjs';
+
+const testName = 'home-motion-browser';
+const server = startE2EServer({ testName });
+const FRAMES = process.env.HOME_MOTION_FRAMES; // a folder to save frames in, to look at the motion
+const COLORS = ['#c4511f', '#1d6f86', '#5b2a86', '#2f6b3a'];
+let browser;
+let baseUrl;
+
+const cover = n => `https://covers.openlibrary.org/b/id/${n}-L.jpg`;
+const BOOKS = [
+  ...Array.from({ length: 12 }, (_, i) => ({ title: `Shelf Book ${i}`, author: 'C. Writer', status: i % 2 ? 'finished' : 'wishlist', pageCount: 160 + i * 50, coverUrl: cover(i % 4) })),
+  { title: 'Older Read', author: 'B. Writer', status: 'reading', pageCount: 300, currentPage: 30, coverUrl: cover(1) },
+  { title: 'Current Read', author: 'A. Writer', status: 'reading', pageCount: 400, currentPage: 100, coverUrl: cover(0) },
+];
+
+async function open({ books = BOOKS, width = 390, height = 844, reducedMotion = 'no-preference' } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 769, hasTouch: width < 769, reducedMotion, serviceWorkers: 'block' });
+  await context.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }));
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('https://covers.openlibrary.org/**', route => {
+    const color = COLORS[Number(/id\/(\d+)-/.exec(route.request().url())?.[1]) % 4] || COLORS[0];
+    route.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*', 'cache-control': 'max-age=600' }, body: `<svg xmlns="http://www.w3.org/2000/svg" width="330" height="500"><rect width="100%" height="100%" fill="${color}"/><circle cx="165" cy="170" r="90" fill="#fff8"/><rect x="50" y="330" width="230" height="40" fill="#fffc"/></svg>` });
+  });
+  await page.goto(`${baseUrl}/?libriq_e2e_test_mode=1`, { waitUntil: 'domcontentloaded' });
+  await waitForAppReady(page, { testName });
+  const ids = await page.evaluate(books => {
+    window.LibriqE2E.seedAuth('home', 'home@example.test', 'Home');
+    window.LibriqE2E.enableAccountMode();
+    window.LibriqSyncBeta.setEnabled(false);
+    const added = books.map(book => window.LibriqE2E.addBook(book).id);
+    window.LibriqNavigation.goTo('dashboard');
+    return added;
+  }, books);
+  await page.waitForSelector('#dashboardPage .home-stage');
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(1000);
+  return { context, page, errors, ids };
+}
+
+const scene = page => page.evaluate(() => document.querySelector('#dashboardPage').dataset.scene || '');
+const settled = page => page.waitForFunction(() => !document.querySelector('#dashboardPage').dataset.scene);
+const front = page => page.evaluate(() => document.querySelector('.home-book[data-place="front"]')?.dataset.bookId || '');
+
+// Holds the scene at a moment, so a check never races the clock.
+const at = (page, ms) => page.evaluate(ms => {
+  document.querySelector('#dashboardPage').getAnimations({ subtree: true }).filter(a => a.id === 'home').forEach(a => { a.pause(); a.currentTime = ms; });
+}, ms);
+const finish = page => page.evaluate(() => document.querySelector('#dashboardPage').getAnimations({ subtree: true }).filter(a => a.id === 'home').forEach(a => a.finish()));
+async function frames(page, name, times) {
+  if (!FRAMES) return;
+  mkdirSync(FRAMES, { recursive: true });
+  for (const ms of times) { await at(page, ms); await page.screenshot({ path: `${FRAMES}/${name}-${String(ms).padStart(4, '0')}.png` }); }
+}
+const box = (page, selector) => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; }, selector);
+const near = (a, b, by, message) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) <= by, `${message} (${JSON.stringify(a)} vs ${JSON.stringify(b)})`);
+
+async function openABook(size) {
+  const { context, page, errors, ids } = await open(size);
+  const id = ids[2];
+  await page.locator(`.home-spine[data-book-id="${id}"]`).scrollIntoViewIfNeeded();
+  const spineBox = await box(page, `.home-spine[data-book-id="${id}"]`);
+  await page.locator(`.home-spine[data-book-id="${id}"]`).click();
+  assert.equal(await scene(page), 'pull');
+  assert.equal(await page.locator('#bookDetailsModal').isVisible(), false, 'it comes to the shelf, not into a dialog');
+  await at(page, 150);
+  const start = await box(page, '.home-book[data-place="front"] .b3d-spine');
+  near(start, spineBox, 40, 'the book starts where its spine stood');
+  assert.ok(Math.abs(start.w - spineBox.w) < 8 && Math.abs(start.h - spineBox.h) < 14, `and at its size (${JSON.stringify([start, spineBox])})`);
+  await frames(page, `open-${page.viewportSize().width}`, [0, 80, 150, 300, 420, 540, 700, 850]);
+  await finish(page);
+  await settled(page);
+  assert.equal(await front(page), id);
+  assert.match(await page.locator('#homePanel').innerText(), /Shelf Book 2[\s\S]*Want to Read[\s\S]*Start Reading/);
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.action), 'start-reading', 'the keyboard goes with it');
+
+  // A redraw keeps it out; putting it back returns it to its own place.
+  await page.evaluate(() => window.LibriqNavigation.renderCurrentPage());
+  assert.equal(await front(page), id);
+  await page.locator('[data-action="put-back"]').click();
+  assert.equal(await scene(page), 'shelve');
+  await frames(page, `back-${page.viewportSize().width}`, [0, 200, 400, 600, 800]);
+  await finish(page);
+  await settled(page);
+  assert.notEqual(await front(page), id);
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.bookId), id, 'focus returns to the spine');
+
+  // Starting it makes it the book you are reading, already in place.
+  await page.locator(`.home-spine[data-book-id="${id}"]`).click();
+  await finish(page);
+  await page.locator('[data-action="start-reading"]').click();
+  assert.equal(await page.evaluate(b => window.LibriqStorage.getBookById(b).status, id), 'reading');
+  assert.equal(await front(page), id);
+  assert.match(await page.locator('#homePanel').innerText(), /Update page/);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+async function saveAPage(size) {
+  const { context, page, errors, ids } = await open(size);
+  const id = await front(page);
+  assert.ok(ids.includes(id));
+  await page.locator('[data-action="edit-page"]').click();
+  await page.locator('#homePageInput').fill('210');
+  await page.keyboard.press('Enter');
+  assert.equal(await scene(page), 'turn');
+  assert.match(await page.locator('#homePanel').innerText(), /Page 210/, 'the new page shows at once');
+  const length = await page.evaluate(() => Math.max(...document.querySelector('#dashboardPage').getAnimations({ subtree: true }).filter(a => a.id === 'home').map(a => a.effect.getComputedTiming().endTime)));
+  assert.ok(length <= 1200, `you see this every day, so it is short (${length}ms)`);
+
+  // A sync landing mid-turn redraws Home. The pages carry on from where they were.
+  await at(page, 500);
+  await page.waitForTimeout(150);
+  await page.evaluate(() => window.LibriqNavigation.renderCurrentPage());
+  assert.equal(await scene(page), 'turn');
+  assert.ok(await page.locator('.home-leaf').count() > 0);
+  const resumed = await page.evaluate(() => document.querySelector('.home-leaf').getAnimations()[0].currentTime);
+  assert.ok(resumed > 100, `it does not start over (${resumed})`);
+  await at(page, 500);
+  const open500 = await page.evaluate(() => [...document.querySelectorAll('.home-book[data-place="front"] .b3d-face, .home-leaf')].map(el => el.getBoundingClientRect()).reduce((s, r) => [Math.min(s[0], r.left), Math.max(s[1], r.right)], [1e4, 0]));
+  assert.ok(open500[0] >= -2 && open500[1] <= page.viewportSize().width + 2, `the open book fits the screen (${open500})`);
+  await frames(page, `save-${page.viewportSize().width}`, [0, 150, 300, 420, 540, 700, 850, 1000]);
+  await finish(page);
+  await settled(page);
+  assert.equal(await page.locator('.home-leaf').count(), 0, 'nothing is left behind');
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+async function finishABook(size) {
+  const { context, page, errors } = await open(size);
+  const id = await front(page);
+  await page.locator('[data-action="edit-page"]').click();
+  await page.locator('[data-action="finish-book"]').click();
+  assert.equal(await scene(page), 'shelve');
+  assert.equal(await page.locator('.home-flight').count(), 1);
+  assert.notEqual(await front(page), id, 'the next book steps up');
+  await at(page, 640);
+  const [flying, place] = [await box(page, '.home-flight .b3d-spine'), await box(page, `.home-spine[data-book-id="${id}"]`)];
+  near(flying, place, 12, 'it lands in its place on the shelf');
+  await frames(page, `finish-${page.viewportSize().width}`, [0, 120, 240, 360, 480, 600, 720, 900]);
+  await finish(page);
+  await settled(page);
+  assert.equal(await page.locator('.home-flight').count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.action), 'edit-page');
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+async function addTheFirst(size) {
+  const { context, page, errors } = await open({ ...size, books: [] });
+  await page.evaluate(() => { document.querySelector('#addBookModal').removeAttribute('hidden'); window.LibriqE2E.addBook({ title: 'First Book', author: 'New', status: 'reading', pageCount: 320, coverUrl: 'https://covers.openlibrary.org/b/id/0-L.jpg' }); window.LibriqNavigation.renderCurrentPage(); });
+  assert.equal(await scene(page), '', 'it waits for the dialog to close');
+  await page.evaluate(() => { document.querySelector('#addBookModal').setAttribute('hidden', ''); window.LibriqNavigation.renderCurrentPage(); });
+  assert.equal(await scene(page), 'land');
+  await frames(page, `add-${page.viewportSize().width}`, [0, 150, 260, 380, 460, 560, 700]);
+  await finish(page);
+  await settled(page);
+  assert.match(await page.locator('#homePanel').innerText(), /First Book/);
+  await page.evaluate(() => window.LibriqNavigation.renderCurrentPage());
+  assert.equal(await scene(page), '', 'it lands once');
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+async function smallPhone() {
+  const { context, page, errors, ids } = await open({ width: 320, height: 640, reducedMotion: 'reduce' });
+  await page.evaluate(() => window.scrollTo(0, 60));
+  await page.evaluate(id => document.querySelector(`.home-spine[data-book-id="${id}"]`).click(), ids[2]);
+  await page.waitForTimeout(100);
+  const [book, bar] = await page.evaluate(() => [document.querySelector('.home-book .b3d-front').getBoundingClientRect().top, document.querySelector('.mobile-topbar').getBoundingClientRect().bottom]);
+  assert.ok(book >= bar - 2, `the whole book is in view (${book} under a bar ending at ${bar})`);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+async function lessMotion() {
+  const { context, page, errors, ids } = await open({ reducedMotion: 'reduce' });
+  await page.locator(`.home-spine[data-book-id="${ids[2]}"]`).click();
+  assert.equal(await scene(page), '', 'nothing flies');
+  const moves = await page.evaluate(() => document.querySelector('#dashboardPage').getAnimations({ subtree: true }).filter(a => a.id === 'home').flatMap(a => a.effect.getKeyframes()).flatMap(k => Object.keys(k)).filter(k => /transform|translate|scale|rotate/.test(k)));
+  assert.deepEqual(moves, [], 'only a fade');
+  assert.equal(await front(page), ids[2]);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+try {
+  baseUrl = await waitForServer(server, { testName });
+  browser = await chromium.launch({ headless: true });
+  const desktop = { width: 1440, height: 900 };
+  const jobs = [openABook, saveAPage, finishABook, addTheFirst].flatMap(job => [() => job(), () => job(desktop)]).concat(lessMotion, smallPhone, () => saveAPage({ width: 320, height: 640 }));
+  const failures = [];
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (jobs.length) { const job = jobs.shift(); await job().catch(error => failures.push(error)); }
+  }));
+  for (const failure of failures) console.error(failure.stack || failure);
+  assert.equal(failures.length, 0, `${failures.length} Home motion checks failed`);
+  console.log('Home motion browser test passed');
+} finally {
+  await closePlaywright(browser, [], { testName });
+  await stopE2EServer(server, { testName });
+}

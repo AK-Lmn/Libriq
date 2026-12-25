@@ -237,6 +237,10 @@ export const Navigation = (() => {
       Library.updateProgress(bookId, page);
       renderCurrentPage();
     },
+    startReading: (bookId) => {
+      Library.setStatus(bookId, LIBRIQ.STATUS.READING);
+      renderCurrentPage();
+    },
     finishBook: (bookId) => {
       Library.setStatus(bookId, LIBRIQ.STATUS.FINISHED);
       renderCurrentPage();

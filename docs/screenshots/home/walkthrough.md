@@ -15,6 +15,12 @@ The number changes in place, with no dialog. Type it, step it or slide it.
 
 ![Changing the page number on Home](update-page.png)
 
+## Books that move
+
+Checked by `scripts/test-home-motion-browser.mjs`. Top to bottom: tapping a spine brings its book up to the main shelf, where you can start it, see its details or put it back; saving a page turns the pages (1.1 seconds); a finished book drops into the shelf below; a new book lands. With reduced motion on, each one is a short fade.
+
+![Frames from the four moving moments on Home](moving.png)
+
 ## New account
 
 Three first steps take the place of the numbers until they are done, hidden, or there are three books.

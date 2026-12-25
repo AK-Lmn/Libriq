@@ -1,10 +1,10 @@
-import { homeState, mountHome } from './homeRoom.js';
+import { mountHome, resetHome } from './homeRoom.js';
 
 export function createDashboardPage({ dashboard, actions }) {
   if (!dashboard?.render) throw new TypeError('createDashboardPage requires a dashboard renderer.');
 
   return function renderDashboardPage({ root, refresh = false }) {
-    if (!refresh) homeState.edit = null;
+    if (!refresh) resetHome();
     dashboard.render();
     const container = root || document.getElementById('mainContent');
     const removeRoom = mountHome(container, actions);

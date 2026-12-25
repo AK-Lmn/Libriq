@@ -153,6 +153,14 @@ async function readingFlow() {
   assert.equal(await page.locator(`.home-spine[data-book-id="${current}"]`).count(), 1);
   assert.equal((await stored(page, older)).status, 'reading');
 
+  // A book off the shelf stands on the wall in its own colour, and Escape puts it back.
+  await page.locator(`.home-spine[data-book-id="${current}"]`).click();
+  assert.match(await text(page), /Current Read[\s\S]*Finished[\s\S]*Put it back/);
+  await page.waitForTimeout(100);
+  assert.deepEqual(await contrastFailures(page), [], 'a book off the shelf is readable');
+  await page.keyboard.press('Escape');
+  assert.match(await text(page), /Older Read/);
+
   // Leaving Home gives the bars back.
   await page.evaluate(() => window.LibriqNavigation.goTo('library'));
   assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content.toLowerCase()), '#0b0e14');

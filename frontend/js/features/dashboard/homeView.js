@@ -14,15 +14,20 @@ const esc = value => Utils.sanitize(value);
 const pageCountOf = book => Math.max(0, Math.floor(Number(book?.pageCount) || 0));
 const currentPageOf = book => Math.max(0, Math.floor(Number(book?.currentPage) || 0));
 
-export function homeModel(books, frontId = null) {
+// `pulledId` is a book taken off the lower shelf to look at. It stands in front, alone, until
+// it goes back or you start reading it.
+export function homeModel(books, frontId = null, pulledId = null) {
   const all = (books || []).filter(Boolean).slice().sort(byRecent);
   const reading = all.filter(book => book.status === 'reading');
-  const front = reading.find(book => book.id === frontId) || reading[0] || null;
+  const shelf = all.filter(book => book.status !== 'reading');
+  const pulled = shelf.find(book => book.id === pulledId) || null;
+  const front = pulled || reading.find(book => book.id === frontId) || reading[0] || null;
   return {
-    state: front ? 'reading' : all.length ? 'idle' : 'empty',
+    state: pulled ? 'pulled' : front ? 'reading' : all.length ? 'idle' : 'empty',
     reading,
     front,
-    shelf: all.filter(book => book.status !== 'reading'),
+    pulled,
+    shelf,
     total: all.length,
     hasWishlist: all.some(book => book.status === 'wishlist'),
   };
@@ -88,13 +93,27 @@ export function renderPanel(book, edit = null) {
     <button class="home-btn" type="button" data-action="edit-page" data-book-id="${esc(book.id)}">Update page</button>`;
 }
 
-function renderStage(model) {
+// The words for a book off the shelf: what it is to you, and the one thing to do next.
+export function renderPulled(book) {
+  const id = esc(book.id);
+  const pages = pageCountOf(book);
+  const wanted = book.status === 'wishlist';
+  return `
+    <h2 class="home-title">${esc(book.title)}</h2>
+    <p class="home-author">${esc(book.author || 'Unknown author')}</p>
+    <div class="home-pages"><span>${Utils.statusLabel(book.status)}</span>${pages ? `<span>${pages} ${pages === 1 ? 'page' : 'pages'}</span>` : ''}</div>
+    ${wanted ? `<button class="home-btn" type="button" data-action="start-reading" data-book-id="${id}">Start Reading</button>` : `<button class="home-btn" type="button" data-action="show-book-details" data-book-id="${id}">See details</button>`}
+    <div class="home-pulled-links">${wanted ? `<button class="home-link" type="button" data-action="show-book-details" data-book-id="${id}">See details</button>` : ''}<button class="home-link" type="button" data-action="put-back">Put it back</button></div>`;
+}
+
+export function renderStage(model) {
   if (!model.front) {
     return `<button class="home-slot" type="button" data-action="open-search" aria-label="Add a book"><span class="home-icon home-icon--plus" aria-hidden="true"></span></button>`;
   }
-  const frontIndex = model.reading.indexOf(model.front);
-  return model.reading.map((book, i) => {
-    const offset = ringOffset(i, frontIndex, model.reading.length);
+  const standing = model.pulled ? [model.pulled] : model.reading;
+  const frontIndex = standing.indexOf(model.front);
+  return standing.map((book, i) => {
+    const offset = ringOffset(i, frontIndex, standing.length);
     return `<button class="home-book" type="button" ${bookPlace(book, offset)}>${Utils.buildCover(book, Math.abs(offset) <= 1 ? 'cover-xl' : 'cover-md', { threeD: true })}</button>`;
   }).join('');
 }
@@ -115,12 +134,12 @@ function bookPlace(book, offset) {
   return `data-action="${action}" data-book-id="${esc(book.id)}" data-place="${place}" style="--o:${offset}" aria-label="${esc(label)}"`;
 }
 
-function renderSpine(book) {
+function renderSpine(book, out) {
   const { spine, title } = spineColors(knownCoverColor(book));
   const { hash } = getSpinePalette(book);
   const width = Math.round(Math.min(44, Math.max(24, 16 + pageCountOf(book) * 0.034)));
   const label = esc(spineLabel(book));
-  return `<li><button class="home-spine" type="button" data-action="show-book-details" data-book-id="${esc(book.id)}" aria-label="${label}" title="${label}" style="--spine:${spine};--spine-ink:${title};--w:${width}px;--h:${96 + (Math.abs(hash) % 24)}px"><span aria-hidden="true">${esc(book.title)}</span></button></li>`;
+  return `<li><button class="home-spine" type="button" data-action="pull-book" data-book-id="${esc(book.id)}"${out ? ' data-out="true"' : ''} aria-label="${label}" title="${label}" style="--spine:${spine};--spine-ink:${title};--w:${width}px;--h:${96 + (Math.abs(hash) % 24)}px"><span aria-hidden="true">${esc(book.title)}</span></button></li>`;
 }
 
 function renderInvite(model) {
@@ -145,7 +164,7 @@ const NOTICES = {
 
 export function renderHome(model, { edit = null, notice = '', wall = null } = {}) {
   const editing = edit && model.front && edit.bookId === model.front.id ? edit : null;
-  const spines = model.shelf.slice(0, MAX_SPINES).map(renderSpine).join('');
+  const spines = model.shelf.slice(0, MAX_SPINES).map(book => renderSpine(book, book === model.pulled)).join('');
   return `
     <div class="page dashboard-page" id="dashboardPage" data-state="${model.state}">
       <h1 class="sr-only">Home</h1>
@@ -154,7 +173,7 @@ export function renderHome(model, { edit = null, notice = '', wall = null } = {}
         <div class="home-ledge" aria-hidden="true"></div>
         <div class="home-panel">
           ${NOTICES[notice] ? `<p class="home-notice" role="status">${NOTICES[notice]}</p>` : ''}
-          <div id="homePanel">${model.front ? renderPanel(model.front, editing) : renderInvite(model)}</div>
+          <div id="homePanel">${model.pulled ? renderPulled(model.pulled) : model.front ? renderPanel(model.front, editing) : renderInvite(model)}</div>
         </div>
         <p class="sr-only" id="homeSaid" role="status"></p>
       </section>

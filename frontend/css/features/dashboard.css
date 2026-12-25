@@ -63,6 +63,7 @@ html[data-theme] body #dashboardPage {
   z-index: 1;
   height: calc(var(--home-book-h) + 24px);
   margin-bottom: calc(var(--home-sink) * -1);
+  scroll-margin-top: var(--home-top, 0px);
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -94,9 +95,28 @@ html[data-theme] body #dashboardPage {
 .home-book[data-place="front"] { z-index: 2; }
 .home-book[data-place="side"] { --s: 0.746; filter: brightness(0.82); }
 .home-book[data-place="away"] { --s: 0.6; opacity: 0; visibility: hidden; }
-.home-book .book-3d { --b3d-tilt: -3deg; --b3d-angle: -24deg; width: calc(var(--home-book-h) * var(--b3d-cover, 0.6667)); aspect-ratio: var(--b3d-cover, 0.6667); }
-.home-book .book-3d .book-3d-object { --b3d-h: calc(100cqw / var(--b3d-cover, 0.6667)); }
+:is(.home-book, .home-flight) .book-3d { --b3d-tilt: -3deg; --b3d-angle: -24deg; width: calc(var(--home-book-h) * var(--b3d-cover, 0.6667)); aspect-ratio: var(--b3d-cover, 0.6667); }
+:is(.home-book, .home-flight) .book-3d .book-3d-object { --b3d-h: calc(100cqw / var(--b3d-cover, 0.6667)); }
 .home-book[data-place="side"] .book-3d:hover .book-3d-object { transform: rotateX(var(--b3d-tilt)) rotateY(var(--b3d-angle)); }
+
+/* Moving books (homeMotion.js). While one is in the air it passes in front of everything. */
+#dashboardPage[data-scene] .home-now { z-index: 2; }
+.home-spine[data-out] { visibility: hidden; }
+.home-flight { position: absolute; bottom: 0; left: 50%; z-index: 3; transform: translateX(-50%); pointer-events: none; }
+.home-flight-title { max-height: none; font-family: var(--font-sans); font-weight: 500; line-height: 1; letter-spacing: 0; color: var(--spine-ink); white-space: nowrap; margin: auto; }
+.home-leaving { pointer-events: none; }
+.home-leaf {
+  position: absolute;
+  inset: 1% 1.5% 1% 0;
+  border-radius: 0 3px 3px 0;
+  background:
+    linear-gradient(90deg, rgba(70, 50, 25, 0.28), transparent 9%),
+    repeating-linear-gradient(transparent 0 9px, rgba(84, 66, 44, 0.3) 9px 10px) 55% 48% / 70% 76% no-repeat,
+    #f3ecdd;
+  box-shadow: inset 0 0 0 0.5px rgba(84, 66, 44, 0.25);
+}
+.home-leaf--still { transform: translateZ(calc(var(--b3d-d) / 2 + var(--z))); }
+.home-leaf--board { inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.25), transparent 8%), #d8ccb4; }
 
 /* The empty place on the shelf. */
 .home-slot {
@@ -145,6 +165,7 @@ html[data-theme] body #dashboardPage {
 .home-link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--room-ink); font: 500 14px/1.4 var(--font-sans); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .home-link--plain { min-width: 44px; text-align: right; color: var(--room-soft); font-weight: 400; text-decoration: none; }
 .home-link--center { display: block; margin: 8px auto 0; }
+.home-pulled-links { display: flex; justify-content: space-between; gap: 20px; margin-top: 4px; }
 .home-notice { margin: 0 0 14px; color: var(--room-ink); font: 400 14px/1.45 var(--font-sans); }
 .home-notice .home-link { min-height: 24px; }
 .home-field { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; margin-top: 18px; padding: 10px 16px; border: 1.5px solid var(--room-soft); border-radius: 10px; background: transparent; color: var(--room-soft); font: 400 16px/1.2 var(--font-sans); text-align: left; cursor: text; }

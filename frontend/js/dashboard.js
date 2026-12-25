@@ -21,7 +21,7 @@ export const Dashboard = {
 
     // A redraw (a sync finishing, say) keeps the focus where the reader had it.
     const focused = focusedOnHome();
-    const model = homeModel(Storage.getBooks(), homeState.frontId);
+    const model = homeModel(Storage.getBooks(), homeState.frontId, homeState.pulledId);
     const wall = homeWall({
       total: model.total,
       stats: Storage.getStats(),
@@ -30,7 +30,9 @@ export const Dashboard = {
       activity: Storage.getActivityLog?.(),
       onboarding: Storage.getOnboarding?.(),
     });
+    const scrolled = main.querySelector?.('.home-spines')?.scrollLeft;
     main.innerHTML = renderHome(model, { edit: homeState.edit, notice: syncNotice(), wall });
+    if (scrolled) main.querySelector('.home-spines').scrollLeft = scrolled;
     if (focused) main.querySelector?.(focused)?.focus({ preventScroll: true });
   },
 };

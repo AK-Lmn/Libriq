@@ -138,3 +138,30 @@ test('broken or blocked storage does not break Home', () => {
   assert.deepEqual(store.get('x'), [1, 1, 1]);
   assert.equal(createColorStore({ storage: { getItem: () => '{"k":"red"}', setItem() {} } }).get('x'), null);
 });
+
+test('a book taken off the shelf stands in front, alone, until it goes back', () => {
+  const model = homeModel([...reading, ...others], 'b', 'e');
+  assert.equal(model.state, 'pulled');
+  assert.equal(model.front.id, 'e');
+  assert.equal(homeModel([...reading, ...others], 'b', 'c').front.id, 'b', 'a book you are reading is not on the shelf');
+  assert.equal(homeModel([...reading, ...others], 'b', 'gone').front.id, 'b');
+
+  const html = renderHome(model);
+  assert.equal(html.match(/class="home-book"/g).length, 1);
+  assert.match(html, /class="home-spine"[^>]*data-book-id="e"[^>]*data-out="true"/, 'its place on the shelf stays open');
+  assert.match(html, /<h2 class="home-title">Title e<\/h2>/);
+  assert.match(html, /400 pages/);
+  assert.match(html, /data-action="start-reading" data-book-id="e"/);
+  assert.match(html, /data-action="put-back"/);
+  assert.doesNotMatch(html, /data-action="edit-page"/);
+});
+
+test('a finished book off the shelf offers its details, not a fresh start', () => {
+  const html = renderHome(homeModel([...reading, ...others], null, 'd'));
+  assert.doesNotMatch(html, /start-reading/);
+  assert.match(html, /class="home-btn"[^>]*data-action="show-book-details" data-book-id="d"/);
+});
+
+test('a spine takes its book off the shelf', () => {
+  assert.match(renderHome(homeModel([...reading, ...others])), /class="home-spine"[^>]*data-action="pull-book" data-book-id="d"/);
+});
