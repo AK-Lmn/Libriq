@@ -11,7 +11,7 @@ const output = path.resolve(process.env.LIBRIQ_SUPPORTING_ARTIFACTS || path.join
 const html = (await fs.readFile(path.join(root, 'index.html'), 'utf8'))
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
   .replace('class="auth-booting session-choice-active"', 'class="supporting-render-fixture"')
-  .replace('</head>', '<link rel="stylesheet" href="css/features/profile.css"><link rel="stylesheet" href="css/features/library.css"><link rel="stylesheet" href="css/components/toast.css"></head>');
+  .replace('</head>', '<link rel="stylesheet" href="css/features/profile.css"><link rel="stylesheet" href="css/components/toast.css"></head>');
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
   const file = path.resolve(root, `.${pathname}`);
@@ -56,28 +56,10 @@ async function setup(page, feature, theme, state) {
     };
     const user = { displayName: profile.name, email: long ? `${'long'.repeat(18)}@example.test` : 'reader@example.test', metadata: { creationTime: '2025-06-17' } };
     window.fixture = { calls, books, profile };
-    if (feature === 'profile' || feature === 'toasts') {
-      const { createProfilePage } = await import('./js/features/profile/profilePage.js');
-      const render = createProfilePage({ storage, utils: Utils, actions: { getFirebaseState: () => ({ user }), profileSaved: () => calls.push('profile-saved') } });
-      render();
-      window.fixture.render = render;
-    } else {
-      const [{ createLibraryShelvesPage }, { Library }, { Storage }] = await Promise.all([
-        import('./js/features/library/libraryShelvesPage.js'), import('./js/library.js'), import('./js/storage.js'),
-      ]);
-      Object.assign(Storage, storage);
-      globalThis.Navigation = { updateBadges() {}, renderCurrentPage() {} };
-      Object.assign(Library, {
-        showDetailsModal: id => calls.push(['details', id]), toggleFavorite: id => { storage.getBookById(id).isFavorite = true; calls.push(['favorite', id]); },
-        setStatus: (id, status) => calls.push(['status', id, status]), removeBook: id => calls.push(['remove-request', id]),
-      });
-      const shelves = createLibraryShelvesPage({ storage, library: Library, utils: Utils, actions: {
-        navigate: target => calls.push(['navigate', target]), openSearch: () => calls.push('search'),
-        openManualEntry: () => calls.push('manual'), importBackup: () => calls.push('import'),
-      } });
-      shelves.renderStatusPage('dnf');
-      window.fixture.render = () => shelves.renderStatusPage('dnf');
-    }
+    const { createProfilePage } = await import('./js/features/profile/profilePage.js');
+    const render = createProfilePage({ storage, utils: Utils, actions: { getFirebaseState: () => ({ user }), profileSaved: () => calls.push('profile-saved') } });
+    render();
+    window.fixture.render = render;
   }, { feature, theme, state });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState('networkidle');
@@ -120,9 +102,9 @@ async function inspect(page, selector, { fallback = false, mobile = false } = {}
       check(css.color, 'text');
       if (el.getAttribute('placeholder')) check(getComputedStyle(el, '::placeholder').color, 'placeholder');
     }
-    const surfaces = [...root.querySelectorAll('.profile-editor, .book-card, .toast')].map(el => {
+    const surfaces = [...root.querySelectorAll('.profile-editor, .toast')].map(el => {
       const css = getComputedStyle(el);
-      return { fill: el.matches('.book-card') ? 'rgb(flat)' : css.backgroundColor, blur: css.backdropFilter };
+      return { fill: css.backgroundColor, blur: css.backdropFilter };
     });
     return { overflow, contrast, assets: [...assets], surfaces, fallback, mobile, rootOverflow: document.documentElement.scrollWidth > innerWidth };
   }, { selector, fallback, mobile });
@@ -138,7 +120,7 @@ async function inspect(page, selector, { fallback = false, mobile = false } = {}
 }
 
 try {
-  for (const feature of ['profile', 'dnf', 'toasts']) {
+  for (const feature of ['profile', 'toasts']) {
     for (const [variant, width, theme, state = 'ready'] of variants) {
       const name = `${feature}-${variant}`;
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
@@ -187,37 +169,6 @@ try {
         await page.keyboard.press('Escape');
         assert.equal(await page.locator('.profile-editor').getAttribute('open'), null);
         assert.ok(await summary.evaluate(el => el === document.activeElement));
-      } else if (feature === 'dnf') {
-        assert.equal(await page.locator('.page-title').innerText(), 'Abandoned');
-        assert.equal(await page.locator('[data-status="dnf"]').getAttribute('aria-pressed'), 'true');
-        if (state !== 'empty') assert.equal(await page.locator('.badge-dnf').first().innerText(), 'Did Not Finish');
-        assert.equal(await page.locator('.book-card').count(), state === 'empty' ? 0 : 4);
-        await inspect(page, '#statusPage', options);
-        await page.screenshot({ path: path.join(output, `${name}.png`), fullPage: true });
-        if (state !== 'empty') {
-          await page.locator('.card-details-btn').first().click();
-          await page.locator('.card-fav-btn').first().click();
-          const disclosure = page.locator('.library-card-disclosure').first();
-          await disclosure.locator('summary').click();
-          await inspect(page, '#statusPage', options);
-          await page.screenshot({ path: path.join(output, `${name}-actions.png`), fullPage: true });
-          await disclosure.locator('[data-action="start-reading"]').click();
-          await disclosure.locator('[data-action="remove-book"]').click();
-          assert.deepEqual((await page.evaluate(() => window.fixture.calls)).slice(0, 4), [['details', 'set-aside-0'], ['favorite', 'set-aside-0'], ['status', 'set-aside-0', 'reading'], ['remove-request', 'set-aside-0']]);
-        }
-        await page.locator('#shelfSearchInput').fill('No matching title <日本語>');
-        assert.ok(await page.getByText('No matches on this shelf').isVisible());
-        await inspect(page, '#statusPage', options);
-        await page.screenshot({ path: path.join(output, `${name}-no-match.png`), fullPage: true });
-        await page.locator('.empty-state [data-action="clear-shelf-search"]').click();
-        assert.equal(await page.locator('#shelfSearchInput').inputValue(), '');
-        if (state !== 'empty') {
-          await page.locator('#shelfShelfSelect').selectOption('Owned');
-          assert.equal(await page.locator('.book-card').count(), 1);
-          await page.locator('#shelfSortSelect').selectOption('title-az');
-        }
-        await page.locator('[data-status="reading"]').click();
-        assert.deepEqual((await page.evaluate(() => window.fixture.calls)).at(-1), ['navigate', 'reading']);
       } else {
         assert.equal(await page.locator('#toastContainer').getAttribute('aria-live'), 'polite');
         await page.evaluate(async state => {

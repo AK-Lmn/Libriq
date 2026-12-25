@@ -101,6 +101,8 @@ async function inspect(page) {
   // can still be in flight right after render. A broken image still fails
   // below: it ends up complete with naturalWidth 0.
   await page.waitForFunction(() => [...document.images].every(img => img.complete), null, { timeout: 10000 }).catch(() => {});
+  // With reduced motion a color still takes one frame to change: measure it once it has.
+  await page.waitForFunction(() => !document.getAnimations().some(animation => animation instanceof CSSTransition && animation.playState === 'running'), null, { timeout: 5000 });
   return page.evaluate(() => {
     const shown = el => el && el.getClientRects().length && el.getBoundingClientRect().right > 0 && el.getBoundingClientRect().left < innerWidth && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[hidden], [inert]');
     const rgba = value => {
@@ -118,6 +120,9 @@ async function inspect(page) {
       let background = [255, 255, 255];
       const chain = []; for (let p = el; p; p = p.parentElement) chain.unshift(p);
       chain.forEach(p => { background = blend(rgba(getComputedStyle(p).backgroundColor), background); });
+      // The page you are on is written on a ribbon, which lies over the wood.
+      const ribbon = el.closest('.nav-item.active');
+      if (ribbon) background = blend(rgba(getComputedStyle(ribbon, '::before').backgroundColor), background);
       const a = luminance(blend(foreground, background)), b = luminance(background);
       const ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
       const large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && parseInt(s.fontWeight) >= 700);

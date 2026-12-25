@@ -24,7 +24,7 @@ export function createHelpPage({ storage, actions, documentRoot }) {
         </ol>
         <div class="help-shortcuts-guide">
           <h3>Essential keyboard shortcuts</h3>
-          <p>Navigate and control LibriQ rapidly without reaching for the mouse.</p>
+          <p>On a computer, these save you a trip to the mouse.</p>
           <div class="help-shortcuts-table-wrapper" tabindex="0" role="region" aria-label="Keyboard shortcuts">
             <table class="help-shortcuts-table">
               <thead>
@@ -37,27 +37,17 @@ export function createHelpPage({ storage, actions, documentRoot }) {
               <tbody>
                 <tr>
                   <td><kbd>Cmd</kbd> / <kbd>Ctrl</kbd> + <kbd>K</kbd></td>
-                  <td>Open quick book search</td>
+                  <td>Search your books and new ones</td>
                   <td>Everywhere</td>
                 </tr>
                 <tr>
+                  <td><kbd>←</kbd> / <kbd>→</kbd></td>
+                  <td>Take out the book before or after</td>
+                  <td>Library, with a book out</td>
+                </tr>
+                <tr>
                   <td><kbd>Esc</kbd></td>
-                  <td>Close active modal or drawer</td>
-                  <td>Modals &amp; side panels</td>
-                </tr>
-                <tr>
-                  <td><kbd>V</kbd></td>
-                  <td>Toggle 3D Bookshelf and 2D Grid view</td>
-                  <td>Library page</td>
-                </tr>
-                <tr>
-                  <td><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd></td>
-                  <td>Switch shelves (All / Reading / Finished)</td>
-                  <td>Library page</td>
-                </tr>
-                <tr>
-                  <td><kbd>?</kbd></td>
-                  <td>Open this Help &amp; Guide center</td>
+                  <td>Put the book back, clear the search or close what is open</td>
                   <td>Everywhere</td>
                 </tr>
               </tbody>
@@ -74,17 +64,17 @@ export function createHelpPage({ storage, actions, documentRoot }) {
         <div class="help-statuses"><span>Reading</span><span>Finished</span><span>Want to read</span><span>Did not finish</span></div>
         <div class="help-3d-guide">
           <h3>The 3D bookshelf</h3>
-          <p>In My Library, choose the Bookshelf spine layout to stand your books on shelves. A book’s thickness follows its page count.</p>
+          <p>My library is a bookcase with a shelf for each status. A book’s thickness follows its page count. Use Arrange to change what each shelf stands for, the order of the books, or to show covers.</p>
           <div class="help-3d-grid">
             <div class="help-3d-card">
               <div class="help-3d-card-icon"><i class="ph ph-hand-pointing" aria-hidden="true"></i></div>
               <h4>Pull a book out</h4>
-              <p>Point at a spine, or move to it with Tab, and the book comes forward to show its cover.</p>
+              <p>Click or tap a book, or press Enter on it. It comes off the shelf with the next step beside it. Put it back when you are done.</p>
             </div>
             <div class="help-3d-card">
               <div class="help-3d-card-icon"><i class="ph ph-book-open" aria-hidden="true"></i></div>
               <h4>Open it</h4>
-              <p>Click or tap a book, or press Enter on it, to open its details.</p>
+              <p>With a book out, choose See details.</p>
             </div>
             <div class="help-3d-card">
               <div class="help-3d-card-icon"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i></div>
@@ -94,11 +84,11 @@ export function createHelpPage({ storage, actions, documentRoot }) {
             <div class="help-3d-card">
               <div class="help-3d-card-icon"><i class="ph ph-bookmark-simple" aria-hidden="true"></i></div>
               <h4>Read the marks</h4>
-              <p>A ribbon marks a book you are reading. A star marks a favorite.</p>
+              <p>A ribbon shows how far you have read. A star on a spine marks a favorite.</p>
             </div>
           </div>
         </div>
-        ${paragraph('Find, filter, and tidy', 'Search within your Library or filter by status or favorites to narrow your shelves. Sort the shelf and open a book to edit its details. Before removing an entry, check its progress and notes and save anything you want to keep.')}
+        ${paragraph('Find, filter, and tidy', 'Search looks on your shelves first, then for new books. Open one shelf from the menu, or from its name on the bookcase. Open a book to edit its details. Before removing an entry, check its progress and notes and save anything you want to keep.')}
         ${question('What should I do with duplicate editions?', 'Compare the edition, ISBN, progress and notes before removing anything. Export a backup first. A manual cloud merge skips duplicates and keeps this device’s version where details conflict.')}`],
       ['Progress &amp; notes', `
         ${paragraph('Keep your place', 'Open a book and enter your current page. Check that the total pages match your edition so the progress percentage is meaningful. For a book without a reliable page count, use the reading status and notes instead.')}
@@ -113,15 +103,15 @@ export function createHelpPage({ storage, actions, documentRoot }) {
       ['Account-backed storage', `
         ${paragraph('Use the same account on each device', 'LibriQ requires an account. Check the signed-in account before expecting your Library to appear elsewhere. A different account can show a different Library. Your installed app and another session should use the same account if you want the same books.')}
         ${paragraph('Check the sync state, not just the connection', 'Reconnect if you are offline and inspect the sync status. Pending or failed changes may not yet be visible on another device. Wait for completion, then reopen the Library. Keep a backup before signing out, clearing app data, or reinstalling. Offline access keeps your existing account’s books on this device; it does not bypass account creation.')}
-        <aside class="help-callout">${icon('info')}<div><strong>If books still seem to be missing</strong><p>Check your account and Library filters first. Do not immediately import an older backup; compare the data and review conflicts before making another change.</p></div></aside>`],
+        <aside class="help-callout">${icon('info')}<div><strong>If books still seem to be missing</strong><p>Check your account and clear the search first. Do not immediately import an older backup; compare the data and review conflicts before making another change.</p></div></aside>`],
       ['FAQ / troubleshooting', `
-        ${question('My Library looks empty. Where should I start?', 'Clear active filters and search terms, confirm you are in the same account, and check the sync state. If a device still has your books, preserve a backup there before trying an import or merge.', true)}
+        ${question('My Library looks empty. Where should I start?', 'Clear the search, confirm you are in the same account, and check the sync state. If a device still has your books, preserve a backup there before trying an import or merge.', true)}
         ${question('Why are book covers or descriptions missing?', 'LibriQ queries Open Library, Google Books, and Wikipedia in the background to automatically enrich book covers and synopses. If a newly added or manually created book has no cover, open its edit drawer and paste a high-resolution cover image URL or correct its ISBN.', true)}
         ${question('How does offline reading work with cloud sync?', 'All your books, reading progress, and private notes are cached locally in your browser’s IndexedDB. You can read, update pages, and log quotes completely offline. When an internet connection is re-established, LibriQ automatically synchronizes pending changes with your account without overwriting newer progress.', true)}
         ${question('Can I reduce motion?', 'Yes. Enable reduced motion in your device’s accessibility settings. LibriQ respects prefers-reduced-motion: animated transitions and spring movement are removed or made immediate. Reading and navigation remain available.', true)}
         ${question('Can I turn off the glass effect?', 'Use reduced transparency in your device’s accessibility settings where available. The solid-surface fallback replaces translucent cards with opaque surfaces and removes background blur while keeping the same text, contrast, and layout.', true)}
         <aside class="help-solid-preview"><strong>Solid surfaces · same quiet space</strong><p>No transparency. No backdrop blur. Guidance stays readable.</p></aside>
-        ${question('Why are search results not loading?', 'Check your connection, try a different title spelling or search by author or ISBN. Search uses Open Library and Google Books; either service may be temporarily unavailable. Use Manual Entry if there is no useful match. Cmd/Ctrl + K opens Search.')}
+        ${question('Why are search results not loading?', 'Check your connection, try a different title spelling or search by author or ISBN. Search uses Open Library and Google Books; either service may be temporarily unavailable. Use Manual Entry if there is no useful match. Cmd/Ctrl + K takes you to Search.')}
         ${question('Is my Library a public profile?', 'No. LibriQ is your personal reading space, not a public profile or a shared shelf. Private notes and quotes remain part of your library data when included in a backup or sync.')}
         <details class="help-question"><summary>Sync readiness<span class="help-expand">${icon('plus')}</span></summary><dl class="help-readiness">${[
           ['Has device ID', syncReadiness.hasDeviceId ? 'Yes' : 'No'],

@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('counts are plain numbers: the sidebar says 2, so a shelf must not say 02', async () => {
-  for (const file of ['frontend/js/features/library/libraryShelvesPage.js', 'frontend/js/features/recommendations/recommendationsPage.js']) {
+  for (const file of ['frontend/js/features/library/bookcaseView.js', 'frontend/js/features/recommendations/recommendationsPage.js']) {
     assert.doesNotMatch(await read(file), /padStart\(2/, `${file} pads a count with a zero`);
   }
 });

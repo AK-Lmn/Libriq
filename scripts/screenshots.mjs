@@ -304,12 +304,8 @@ async function captureMobile(browser, baseUrl) {
     });
     await page.evaluate(() => Navigation.goTo('library'));
     await page.waitForFunction(() => {
-      const title = document.querySelector('#libraryPage .page-title');
-      const grid = document.getElementById('libraryGrid');
-      return title?.textContent?.trim() === 'My Library' && grid && grid.children.length > 0;
+      return document.querySelector('#libraryPage .shelf-title')?.textContent === 'Library' && document.querySelector('#libraryPage .home-spine');
     });
-    await page.waitForSelector('#libraryPage .page-title');
-    await page.waitForSelector('#libraryGrid .book-card');
     await page.screenshot({ path: path.join(screenshotsDir, 'library-mobile.png'), fullPage: true });
 
     await page.evaluate(() => Navigation.goTo('help'));

@@ -950,9 +950,6 @@ html[data-theme="dark"] #profilePage .stat-card {
     width: 100%;
   }
 
-  #statusPage .status-header {
-    grid-template-columns: 1fr;
-  }
 }
 
 .form-input,
@@ -1012,7 +1009,6 @@ html[data-theme="dark"] #profilePage .stat-card {
 @media (prefers-reduced-motion: reduce) {
   .btn,
   .chip,
-  .book-card,
   .stat-card,
   .reading-card,
   .shelf-item .book-cover,

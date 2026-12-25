@@ -32,7 +32,7 @@ async function fromHome(open) {
   await page.locator('.mobile-bottom-item[data-route="library"], #mobileBottomNav [data-page="library"], #mobileBottomNav >> text=Library').first().click();
   await page.waitForSelector('#libraryPage');
   assert.equal(await scene(page), 'enter');
-  assert.ok(await page.evaluate(() => document.getAnimations().some(a => a.effect.pseudoElement === '::before' && /translateX/.test(a.effect.getKeyframes()[0].transform))), 'the ribbon slides over from Home');
+  assert.ok(await page.evaluate(() => document.getAnimations().some(a => a.effect.pseudoElement === '::before' && /translate/.test(a.effect.getKeyframes()[0].transform))), 'the ribbon slides over from Home');
   await at(page, 0);
   near(await box(page, `${spine(id, 'reading')} .book-3d`), start, 6, 'your book starts where it stood on Home');
   await frames(page, 'm1', [0, 150, 300, 450, 600, 900]);

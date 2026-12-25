@@ -3,6 +3,7 @@ import { Utils } from './utils.js';
 
 import { BookAPI } from './api/index.js';
 import { Library } from './library.js';
+import { focusSidebarSearch } from './sidebarSearch.js';
 import { MIN_SEARCH_LENGTH } from './shared/searchQuery.js';
 
 export const Search = (() => {
@@ -649,7 +650,8 @@ export const Search = (() => {
       if (matchesShortcut && e.key === 'k') {
         e.preventDefault();
         const { modal } = getEls();
-        modal.hasAttribute('hidden') ? open() : close();
+        if (!modal.hasAttribute('hidden')) close();
+        else if (!focusSidebarSearch()) open();
       }
       handleKeydown(e);
     });

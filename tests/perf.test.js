@@ -11,14 +11,12 @@ test('cache-first lookups ignore ?v= query strings so versioned icons work offli
   assert.match(body, /cache\.match\(request, \{ ignoreSearch: true \}\)/);
 });
 
-test('the precache skips the unused Phosphor Bold font', async () => {
+test('only the Phosphor weight in use is shipped', async () => {
   const sw = await read('frontend/service-worker.js');
-  assert.doesNotMatch(sw, /Phosphor-Bold\.woff2/);
-  const used = await read('frontend/js/features/library/libraryDesign.js');
-  assert.match(used, /ph-fill/, 'Fill is still used, so it stays precached');
-  assert.match(sw, /Phosphor-Fill\.woff2/);
+  assert.match(sw, /Phosphor\.woff2/);
+  assert.doesNotMatch(sw, /Phosphor-(Bold|Fill)\.woff2/);
   const css = await read('frontend/vendor/phosphor/style.css');
-  assert.doesNotMatch(css, /Phosphor-Bold|\.ph-bold/, 'unused Bold weight is not shipped');
+  assert.doesNotMatch(css, /Phosphor-(Bold|Fill)|\.ph-(bold|fill)/, 'unused weights are not shipped');
 });
 
 test('the service worker registers after the page has loaded', async () => {
@@ -69,8 +67,8 @@ test('every cover <img> goes through coverImgAttrs, and error fallbacks clear sr
   // onerror under the CSP); the image fallback drops srcset before swapping src.
   has(utils, "doc.addEventListener('error', _handleImageError, true);");
   has(utils, "img.removeAttribute('srcset');\n    img.src = img.dataset.fallbackSrc;");
-  // The shelf's covers come from Utils.buildCover (above), so they use coverImgAttrs too.
-  has(await read('frontend/js/features/library/libraryDesign.js'), "utils.buildCover(book, 'cover-md')");
+  // The Library's covers come from Utils.buildCover (above), so they use coverImgAttrs too.
+  has(await read('frontend/js/features/library/bookcaseView.js'), "Utils.buildCover(book, 'cover-md'");
   const nav = (await read('frontend/js/navigation.js')) + (await read('frontend/js/features/session/sessionPage.js'));
   has(nav, "<img ${coverImgAttrs(b.coverUrl, 'cover-sm', Utils.sanitize)} loading=\"lazy\"");
   has(nav, 'data-fallback-src="./assets/icons/icon-192.png"');

@@ -17,9 +17,6 @@
   }
 }
 
-
-
-
 .btn {
   border: 1px solid transparent;
   letter-spacing: 0;
@@ -34,7 +31,6 @@
 .btn:focus-visible,
 .chip:focus-visible,
 .star:focus-visible,
-.book-card:focus-visible,
 .shelf-item:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
@@ -156,7 +152,6 @@
 
 .chip:active { transform: scale(0.97); }
 
-.book-card,
 .stat-card,
 .reading-card,
 .goal-widget,
@@ -165,7 +160,6 @@
   border-color: var(--border-hairline);
 }
 
-.book-card:hover,
 .stat-card:hover,
 .reading-card:hover,
 .goal-widget:hover {
@@ -173,245 +167,24 @@
   box-shadow: var(--shadow-card);
 }
 
-#libraryPage .library-header,
-#statusPage .status-header,
 .settings-header {
   align-items: end;
 }
 
-#libraryPage .book-card,
-#statusPage .book-card,
 .settings-page .goal-widget {
   transition: border-color var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out);
 }
 
-#statusPage,
-#statusPage #favoritesGrid {
-  max-width: 1320px;
-}
-
-#statusPage {
-  padding-top: var(--space-4);
-  padding-bottom: var(--space-8);
-}
-
-#statusPage .status-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-6);
-  margin-bottom: var(--space-6);
-}
-
-#statusPage .status-heading {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-#statusPage .books-grid {
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-6);
-  align-items: stretch;
-}
-
-#statusPage .book-card,
-#libraryPage .book-card {
-  background: var(--bg-surface);
-  border-color: var(--border-subtle);
-  box-shadow: var(--shadow-sm);
-}
-
-#statusPage .book-card:hover,
-#libraryPage .book-card:hover {
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-card);
-}
-
-#statusPage .book-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  height: 100%;
-  padding: var(--space-3);
-  border-radius: 24px;
-  overflow: hidden;
-}
-
-#statusPage .book-card > .book-cover {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2 / 3;
-  border-radius: 18px;
-  box-shadow: var(--shadow-cover);
-}
-
-#statusPage .book-card-info,
-#libraryPage .book-card-info {
-  gap: var(--space-2);
-  min-height: 0;
-}
-
-#statusPage .book-card-title,
-#libraryPage .book-card-title {
-  font-family: var(--font-serif);
-  color: var(--text-strong);
-  font-size: var(--text-lg);
-  line-height: var(--leading-snug);
-}
-
-#statusPage .book-card-author,
-#libraryPage .book-card-author {
-  color: var(--text-body);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#statusPage .book-card-meta,
-#libraryPage .book-card-meta {
-  gap: var(--space-2);
-  margin-top: 2px;
-}
-
-#statusPage .book-card-complete {
-  margin-top: var(--space-2);
-  padding: var(--space-2);
-  background: var(--bg-elevated);
-  border-color: var(--border-soft);
-  color: var(--text-body);
-}
-
-#statusPage .book-card-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: auto;
-  padding-top: 6px;
-  border-top: 1px solid var(--border-divider);
-}
-
-#statusPage .book-card-actions-primary,
-#statusPage .book-card-actions-secondary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-}
-
-#statusPage .book-card-actions-primary {
-  flex-wrap: wrap;
-  min-height: 36px;
-}
-
-#statusPage .book-card-actions-secondary {
-  flex-wrap: nowrap;
-  min-height: 36px;
-  justify-content: flex-end;
-}
-
-#statusPage .book-card-actions .btn:not(.btn-icon) {
-  flex: 1 1 0;
-  min-width: 0;
-  padding-left: 10px;
-  padding-right: 10px;
-  white-space: nowrap;
-}
-
-#statusPage .book-card-actions .btn-icon {
-  flex: 0 0 36px;
-  width: 36px;
-  min-width: 36px;
-  max-width: 36px;
-}
-
-#statusPage .book-card-actions .btn-ghost.btn-icon {
-  background: var(--gold-04);
-  border-color: var(--gold-08);
-  color: var(--text-body);
-}
-
-#statusPage .book-card-actions .btn-ghost.btn-icon:hover,
-#statusPage .book-card-actions .btn-ghost.btn-icon:focus-visible {
-  background: var(--gold-12);
-  border-color: var(--gold-18);
-  color: var(--text-strong);
-}
-
-#statusPage .book-card-actions .btn-secondary {
-  background: var(--bg-elevated);
-  border-color: var(--border-soft);
-  color: var(--text-body);
-}
-
-#statusPage .book-card-actions .btn-secondary:hover,
-#statusPage .book-card-actions .btn-secondary:focus-visible {
-  background: var(--gold-08);
-  border-color: var(--gold-18);
-  color: var(--text-strong);
-}
-
-#statusPage .book-card-actions .btn-primary {
-  box-shadow: none;
-}
-
-#statusPage .book-card-actions .ph-fill.ph-heart {
-  color: var(--gold) !important;
-  opacity: 1;
-}
-
-#statusPage .empty-state {
-  min-height: 360px;
-  padding: var(--space-12) var(--space-6);
-  background: linear-gradient(180deg, var(--gold-04), rgba(255,255,255,0.01));
-}
-
-#statusPage .empty-state-icon {
-  width: 56px;
-  height: 56px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-lg);
-  background: var(--surface-3);
-  border: 1px solid var(--gold-12);
-  color: var(--gold);
-  font-size: 1.65rem;
-}
-
-#statusPage .empty-state-title {
-  font-family: var(--font-serif);
-  color: var(--text-strong);
-  font-size: var(--t-card);
-}
-
-#statusPage .book-card > .book-cover {
-  background: linear-gradient(180deg, var(--bg-elevated), var(--bg-surface));
-  border: 1px solid var(--border-subtle);
-}
-
-.book-card-actions .btn-ghost.btn-icon,
 .reading-card-actions .btn-ghost {
   background: var(--bg-elevated);
   border-color: var(--border-soft);
   color: var(--text-body);
 }
 
-.book-card-actions .btn-ghost.btn-icon:hover,
 .reading-card-actions .btn-ghost:hover {
   background: var(--gold-08);
   border-color: var(--gold-18);
   color: var(--text-strong);
-}
-
-.book-card-actions .ph-fill.ph-heart,
-.reading-card-actions .ph-fill.ph-heart {
-  color: var(--gold) !important;
 }
 
 .progress-bar {
@@ -449,32 +222,22 @@
 .empty-state-title { color: var(--text-dim); }
 .empty-state-body { color: var(--text-faint); }
 
-
-
 .page,
-.books-grid,
 .dashboard-grid,
 .stats-row {
   min-width: 0;
 }
 
 @media (max-width: 768px) {
-  .books-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
   .stat-card,
   .goal-widget,
-  .book-card,
   .reading-card {
     min-width: 0;
   }
 }
 
 @media (max-width: 430px) {
-  .books-grid {
-    grid-template-columns: 1fr;
-  }
 
   .btn,
   .btn-sm,

@@ -9,12 +9,11 @@ import { startE2EServer, waitForServer, waitForAppReady, stopE2EServer, closePla
 const testName = 'page-header-browser';
 let baseUrl;
 const server = startE2EServer({ testName });
-// Home has no title bar; test-home-browser.mjs covers it.
-const ROUTES = ['library', 'reading', 'stats', 'activity', 'goals', 'quotes', 'settings', 'profile', 'recommendations', 'help'];
-// Help puts its title in the column beside the guide's contents, and a status page
-// has a "My Library" link above its title, so each is left out of one comparison.
+// Home and the Library have no title bar; tests of their own cover them.
+const ROUTES = ['stats', 'activity', 'goals', 'quotes', 'settings', 'profile', 'recommendations', 'help'];
+// Help puts its title in the column beside the guide's contents, so it is left out of two comparisons.
 const NO_LEFT_CHECK = new Set(['help']);
-const NO_TOP_CHECK = new Set(['help', 'reading']);
+const NO_TOP_CHECK = new Set(['help']);
 
 let browser;
 try {
@@ -34,8 +33,7 @@ try {
       window.LibriqE2E.addBook({ title: 'Header Book', author: 'Someone', status: 'reading', pageCount: 200, currentPage: 20 });
     }, theme);
     const seen = {};
-    // On a phone the Library and its status pages are a bookcase with a heading of its own (test-library-phone-browser.mjs).
-    for (const route of ROUTES.filter(name => width > 768 || !['library', 'reading'].includes(name))) {
+    for (const route of ROUTES) {
       await page.evaluate(r => window.LibriqNavigation.goTo(r), route);
       await page.waitForFunction(() => document.querySelector('#mainContent h1, main h1'));
       const h = await page.evaluate(() => {
@@ -78,7 +76,7 @@ try {
     same(column('pageWidth'), 'the page width');
     if (width < 769) same(column('topbar'), 'the mobile top bar height');
 
-    for (const route of ['library', 'stats', 'settings']) {
+    for (const route of ['stats', 'settings']) {
       await page.evaluate(r => window.LibriqNavigation.goTo(r), route);
       await page.screenshot({ path: `artifacts/ux/header-${route}-${theme}-${width}.png` });
     }

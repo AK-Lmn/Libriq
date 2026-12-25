@@ -364,7 +364,6 @@ html, body {
     grid-template-columns: 1fr;
   }
 
-  .book-card,
   .reading-card,
   .goal-widget,
   .help-card,
@@ -374,14 +373,12 @@ html, body {
     width: 100%;
   }
 
-  .book-card-actions,
   .reading-card-actions,
   .help-next-step-actions,
   .settings-cloud-actions {
     flex-wrap: wrap;
   }
 
-  .book-card-actions .btn,
   .reading-card-actions .btn,
   .help-next-step-actions .btn,
   .settings-cloud-actions .btn,

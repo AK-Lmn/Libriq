@@ -172,9 +172,10 @@ try {
   await page.waitForFunction(() => !document.querySelector('#bookDetailsModal')?.hasAttribute('hidden'));
   await page.evaluate(() => Library.closeDetailsModal());
   await page.evaluate(() => Navigation.goTo('library'));
-  await page.waitForSelector('.book-card');
-  assert.equal(await page.locator('.book-card-title').first().textContent(), 'Smoke Test Book');
-  await page.locator('.book-card').first().click({ force: true });
+  await page.waitForSelector('#libraryPage .home-spine');
+  assert.match(await page.locator('#libraryPage .home-spine').first().getAttribute('aria-label'), /^Smoke Test Book/);
+  await page.locator('#libraryPage .home-spine').first().click();
+  await page.locator('#libraryPage [data-action="show-book-details"]').first().click();
   await page.waitForFunction(() => !document.querySelector('#bookDetailsModal')?.hasAttribute('hidden'));
   await page.evaluate(() => Library.closeDetailsModal());
   await page.evaluate(() => Navigation.goTo('recommendations'));

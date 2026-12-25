@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
+import { bookcaseModel, renderBookcase } from '../frontend/js/features/library/bookcaseView.js';
 import { escapeHtml } from '../frontend/js/shared/escapeHtml.js';
 import { hasRecentSignIn } from '../frontend/js/firebase-client.js';
 
@@ -14,11 +15,11 @@ test('escapeHtml escapes every HTML-significant character', () => {
 });
 
 test('no module falls back to unescaped text when Utils is missing', async () => {
-  const design = await read('frontend/js/features/library/libraryDesign.js');
-  assert.doesNotMatch(design, /sanitize\s*\|\|\s*\(\s*\w+\s*=>\s*String\(/, 'identity sanitize fallback');
-  // Book text reaches markup only through renderBook3D (which escapes it) and utils.buildCover; labels go in with setAttribute.
-  assert.doesNotMatch(design, /innerHTML\s*=\s*`[^`]*\$\{[^}]*\bbook\??\.(title|author)\b/, 'book text interpolated into shelf markup');
-  assert.match(design, /renderBook3D\(book,/);
+  const book = { id: '"><i>', title: '<img src=x onerror=1>', author: '<b>x</b>', status: 'reading', pageCount: 300, currentPage: 30, tags: [] };
+  const mark = { by: 'status', sort: 'recent', show: 'spines' };
+  for (const view of [{}, { pulledId: book.id }, { pulledId: book.id, wide: true, across: 4 }, { query: '<img', wide: true, across: 4, told: 3 }]) {
+    assert.doesNotMatch(renderBookcase(bookcaseModel([book], mark, view)), /<img src=x|<b>x|"><i>/, `book text in ${JSON.stringify(view)}`);
+  }
   for (const file of [
     'frontend/js/features/goodreadsImport/goodreadsImportPage.js',
     'frontend/js/features/kindleImport/kindleImportPage.js',

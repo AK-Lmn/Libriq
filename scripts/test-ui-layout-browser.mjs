@@ -97,7 +97,7 @@ try {
   {
     const { context, page, errors } = await openApp({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
     await page.evaluate(() => window.LibriqNavigation.goTo('dashboard'));
-    await page.locator('[data-action="open-search"]').first().click();
+    await page.locator('[data-action="open-search"]:visible').first().click();
     await page.waitForSelector('#searchInput', { state: 'visible' });
     const s = await page.evaluate(() => {
       const kbd = document.querySelector('#closeSearch kbd');

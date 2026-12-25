@@ -211,7 +211,6 @@ async function statusPages(open) {
   for (const [route, text] of [['reading', 'Reading now 2 books'], ['finished', 'Finished 9 books'], ['favorites', 'Favorites 1 book'], ['abandoned', 'Set aside 1 book']]) {
     await goTo(route);
     assert.equal(await heading(), text);
-    assert.equal(await page.locator('#statusPage').count(), 0);
     assert.equal(await wall(page), room, `${route}: the same wall as the Library`);
     await settle(page);
     assert.deepEqual(await problems(page), [], route);
@@ -260,9 +259,10 @@ async function statusPages(open) {
   // Crossing to a wide screen gives the page it has there, and back.
   await goTo('favorites');
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.locator('#statusPage').waitFor();
+  await page.locator('#libraryPage[data-wide]').waitFor();
+  assert.equal(await heading(), 'Favorites 1 book');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('#libraryPage.bookcase').waitFor();
+  await page.locator('#libraryPage:not([data-wide])').waitFor();
   assert.equal(await heading(), 'Favorites 1 book');
   assert.deepEqual(errors, []);
   await context.close();
@@ -311,13 +311,13 @@ async function emptyAndWide(open) {
   assert.deepEqual(errors, []);
   await context.close();
 
-  // Wider screens keep the grid, and crossing over redraws it.
+  // Wider screens have a layout of their own, and crossing over redraws it.
   const wide = await open({ width: 1280, height: 800 });
-  assert.equal(await wide.page.locator('#libraryPage.bookcase').count(), 0);
+  assert.equal(await wide.page.locator('#libraryPage[data-wide]').count(), 1);
   await wide.page.setViewportSize({ width: 390, height: 800 });
-  await wide.page.locator('#libraryPage.bookcase').waitFor();
+  await wide.page.locator('#libraryPage:not([data-wide])').waitFor();
   await wide.page.setViewportSize({ width: 1280, height: 800 });
-  await wide.page.locator('#libraryPage:not(.bookcase)').waitFor();
+  await wide.page.locator('#libraryPage[data-wide]').waitFor();
   assert.deepEqual(wide.errors, []);
   await wide.context.close();
 

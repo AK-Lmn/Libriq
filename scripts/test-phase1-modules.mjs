@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Router } from '../frontend/js/app/router.js';
 import { initDashboardEvents } from '../frontend/js/features/dashboard/dashboardPage.js';
-import { initLibraryEvents } from '../frontend/js/features/library/libraryPage.js';
 
 function createContainer() {
   const listeners = new Map();
@@ -49,16 +48,6 @@ dashboard.dispatch('navigate', { route: 'stats' });
 dashboard.dispatch('show-book-details', { bookId: 'book-1' });
 assert.deepEqual(dashboardCalls, [['navigate', 'stats'], ['details', 'book-1']]);
 removeDashboardEvents();
-
-const libraryCalls = [];
-const library = createContainer();
-initLibraryEvents(library, {
-  openSearch: () => libraryCalls.push(['search']),
-  showBookDetails: id => libraryCalls.push(['details', id]),
-});
-library.dispatch('open-search');
-library.dispatch('show-book-details', { bookId: 'book-2' });
-assert.deepEqual(libraryCalls, [['search'], ['details', 'book-2']]);
 
 const dashboardSource = fs.readFileSync('frontend/js/dashboard.js', 'utf8');
 const librarySource = fs.readFileSync('frontend/js/library.js', 'utf8');

@@ -749,123 +749,6 @@ export const Library = (() => {
     return updates;
   }
 
-  // The book actions menu opens over the cover, so it has to close the way a menu does: on a
-  // click anywhere else, and on Escape (which returns focus to the menu button).
-  let cardMenuDismissInstalled = false;
-  function installCardMenuDismiss() {
-    if (cardMenuDismissInstalled || typeof document === 'undefined') return;
-    cardMenuDismissInstalled = true;
-    document.addEventListener('click', event => {
-      document.querySelectorAll('.library-card-disclosure[open]').forEach(menu => {
-        if (!menu.contains(event.target)) menu.removeAttribute('open');
-      });
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape') return;
-      const open = document.querySelector('.library-card-disclosure[open]');
-      if (!open) return;
-      open.removeAttribute('open');
-      open.querySelector('summary')?.focus();
-    });
-  }
-
-  function renderBookCard(book) {
-    installCardMenuDismiss();
-    const currentPage = Math.max(0, Number(book.currentPage) || 0);
-    const pageCount = Math.max(0, Number(book.pageCount) || 0);
-    const pct = Utils.readingProgress(currentPage, pageCount);
-    const isReading = book.status === LIBRIQ.STATUS.READING;
-    const isFinished = book.status === LIBRIQ.STATUS.FINISHED;
-    const statusIcon = {
-      [LIBRIQ.STATUS.READING]: 'reading', [LIBRIQ.STATUS.FINISHED]: 'finished',
-      [LIBRIQ.STATUS.WISHLIST]: 'wishlist', [LIBRIQ.STATUS.DNF]: 'dnf',
-    }[book.status] || 'wishlist';
-    const icon = name => `<span class="library-icon library-icon--${name}" aria-hidden="true"></span>`;
-    const card = document.createElement('div');
-    card.className = `book-card ${isFinished ? 'book-card--finished' : ''} ${isReading ? 'book-card--reading' : ''}`.trim();
-    card.dataset.bookId = book.id;
-    const genreBadges = (book.genres || []).slice(0, 2)
-      .map(genre => `<span class="badge badge-genre">${Utils.sanitize(genre)}</span>`).join('');
-    const progressText = isReading
-      ? `${currentPage} / ${pageCount || '?'} pages`
-      : pageCount ? `${pageCount} pages` : 'Page count unavailable';
-
-    card.innerHTML = `
-      ${Utils.buildCover(book, 'cover-md', { threeD: true })}
-      <div class="book-card-info">
-        <button type="button" class="btn btn-icon btn-sm card-fav-btn ${book.isFavorite ? 'active' : ''}" data-action="toggle-favorite" aria-label="${book.isFavorite ? 'Unfavorite' : 'Favorite'} ${Utils.sanitize(book.title)}" aria-pressed="${Boolean(book.isFavorite)}">
-          ${icon(book.isFavorite ? 'heart-active' : 'heart')}${icon(book.isFavorite ? 'bookmark-active' : 'bookmark')}
-        </button>
-        <button type="button" class="btn btn-ghost book-card-title card-details-btn" data-action="show-book-details" aria-label="Details for ${Utils.sanitize(book.title)}">${Utils.sanitize(book.title)}</button>
-        <div class="book-card-author">${Utils.sanitize(book.author || 'Author not added')}</div>
-        <div class="book-card-meta">
-          <span class="badge ${Utils.statusBadgeClass(book.status)}">
-            ${icon(`status-${statusIcon}`)}${Utils.statusLabel(book.status)}
-          </span>
-          ${book.rating ? Utils.buildStars(book.rating) : ''}
-        </div>
-        <div class="library-card-progress ${isReading ? 'reading-progress' : ''}">
-          <div class="progress-label">
-            <span class="progress-text">${progressText}</span>
-            <span class="progress-pct">${isReading ? pageCount ? `${pct}%` : '' : isFinished && pageCount ? '100%' : ''}</span>
-          </div>
-          ${isReading || isFinished ? `<div class="progress-bar" role="progressbar" aria-label="Reading progress for ${Utils.sanitize(book.title)}" aria-valuemin="0" aria-valuemax="100" ${pageCount ? `aria-valuenow="${isFinished ? 100 : pct}"` : ''} aria-valuetext="${isFinished ? 'Finished' : progressText}">
-            <div class="progress-fill" style="width:${pageCount ? isFinished ? 100 : pct : 0}%"></div>
-          </div>` : ''}
-        </div>
-        <details class="library-card-disclosure">
-          <summary><span class="sr-only">Book actions</span></summary>
-          ${genreBadges ? `<div class="library-card-extra">${genreBadges}</div>` : ''}
-          <div class="book-card-actions">
-            ${isReading ? '<button type="button" class="btn btn-secondary btn-sm card-progress-btn" data-action="update-progress">Update Progress</button>' : ''}
-            ${!isFinished && !isReading ? '<button type="button" class="btn btn-secondary btn-sm card-start-btn" data-action="start-reading">Start Reading</button>' : ''}
-            ${isReading ? '<button type="button" class="btn btn-secondary btn-sm card-finish-btn" data-action="finish-book">Finish</button>' : ''}
-            <button type="button" class="btn btn-danger btn-sm card-remove-btn" data-action="remove-book">Remove</button>
-          </div>
-        </details>
-      </div>`;
-
-    card.addEventListener('click', event => {
-      if (event.target.closest('button, details, a, input, select')) return;
-      Library.showDetailsModal(book.id);
-    });
-    card.querySelector('.card-details-btn').addEventListener('click', event => {
-      event.stopPropagation();
-      Library.showDetailsModal(book.id);
-    });
-    const favBtn = card.querySelector('.card-fav-btn');
-    favBtn.addEventListener('click', event => {
-      event.stopPropagation();
-      Library.toggleFavorite(book.id);
-      const updated = Storage.getBookById(book.id);
-      favBtn.classList.toggle('active', Boolean(updated.isFavorite));
-      favBtn.setAttribute('aria-pressed', String(Boolean(updated.isFavorite)));
-      favBtn.setAttribute('aria-label', `${updated.isFavorite ? 'Unfavorite' : 'Favorite'} ${book.title}`);
-      favBtn.innerHTML = `${icon(updated.isFavorite ? 'heart-active' : 'heart')}${icon(updated.isFavorite ? 'bookmark-active' : 'bookmark')}`;
-      Navigation.updateBadges();
-      Navigation.renderCurrentPage();
-    });
-    card.querySelector('.card-progress-btn')?.addEventListener('click', event => {
-      event.stopPropagation();
-      Library.showProgressModal(book.id);
-    });
-    card.querySelector('.card-start-btn')?.addEventListener('click', event => {
-      event.stopPropagation();
-      Library.setStatus(book.id, LIBRIQ.STATUS.READING);
-      Navigation.renderCurrentPage();
-    });
-    card.querySelector('.card-finish-btn')?.addEventListener('click', event => {
-      event.stopPropagation();
-      Library.setStatus(book.id, LIBRIQ.STATUS.FINISHED);
-      Navigation.renderCurrentPage();
-    });
-    card.querySelector('.card-remove-btn').addEventListener('click', event => {
-      event.stopPropagation();
-      Library.removeBook(book.id, book.title);
-    });
-    return card;
-  }
-
   function showProgressModal(bookId) {
     const book = Storage.getBookById(bookId);
     if (!book) return;
@@ -943,7 +826,7 @@ export const Library = (() => {
     showAddModal, closeAddModal,
     updateProgress, setStatus, setRating,
     toggleFavorite, removeBook,
-    renderBookCard, showProgressModal,
+    showProgressModal,
     showDetailsModal, closeDetailsModal,
     refreshMetadata,
   };

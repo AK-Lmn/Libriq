@@ -18,8 +18,7 @@ export async function startBook3dFixture() {
 <script type="module">
   import { renderBook3D, bookDepthRatio, readFraction } from './js/shared/book3d.js';
   import { Utils } from './js/utils.js';
-  import * as shelf from './js/features/library/libraryDesign.js';
-  window.b3d = { renderBook3D, bookDepthRatio, readFraction, Utils, shelf };
+  window.b3d = { renderBook3D, bookDepthRatio, readFraction, Utils };
   window.__b3dReady = true;
 </script></body>`);
   const server = http.createServer(async (req, res) => {

@@ -80,6 +80,22 @@ export function watchSpines(page, doc) {
   return () => { live = false; watch.disconnect(); };
 }
 
+// A wide shelf shows the books that fit and keeps the place to add one; all of them are in the
+// Library. A phone's shelf scrolls instead.
+export function fitShelf(page) {
+  const row = page.querySelector('.home-spines');
+  const win = page.ownerDocument.defaultView;
+  if (!row || !win?.matchMedia) return;
+  const items = [...row.children];
+  items.forEach(li => { li.hidden = false; });
+  if (!win.matchMedia('(min-width: 769px)').matches) return;
+  const add = items.pop();
+  if (!add) return;
+  const room = row.clientWidth - parseFloat(win.getComputedStyle(row).paddingRight) - add.offsetWidth;
+  const ends = items.map(li => li.offsetLeft + li.offsetWidth);
+  items.forEach((li, i) => { li.hidden = ends[i] > room; });
+}
+
 export function mountHome(root, actions = {}) {
   const page = root?.querySelector?.('#dashboardPage');
   if (!page) return () => {};
@@ -318,6 +334,11 @@ export function mountHome(root, actions = {}) {
   stage.addEventListener('dragstart', noNativeDrag);
 
   page.querySelectorAll('.home-book').forEach(fitCoverShape);
+  fitShelf(page);
+  // The shelf itself, not the window: the sidebar appearing takes room too.
+  const row = page.querySelector('.home-spines');
+  const roomWatch = row && win.ResizeObserver ? new win.ResizeObserver(() => fitShelf(page)) : null;
+  if (row) roomWatch?.observe(row);
   paint();
 
   // A book added from here arrives once its dialog has closed, which is a redraw or two later.
@@ -339,6 +360,7 @@ export function mountHome(root, actions = {}) {
     live = false;
     stopScene(page);
     win.removeEventListener?.('libriq:book:added', onAdded);
+    roomWatch?.disconnect();
     root.removeEventListener('click', onClick, true);
     stopTheme();
     stopSpines();

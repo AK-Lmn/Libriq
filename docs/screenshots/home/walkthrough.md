@@ -35,4 +35,7 @@ Three first steps take the place of the numbers until they are done, hidden, or 
 
 ## Desktop
 
-![Home on a desktop](desktop-dark.png)
+The words stand to the left and the books you are reading stand together on one long shelf, with a place left for the next one. The sidebar is the side of the bookcase, and the ribbon marks the page you are on.
+
+![Home on a desktop, dark theme](desktop-dark.png)
+![Home on a desktop, light theme](desktop-light.png)

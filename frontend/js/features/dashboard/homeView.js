@@ -4,7 +4,7 @@ import { Utils } from '../../utils.js';
 import { knownCoverColor } from '../../shared/coverColor.js';
 import { spineColors } from '../../shared/roomColor.js';
 import { renderWall } from './homeWall.js';
-import { getSpinePalette, spineLabel } from '../library/libraryDesign.js';
+import { spineLabel } from '../library/libraryDesign.js';
 
 const MAX_SPINES = 60;
 
@@ -90,7 +90,8 @@ export function renderPanel(book, edit = null) {
     <p class="home-author">${esc(book.author || 'Unknown author')}</p>
     ${pages ? `<div class="home-progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${where}"><span style="width:${pct}%"></span></div>` : ''}
     <div class="home-pages"><span>${where}</span>${pages ? `<span>${left} ${left === 1 ? 'page' : 'pages'} left</span>` : ''}</div>
-    <button class="home-btn" type="button" data-action="edit-page" data-book-id="${esc(book.id)}">Update page</button>`;
+    <button class="home-btn" type="button" data-action="edit-page" data-book-id="${esc(book.id)}">Update page</button>
+    <button class="home-link home-details" type="button" data-action="show-book-details" data-book-id="${esc(book.id)}">See details</button>`;
 }
 
 // The words for a book off the shelf: what it is to you, and the one thing to do next.
@@ -112,10 +113,12 @@ export function renderStage(model) {
   }
   const standing = model.pulled ? [model.pulled] : model.reading;
   const frontIndex = standing.indexOf(model.front);
+  // On a wide shelf there is a place left for the next book, unless three are being read.
+  const next = !model.pulled && standing.length < 3 ? '<button class="home-slot home-slot--next" type="button" data-action="open-search" aria-label="Add a book"><span class="home-icon home-icon--plus" aria-hidden="true"></span></button>' : '';
   return standing.map((book, i) => {
     const offset = ringOffset(i, frontIndex, standing.length);
     return `<button class="home-book" type="button" ${bookPlace(book, offset)}>${Utils.buildCover(book, Math.abs(offset) <= 1 ? 'cover-xl' : 'cover-md', { threeD: true })}</button>`;
-  }).join('');
+  }).join('') + next;
 }
 
 // The attributes that change when a book moves to or from the front.
@@ -134,17 +137,20 @@ function bookPlace(book, offset) {
   return `data-action="${action}" data-book-id="${esc(book.id)}" data-place="${place}" style="--o:${offset}" aria-label="${esc(label)}"`;
 }
 
+// The height comes from the book itself, so a shelf looks the same every time.
 export function spineSize(book) {
-  const { hash } = getSpinePalette(book);
+  let hash = 0;
+  for (const letter of String(book.id || book.title || 'book')) hash = (hash << 5) - hash + letter.charCodeAt(0);
   const width = Math.round(Math.min(44, Math.max(24, 16 + pageCountOf(book) * 0.034)));
   return `--w:${width}px;--h:${96 + (Math.abs(hash) % 24)}px`;
 }
 
 // The Library draws the same spines, with its own action and a few more marks on them.
-export function renderSpine(book, { out = false, action = 'pull-book', star = false, lean = false } = {}) {
+// `tip` names the book on a label of our own instead of the browser's.
+export function renderSpine(book, { out = false, action = 'pull-book', star = false, lean = false, tip = false } = {}) {
   const { spine, title } = spineColors(knownCoverColor(book));
   const label = esc(spineLabel(book));
-  return `<li${lean ? ' data-lean="true"' : ''}><button class="home-spine" type="button" data-action="${action}" data-book-id="${esc(book.id)}"${out ? ' data-out="true"' : ''} aria-label="${label}" title="${label}" style="--spine:${spine};--spine-ink:${title};${spineSize(book)}"><span aria-hidden="true">${esc(book.title)}</span>${star ? '<i class="shelf-star" aria-hidden="true"></i>' : ''}</button></li>`;
+  return `<li${lean ? ' data-lean="true"' : ''}><button class="home-spine" type="button" data-action="${action}" data-book-id="${esc(book.id)}"${out ? ' data-out="true"' : ''} aria-label="${label}" ${tip ? 'data-tip' : 'title'}="${label}" style="--spine:${spine};--spine-ink:${title};${spineSize(book)}"><span aria-hidden="true">${esc(book.title)}</span>${star ? '<i class="shelf-star" aria-hidden="true"></i>' : ''}</button></li>`;
 }
 
 function renderInvite(model) {

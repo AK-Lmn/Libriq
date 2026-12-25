@@ -191,7 +191,6 @@ async function bundleCss() {
     'components/utilities.css',
     'components/dialog.css',
     'features/settings.css',
-    'features/library.css',
     'features/bookcase.css',
     'features/insights.css',
     'features/session.css',

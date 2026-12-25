@@ -97,6 +97,6 @@ test('a Goodreads import opens the shelf view with the ready line', async () => 
   assert.match(nav, /showShelf\(shelfReadyMessage\(result\)\)/);
   assert.match(nav, /libraryFeature\.openShelf\(\{ notice/);
   const page = await read('frontend/js/features/library/libraryPage.js');
-  assert.match(page, /renderLibraryPage\.openShelf = openShelf/);
-  assert.match(page, /class="library-ready-note"[^>]*role="status"/);
+  assert.match(page, /renderLibraryPage\.openShelf = /);
+  assert.match(await read('frontend/js/features/library/bookcaseView.js'), /id="libraryReadyNote" role="status"/);
 });

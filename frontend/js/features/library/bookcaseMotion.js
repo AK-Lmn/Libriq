@@ -19,7 +19,7 @@ const shape = el => {
 };
 const boxOf = ({ x, y, w, h }) => ({ getBoundingClientRect: () => ({ left: x - w / 2, top: y - h / 2, width: w, height: h }) });
 const onScreen = ({ x, y, w, h }, win) => y + h / 2 > -40 && y - h / 2 < win.innerHeight + 40 && x + w / 2 > -20 && x - w / 2 < win.innerWidth + 20;
-const standing = page => [...page.querySelectorAll('.home-spine[data-book-id], .shelf-book[data-book-id] > .book-3d')].map(el => ({
+const standing = page => [...page.querySelectorAll('.home-spine[data-book-id], .shelf-book[data-book-id] > .book-3d, .home-book:not([data-place="away"]) > .book-3d')].map(el => ({
   el, id: el.dataset.bookId || el.parentElement.dataset.bookId, shelf: el.closest('[data-shelf]')?.dataset.shelf || '', cover: el.matches('.book-3d'),
 }));
 
@@ -29,6 +29,7 @@ export function captureBooks(page) {
   const places = new Map();
   if (!motionAllowed(win)) return places;
   for (const item of standing(page)) {
+    if (!item.el.offsetWidth) continue; // doesn't fit on its shelf
     const place = { ...item, ...shape(item.el) };
     if (!onScreen(place, win)) continue;
     places.set(`${item.shelf}/${item.id}`, place);
@@ -37,9 +38,11 @@ export function captureBooks(page) {
   return places;
 }
 
-// The book in front on Home, so it can walk over to its shelf.
-export function captureHome(main) {
+// The book in front on Home, so it can walk over to its shelf. On wide screens all of them do.
+export function captureHome(main, wide = false) {
   const places = new Map();
+  const home = main.querySelector('#dashboardPage');
+  if (wide) return home ? captureBooks(home) : places;
   const book = main.querySelector('#dashboardPage .home-book[data-place="front"]');
   const el = book?.querySelector('.book-3d');
   const win = main.ownerDocument.defaultView;
@@ -74,20 +77,26 @@ export function playScene(page, { kind, before = new Map(), ghost = null, ...det
   };
   current = { page, stop };
   page.dataset.scene = kind;
+  if (!['arrange', 'out', 'in'].includes(kind)) page.querySelectorAll('#shelfBody .shelf-beside, #shelfBody .shelf-add').forEach(el => run(el, [{ opacity: 0 }, { opacity: 1 }], 260, 560));
   SCENES[kind]({ page, win, before, ghost, run, extras, ...detail });
   Promise.all(animations.map(animation => animation.finished)).then(stop, () => {}); // cancelled: stopped already
 }
 
-// The old view, laid over the new one where it was, only to be seen leaving.
-function haunt({ page, ghost, extras, top }) {
-  if (!ghost) return null;
-  ghost.classList.add('shelf-ghost');
+// Something from the old view, only to be seen leaving.
+function linger(ghost) {
   ghost.removeAttribute('id');
   ghost.inert = true;
   ghost.setAttribute('aria-hidden', 'true');
   ghost.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
   // Out of reach of anything that looks up the real books.
   ghost.querySelectorAll('[data-action]').forEach(el => el.removeAttribute('data-action'));
+  return ghost;
+}
+
+// The old view, laid over the new one where it was.
+function haunt({ page, ghost, extras, top }) {
+  if (!ghost) return null;
+  linger(ghost).classList.add('shelf-ghost');
   page.append(ghost);
   ghost.style.top = '0px';
   if (top) ghost.style.top = `${top.was - top.of(ghost)}px`;
@@ -100,12 +109,27 @@ function lineUp(before) {
   return place && { was: place.y, of: () => shape(place.el).y };
 }
 
+// A spine that left with the old markup still has to be measured: keep a copy out of sight.
+function onPage(spine, near, extras) {
+  if (spine.isConnected) return spine;
+  const holder = spine.ownerDocument.createElement('div');
+  holder.className = 'shelf-flight';
+  holder.style.visibility = 'hidden';
+  holder.inert = true;
+  const copy = spine.cloneNode(true);
+  copy.removeAttribute('data-action');
+  holder.append(copy);
+  near.closest('.bookcase').append(holder);
+  extras.push(holder);
+  return copy;
+}
+
 // One book from where it was to where it is. A spine that becomes a cover turns on the way.
 function travel({ el, cover }, place, { run, extras, delay = 0, length = 620, lift = 0 }) {
   const end = delay + length;
   if (cover && !place.cover) {
     const pose = spinePose(el, boxOf(place));
-    dressSpine(el, place.el, place.el.textContent.trim(), pose, extras);
+    dressSpine(el, onPage(place.el, el, extras), place.el.textContent.trim(), pose, extras);
     // Waiting is part of the move: the browser draws a book sharply only once it is moving.
     const part = time => (delay + length * time) / end;
     run(el, [posed(pose), { ...posed(pose), offset: part(0), easing: OUT }, { ...posed(pose, -16), offset: part(0.2), easing: TURN }, STANDING], 0, end);
@@ -136,7 +160,7 @@ function travel({ el, cover }, place, { run, extras, delay = 0, length = 620, li
     : [from, { translate: '0px 0px', scale: '1' }], delay, end, lift ? 'linear' : IN_OUT);
 }
 
-const inSight = (page, win) => standing(page).filter(item => !item.el.closest('.shelf-ghost')).map(item => ({ ...item, now: shape(item.el) })).filter(item => onScreen(item.now, win)).slice(0, MOVES);
+const inSight = (page, win) => standing(page).filter(item => item.el.offsetWidth && !item.el.closest('.shelf-ghost, .shelf-panel, .shelf-flight')).map(item => ({ ...item, now: shape(item.el) })).filter(item => onScreen(item.now, win)).slice(0, MOVES);
 const shelvesOf = root => [...root.querySelectorAll('.shelf')];
 
 // Home to Library: the book you are reading shrinks onto its shelf, the others slide in after it.
@@ -145,14 +169,19 @@ function enter({ page, win, before, run, extras }) {
   shelvesOf(page).slice(0, 5).forEach((shelf, row) => {
     run(shelf.querySelector('.shelf-top'), [{ transform: 'translateX(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], row * 90, 360 + row * 90, OUT);
     run(shelf.querySelector('.shelf-edge'), [{ transform: 'translateX(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], row * 90, 360 + row * 90, OUT);
-    [...shelf.querySelectorAll('.shelf-row > li, .shelf-grid > li, .shelf-hint, .shelf-first')].slice(0, 9).forEach((li, i) => {
-      if (before.has(li.querySelector('.shelf-book')?.dataset.bookId)) return;
-      const delay = 160 + row * 120 + i * 35;
+    [...shelf.querySelectorAll('.shelf-row > li:not([hidden], .shelf-add), .shelf-grid > li, .shelf-hint, .shelf-first')].slice(0, 24).forEach((li, i) => {
+      if (before.has(li.querySelector('[data-book-id]')?.dataset.bookId)) return;
+      const delay = 160 + row * 120 + Math.min(i, 9) * 35;
       run(li, [{ translate: '150px 0px', opacity: 0 }, { translate: '0px 0px', opacity: 1 }], delay, delay + 480, OUT);
     });
   });
-  const front = inSight(page, win).find(item => item.cover && before.has(item.id));
-  if (front) travel(front, before.get(front.id), { run, extras, length: 700 });
+  // A favourite stands on two shelves: only the first one is the book that was on Home.
+  const arrived = new Set();
+  inSight(page, win).forEach((item, i) => {
+    if (!before.has(item.id) || arrived.has(item.id)) return;
+    arrived.add(item.id);
+    travel(item, before.get(item.id), { run, extras, delay: item.cover ? 0 : Math.min(i * 14, 220), length: 700 });
+  });
 }
 
 // A book comes off the shelf, turns to face you, and its shelf comes down to join it.
@@ -175,10 +204,16 @@ function pull({ page, before, ghost, run, extras, id }) {
 // The same way home. The flying copy hands over to the real book when it lands.
 function back({ page, before, ghost, run, extras, id }) {
   const old = haunt({ page, ghost, extras, top: lineUp(before) });
-  const place = [...before.values()].find(item => item.id === id && item.cover);
   if (old) run(old, [{ opacity: 1 }, { opacity: 0 }], 0, 240, 'ease-out');
   run(page.querySelector('#shelfBody'), [{ opacity: 0 }, { opacity: 1 }], 60, 380);
-  const target = standing(page).find(item => item.id === id && !item.el.closest('.shelf-ghost'));
+  flyHome({ page, before, run, extras, id });
+}
+
+// A book in the air back to its shelf, from where it stood in `before`.
+function flyHome({ page, before, run, extras, id, from }) {
+  const place = before.get(`/${id}`) || [...before.values()].find(item => item.id === id && item.cover);
+  const homes = standing(page).filter(item => item.id === id && item.el.offsetWidth && !item.el.closest('.shelf-ghost, .shelf-panel'));
+  const target = homes.find(item => item.shelf === from) || homes[0];
   if (!place || !target) return;
   const flight = page.ownerDocument.createElement('div');
   flight.className = 'shelf-flight';
@@ -205,6 +240,38 @@ function back({ page, before, ghost, run, extras, id }) {
   run(target.el, [{ opacity: 0 }, { opacity: 1 }], 619, 620);
 }
 
+// Wide screens: the panel slides in beside the shelves and the book flies over to it. With a book
+// out already, that one goes home at the same time.
+const panelSides = panel => [panel.querySelector('.panel-wall'), ...panel.querySelectorAll('.shelf-top, .shelf-edge')];
+const panelWords = panel => panel.querySelectorAll('.shelf-words, .panel-close, .panel-keys');
+function reflow({ page, win, before, run, extras, except = [] }) {
+  inSight(page, win).forEach(item => {
+    const place = before.get(`${item.shelf}/${item.id}`);
+    if (place && !except.includes(item.id) && place.cover === item.cover) travel(item, place, { run, extras, length: 480 });
+  });
+}
+function out({ page, win, before, ghost, run, extras, id, from, old, oldFrom }) {
+  const panel = page.querySelector('.shelf-panel');
+  if (!panel) return;
+  if (!ghost) panelSides(panel).forEach(el => run(el, [{ transform: `translateX(${panel.offsetWidth}px)` }, { transform: 'none' }], 0, 460, OUT));
+  panelWords(panel).forEach(el => run(el, [{ opacity: 0, translate: '0px 10px' }, { opacity: 1, translate: '0px 0px' }], ghost ? 260 : 380, ghost ? 560 : 700, OUT));
+  const place = before.get(`${from || ''}/${id}`) || before.get(id);
+  if (place) travel({ el: panel.querySelector('.book-3d'), cover: true }, place, { run, extras, length: 780 });
+  if (old) flyHome({ page, before, run, extras, id: old, from: oldFrom });
+  reflow({ page, win, before, run, extras, except: [id, old] });
+}
+function putIn({ page, win, before, ghost, run, extras, id, from }) {
+  if (ghost) {
+    linger(ghost).querySelectorAll('.shelf-stage').forEach(el => { el.style.visibility = 'hidden'; });
+    page.append(ghost);
+    extras.push(ghost);
+    panelSides(ghost).forEach(el => run(el, [{ transform: 'none' }, { transform: `translateX(${ghost.offsetWidth}px)` }], 60, 480, IN_OUT));
+    panelWords(ghost).forEach(el => run(el, [{ opacity: 1 }, { opacity: 0 }], 0, 160));
+  }
+  flyHome({ page, before, run, extras, id, from });
+  reflow({ page, win, before, run, extras, except: [id] });
+}
+
 // The other shelves make room, and the books on this one turn their covers to you.
 function open({ page, win, before, ghost, run, extras, key }) {
   const old = haunt({ page, ghost, extras, top: lineUp(before) });
@@ -219,10 +286,12 @@ function open({ page, win, before, ghost, run, extras, key }) {
   shelvesOf(page).filter(shelf => !old?.contains(shelf)).slice(0, 6).forEach((shelf, row) => {
     shelf.querySelectorAll('.shelf-top, .shelf-edge').forEach(el => run(el, [{ opacity: 0 }, { opacity: 1 }], 140 + row * 60, 440 + row * 60));
   });
-  inSight(page, win).forEach((item, i) => {
+  const turning = inSight(page, win);
+  const step = Math.min(45, 480 / turning.length);
+  turning.forEach((item, i) => {
     const place = before.get(`${key}/${item.id}`);
-    if (place) travel(item, place, { run, extras, delay: 40 + i * 45, length: 620 });
-    else run(item.el, [{ opacity: 0, translate: '0px 14px' }, { opacity: 1, translate: '0px 0px' }], 260 + i * 30, 560 + i * 30, OUT);
+    if (place) travel(item, place, { run, extras, delay: 40 + i * step, length: 620 });
+    else run(item.el, [{ opacity: 0, translate: '0px 14px' }, { opacity: 1, translate: '0px 0px' }], 260 + i * step * 0.7, 560 + i * step * 0.7, OUT);
   });
 }
 
@@ -259,4 +328,4 @@ function search({ page, win, before, ghost, run, extras }) {
   if (old) run(page.querySelector('#shelfWeb'), [{ opacity: 0 }, { opacity: 1 }], 200, 460);
 }
 
-const SCENES = { enter, pull, back, open, close, arrange, search };
+const SCENES = { enter, pull, back, out, in: putIn, open, close, arrange, search };

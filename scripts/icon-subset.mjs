@@ -8,7 +8,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
-const ICON_RULE = /\.ph(?:-fill)?\.ph-([a-z0-9-]+):before\s*\{[^}]*\}\s*/g;
+const ICON_RULE = /\.ph\.ph-([a-z0-9-]+):before\s*\{[^}]*\}\s*/g;
 
 async function listSources(dir) {
   const entries = await readdir(dir, { withFileTypes: true });

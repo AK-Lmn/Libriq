@@ -6,6 +6,7 @@ const source = readFileSync(new URL('../frontend/js/features/help/helpPage.js', 
 
 test('Help page describes only shelf controls that exist', () => {
   assert.doesNotMatch(source, /orbit|zoom|pinch|cedar|3D controls/i);
-  assert.match(source, /Bookshelf spine layout/);
+  assert.doesNotMatch(source, /spine layout|Grid view|<kbd>V<|<kbd>\?</i);
+  assert.match(source, /Use Arrange to change/);
   assert.match(source, /drag the book or use the arrow keys/);
 });

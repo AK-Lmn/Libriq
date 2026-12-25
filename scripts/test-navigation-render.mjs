@@ -196,7 +196,7 @@ globalThis.Storage = {
 globalThis.LibriqStorage = globalThis.Storage;
 const { Storage: NativeStorage } = await import('../frontend/js/storage.js');
 Object.assign(NativeStorage, globalThis.Storage);
-globalThis.Library = { renderBookCard: () => document.createElement ? document.createElement('div') : ({}) };
+globalThis.Library = {};
 globalThis.Search = { open: () => {}, close: () => {}, init: () => {} };
 const firebaseState = { available: false, ready: true, user: null, restoringSession: false };
 globalThis.LibriqFirebase = {
@@ -308,8 +308,7 @@ const main = document.getElementById('mainContent');
 
 const checks = [
   ['dashboard', 'dashboardPage', 'dashboard-page', ['what are you reading?', 'your shelf'], () => nav.goTo('dashboard')],
-  ['library', 'libraryPage', null, ['my library', 'personal collection'], () => nav.goTo('library')],
-  ['reading', 'statusPage', null, ['reading now', 'currently reading', 'reading queue'], () => nav.goTo('reading')],
+  // The Library measures itself, so it is checked in a browser (test-library-*-browser.mjs).
   ['settings', 'settingsPage', null, ['settings', 'app preferences'], () => nav.goTo('settings')],
   ['boot', 'session-page', null, ['opening libriq'], () => nav.goTo('boot')],
 ];
@@ -532,65 +531,6 @@ firebaseState.restoringSession = true;
 nav.routeAfterAuthReady();
 if (nav.currentPage === 'session') {
   throw new Error('restoring session should not route to sign-in screen');
-}
-
-const sampleBooks = [
-  {
-    id: 'reading-1',
-    title: 'Alpha Sample',
-    author: 'Author One',
-    status: LIBRIQ.STATUS.READING,
-    currentPage: 42,
-    pageCount: 300,
-    rating: null,
-    genres: ['Fiction'],
-    isFavorite: false,
-  },
-  {
-    id: 'wishlist-1',
-    title: 'Beta Sample',
-    author: 'Author Two',
-    status: LIBRIQ.STATUS.WISHLIST,
-    currentPage: 0,
-    pageCount: 240,
-    rating: null,
-    genres: ['Memoir'],
-    isFavorite: false,
-  },
-  {
-    id: 'finished-1',
-    title: 'Delta Sample',
-    author: 'Author Three',
-    status: LIBRIQ.STATUS.FINISHED,
-    currentPage: 240,
-    pageCount: 240,
-    rating: 5,
-    genres: ['Design'],
-    isFavorite: true,
-  },
-];
-
-for (const book of sampleBooks) {
-  const card = Library.renderBookCard(book);
-  const html = String(card?.innerHTML || '');
-  const label = {
-    reading: 'Reading',
-    wishlist: 'Want to Read',
-    finished: 'Finished',
-  }[book.status];
-  const className = {
-    reading: 'badge-reading',
-    wishlist: 'badge-wishlist',
-    finished: 'badge-finished',
-  }[book.status];
-  const badgeMatch = html.match(new RegExp(`<span class="badge ${className}">\\s*(?:<span[^>]*><\\/span>)?\\s*([^<]+)\\s*</span>`));
-  if (!badgeMatch) {
-    throw new Error(`status badge not found for ${book.id}`);
-  }
-  const badgeText = badgeMatch[1].replace(/\s+/g, ' ').trim();
-  if (badgeText !== label) {
-    throw new Error(`status badge text "${badgeText}" did not match "${label}" for ${book.id}`);
-  }
 }
 
 console.log('navigation render smoke test passed');

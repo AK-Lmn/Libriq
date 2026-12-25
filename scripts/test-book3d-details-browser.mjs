@@ -30,15 +30,10 @@ const fixture = `<!doctype html><html lang="en" data-theme="dark"><head><meta na
   window.showBook = data => { book = structuredClone(data); details.render(book.id); return document.fonts.ready; };
   window.closeBook = () => details.close();
 
-  const memory = new Map();
-  const stateStorage = {getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value))};
   let shelfBooks = [];
-  const libraryPage = createLibraryPage({storage: {getBooks: () => shelfBooks}, library: {renderBookCard: () => document.createElement('div')},
-    utils: Utils, constants: LIBRIQ, actions: {stateStorage, showBookDetails: () => {}}});
+  const libraryPage = createLibraryPage({storage: {getBooks: () => shelfBooks}});
   window.importToShelf = (books, notice) => {
     shelfBooks = books;
-    stateStorage.setItem('libriq_library_view', 'grid');
-    stateStorage.setItem('libriq_library_query', 'zzz');
     libraryPage.openShelf({notice});
     libraryPage({root: document.getElementById('mainContent')});
   };
@@ -185,15 +180,12 @@ try {
   await page.evaluate(books => window.importToShelf(books, 'Your shelf is ready: 12 books added from Goodreads.'), imported);
   await page.evaluate(() => document.fonts.ready);
   const landed = await page.evaluate(() => ({
-    shelfMode: document.getElementById('libraryGrid')?.classList.contains('books-shelf-mode'),
-    spines: document.querySelectorAll('#libraryGrid .book-spine').length,
+    books: document.querySelectorAll('#libraryPage [data-action="take-out"]').length,
     note: document.getElementById('libraryReadyNote')?.textContent.trim(),
     role: document.getElementById('libraryReadyNote')?.getAttribute('role'),
     focused: document.activeElement?.id,
-    query: document.getElementById('librarySearchInput')?.value,
-    shelfButtonActive: document.querySelector('[data-action="set-library-view"][data-view="shelf"]')?.classList.contains('active'),
   }));
-  assert.deepEqual(landed, { shelfMode: true, spines: 12, note: 'Your shelf is ready: 12 books added from Goodreads.', role: 'status', focused: 'libraryReadyNote', query: '', shelfButtonActive: true });
+  assert.deepEqual(landed, { books: 12, note: 'Your shelf is ready: 12 books added from Goodreads.', role: 'status', focused: 'libraryReadyNote' });
   await page.screenshot({ path: path.join(output, 'shelf-ready.png') });
   await page.evaluate(() => window.rerenderLibrary());
   assert.equal(await page.locator('#libraryReadyNote').count(), 0, 'the ready line shows once');

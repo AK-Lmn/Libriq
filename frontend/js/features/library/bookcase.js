@@ -1,16 +1,43 @@
-// Brings the bookcase to life on phones: opening shelves, taking books out, arranging and
+// Brings the bookcase to life: opening shelves, taking books out, arranging and
 // searching. bookcaseView.js draws; bookcaseMotion.js plays the way from one view to the next.
 import { fitCoverShape } from '../../shared/coverShape.js';
 import { readCoverColor } from '../../shared/coverColor.js';
 import { MIN_SEARCH_LENGTH } from '../../shared/searchQuery.js';
+import { clearSidebarSearch } from '../../sidebarSearch.js';
 import { clearStatusBar, paintRoom, tintStatusBar, watchSpines, watchTheme } from '../dashboard/homeRoom.js';
-import { bookcaseModel, COVER_BATCH, renderArrange, renderBody, renderBookcase, renderFound, SHELF_BATCH } from './bookcaseView.js';
+import { bookcaseModel, COVER_BATCH, renderArrange, renderBody, renderBookcase, renderFound, renderHead, SHELF_BATCH } from './bookcaseView.js';
 import { captureBooks, captureHome, playScene, stopScene } from './bookcaseMotion.js';
 import { createArrangement } from './shelves.js';
 
 const TYPING = 400; // ms of quiet before the web is searched
 const COLORS_AT_ONCE = 150; // covers read when books are put in colour order
 const fresh = () => ({ status: null, open: null, query: null, pulledId: null, from: null, limit: 0, found: null, notice: '', arranging: false });
+
+// Phones get their own way of showing a book that is taken out, and of searching.
+const WIDE = '(min-width: 769px)';
+const STATUS_PAGE = { reading: 'reading', wishlist: 'wishlist', favorites: 'favorites', dnf: 'abandoned' };
+// Kept in step with bookcase.css: the panel, the sides of a shelf, a cover and a book with words.
+const panelWidth = win => (win.innerWidth < 1100 ? 0 : Math.min(430, win.innerWidth * 0.3)); // narrower, it lies on top
+const [SIDES, COVER, TOLD] = [104, 134, 330];
+
+// A wide shelf holds what fits; the rest is behind "All". Reads first, then writes.
+export function fitRow(row) {
+  const items = [...row.children];
+  const rest = items.find(li => li.matches('.shelf-rest'));
+  const add = items.find(li => li.matches('.shelf-add'));
+  const books = items.filter(li => li !== rest && li !== add);
+  books.forEach(li => { li.hidden = false; });
+  if (rest) rest.hidden = false;
+  const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+  const taken = li => (li ? li.offsetWidth + gap : 0);
+  const room = row.clientWidth - parseFloat(getComputedStyle(row).paddingRight) - taken(add);
+  const ends = books.map(li => li.offsetLeft + li.offsetWidth);
+  const drawnAll = !rest || Number(/\d+/.exec(rest.textContent)?.[0]) === books.length;
+  const fits = drawnAll && ends.every(end => end <= room);
+  const limit = fits ? Infinity : room - taken(rest);
+  if (rest) rest.hidden = fits;
+  books.forEach((li, i) => { li.hidden = i > 0 && ends[i] > limit; });
+}
 
 export function createBookcase({ storage, actions = {} }) {
   const arrangement = createArrangement();
@@ -25,7 +52,9 @@ export function createBookcase({ storage, actions = {} }) {
     const doc = main.ownerDocument;
     const win = doc.defaultView;
     const topbar = doc.querySelector('.mobile-topbar');
-    const home = refresh ? null : captureHome(main);
+    const wide = Boolean(win.matchMedia?.(WIDE).matches);
+    const field = wide && !status ? doc.getElementById('sidebarSearchInput') : null;
+    const home = refresh ? null : captureHome(main, wide);
     // Between the Library and a status page the books you were looking at move to their new place.
     const left = !refresh && state.status !== status ? main.querySelector('#libraryPage.bookcase') : null;
     const move = left && { kind: status ? 'open' : 'close', key: status || state.status, before: captureBooks(left), ghost: left.querySelector('#shelfBody') };
@@ -39,7 +68,15 @@ export function createBookcase({ storage, actions = {} }) {
     let searchTimer = 0;
     let sheet = null;
 
-    const model = () => bookcaseModel(storage.getBooks(), arrangement.get(), state);
+    if (field?.value.trim()) state.query = field.value;
+    else if (wide) Object.assign(state, { query: null, found: null });
+
+    const measure = () => {
+      if (!wide) return { wide };
+      const room = main.clientWidth - SIDES - (state.pulledId ? panelWidth(win) : 0);
+      return { wide, across: Math.max(2, Math.floor((room + 24) / COVER)), told: Math.max(1, Math.floor(room / TOLD)) };
+    };
+    const model = () => bookcaseModel(storage.getBooks(), arrangement.get(), { ...state, ...measure() });
     const page = () => main.querySelector('#libraryPage');
     const find = (selector, id) => [...main.querySelectorAll(selector)].find(el => el.dataset.bookId === id || el.dataset.shelf === id);
     const scrollTo = top => win.scrollTo({ top, behavior: 'instant' });
@@ -50,6 +87,7 @@ export function createBookcase({ storage, actions = {} }) {
       const el = page();
       el.querySelectorAll('.shelf-book').forEach(fitCoverShape);
       stopSpines();
+      if (wide) el.querySelectorAll('.shelf-row').forEach(fitRow);
       stopSpines = watchSpines(el, doc);
       moreWatch?.disconnect();
       const row = el.querySelector('#shelfMore');
@@ -78,15 +116,19 @@ export function createBookcase({ storage, actions = {} }) {
     // From one view to the next: note where the books are, draw the new view, play the way there.
     const go = (change, kind, detail = {}) => {
       const el = page();
+      const midway = kind === 'arrange' ? captureBooks(el) : null; // rearranged again on the way: go on from there
       stopScene(el);
       const view = el.dataset.view;
-      const before = captureBooks(el);
-      const ghost = el.querySelector('#shelfBody');
-      if (kind !== 'back' && kind !== 'close') scrolls[view] = win.scrollY;
+      const before = midway || captureBooks(el);
+      const beside = kind === 'out' || kind === 'in'; // the shelves stay, only the panel changes
+      const ghost = el.querySelector(beside ? '.shelf-panel' : '#shelfBody');
+      const top = win.scrollY;
+      if (kind !== 'back' && kind !== 'close') scrolls[view] = top;
       if (kind === 'arrange') el.querySelectorAll('.shelf-row').forEach(row => { row.scrollLeft = 0; });
       Object.assign(state, { notice: '', limit: 0 }, change);
       const now = draw();
-      if (kind !== 'arrange') scrollTo(kind === 'back' || kind === 'close' ? scrolls[now.view] || 0 : 0);
+      if (beside) scrollTo(top);
+      else if (kind !== 'arrange') scrollTo(kind === 'back' || kind === 'close' ? scrolls[now.view] || 0 : 0);
       playScene(page(), { kind, before, ghost, ...detail });
       return now;
     };
@@ -102,20 +144,36 @@ export function createBookcase({ storage, actions = {} }) {
     const takeOut = el => {
       const id = el.dataset.bookId;
       const from = el.closest('[data-shelf]')?.dataset.shelf || (state.open ?? null);
-      const swap = Boolean(state.pulledId);
-      const now = go({ pulledId: id, from: swap ? state.from : from, limit: state.limit }, 'pull', { id });
+      const old = state.pulledId;
+      const now = wide
+        ? go({ pulledId: id, from, limit: state.limit }, 'out', { id, from, old, oldFrom: state.from })
+        : go({ pulledId: id, from: old ? state.from : from, limit: state.limit }, 'pull', { id });
       if (!now.pulled) return;
       say(`${now.pulled.title}, off the shelf`);
       main.querySelector('#shelfWords .home-btn')?.focus({ preventScroll: true });
     };
 
     const putBack = () => {
-      const id = state.pulledId;
-      go({ pulledId: null, from: null, limit: state.limit }, 'back', { id });
-      find('.home-spine, .shelf-book', id)?.focus({ preventScroll: true });
+      const { pulledId: id, from } = state;
+      go({ pulledId: null, from: null, limit: state.limit }, wide ? 'in' : 'back', { id, from });
+      const shelf = from && find('.shelf', from);
+      const books = [...(shelf || main).querySelectorAll('.home-spine, .shelf-book')];
+      (books.find(el => el.dataset.bookId === id) || find('.home-spine, .shelf-book', id))?.focus({ preventScroll: true });
+    };
+
+    // Arrow keys walk along the shelf while a book is out.
+    const takeNext = step => {
+      const now = model();
+      const books = now.view === 'search' ? now.matches : now.from?.books || [];
+      const next = books[books.indexOf(now.pulled) + step];
+      if (!next) return;
+      const shelf = now.from && find('.shelf', now.from.key);
+      const el = [...(shelf || main).querySelectorAll('.home-spine, .shelf-book')].find(book => book.dataset.bookId === next.id);
+      if (el) takeOut(el);
     };
 
     const openShelf = key => {
+      if (wide && STATUS_PAGE[key]) return actions.navigate?.(STATUS_PAGE[key]); // the ribbon goes along
       const now = go({ open: key, query: null, found: null }, 'open', { key });
       say(`${now.opened?.name || 'Library'} opened`);
       main.querySelector('.shelf-back')?.focus({ preventScroll: true });
@@ -152,6 +210,12 @@ export function createBookcase({ storage, actions = {} }) {
       const was = el.dataset.view;
       stopScene(el);
       const before = captureBooks(el);
+      if (wide) {
+        Object.assign(state, { pulledId: null, from: null, notice: '' });
+        el.querySelector('.shelf-panel')?.remove();
+        delete el.dataset.pulled;
+        if (was !== 'search') scrolls.beforeSearch = win.scrollY;
+      }
       state.query = value;
       search();
       const now = model();
@@ -160,9 +224,16 @@ export function createBookcase({ storage, actions = {} }) {
       body.innerHTML = renderBody(now);
       old.replaceWith(body);
       el.dataset.view = now.view;
+      if (wide) {
+        el.style.setProperty('--across', now.across);
+        const head = doc.createElement('div');
+        head.innerHTML = renderHead(now);
+        el.querySelector('.shelf-head').replaceWith(head.firstElementChild);
+      }
       markDrawn(renderBookcase(now));
       dress(now);
       if (now.view === 'search') scrollTo(0);
+      else if (wide && was === 'search') scrollTo(scrolls.beforeSearch || 0);
       playScene(el, { kind: 'search', before, ghost: was === now.view ? null : old });
       if (now.query) say(`${now.matches.length} on your shelves`);
     };
@@ -178,13 +249,15 @@ export function createBookcase({ storage, actions = {} }) {
       main.querySelector('#librarySearchInput')?.focus();
     };
     const closeSearch = () => {
+      if (wide) return clearSidebarSearch(doc);
       win.clearTimeout(searchTimer);
       go({ query: null, found: null }, 'close');
       scrollTo(scrolls.beforeSearch || 0);
       doc.getElementById('mobileSearchBtn')?.focus({ preventScroll: true });
     };
 
-    // The arrange sheet is a real dialog: it keeps the focus, and Escape closes it.
+    // The arrange sheet is a real dialog: it keeps the focus, and Escape closes it. On wide screens
+    // it hangs from its button and stays open, so you can watch the shelves change.
     const closeSheet = () => { sheet?.close(); };
     const openSheet = ({ again = false } = {}) => {
       sheet?.remove();
@@ -192,7 +265,13 @@ export function createBookcase({ storage, actions = {} }) {
       sheet.className = 'arrange';
       sheet.id = 'arrangeSheet';
       sheet.setAttribute('aria-labelledby', 'arrangeTitle');
-      sheet.innerHTML = renderArrange(arrangement.get(), { orderOnly: Boolean(state.status) });
+      sheet.innerHTML = renderArrange(arrangement.get(), { orderOnly: Boolean(state.status), wide });
+      const anchor = wide && main.querySelector('.shelf-arrange')?.getBoundingClientRect();
+      if (anchor) {
+        sheet.classList.add('arrange--hung');
+        sheet.style.top = `${anchor.bottom + 10}px`;
+        sheet.style.right = `${doc.documentElement.clientWidth - anchor.right}px`;
+      }
       sheet.addEventListener('click', event => {
         if (event.target === sheet) return closeSheet(); // the dimmed page behind it
         const button = event.target.closest('button');
@@ -204,6 +283,7 @@ export function createBookcase({ storage, actions = {} }) {
         if (target !== sheet) return; // opened again before this one had finished closing
         sheet = null;
         state.arranging = false;
+        if (wide) main.querySelector('.shelf-arrange')?.focus({ preventScroll: true });
       });
       if (again) sheet.style.animation = 'none';
       state.arranging = true;
@@ -212,18 +292,23 @@ export function createBookcase({ storage, actions = {} }) {
     };
 
     const arrange = async (name, value) => {
-      closeSheet();
+      if (!wide) closeSheet();
       const changed = arrangement.get()[name] !== value;
       arrangement.set({ [name]: value });
       if (changed) go(name === 'by' ? { open: null } : {}, 'arrange');
-      main.querySelector('.shelf-arrange')?.focus({ preventScroll: true });
+      if (wide) sheet?.querySelectorAll(`[data-name="${name}"]`).forEach(el => el.setAttribute('aria-pressed', String(el.dataset.value === value)));
+      else main.querySelector('.shelf-arrange')?.focus({ preventScroll: true });
       if (value !== 'color') return;
       // Covers not seen yet have no colour of their own. Read them, then put the books right.
-      const { opened, shelves } = model();
-      const shown = (opened ? [opened] : shelves.slice(0, SHELF_BATCH)).flatMap(shelf => shelf.books).slice(0, COLORS_AT_ONCE);
-      const read = await Promise.all(shown.map(book => readCoverColor(book, { doc })));
+      const shown = () => {
+        const { opened, shelves } = model();
+        return (opened ? [opened] : shelves.slice(0, SHELF_BATCH)).flatMap(shelf => shelf.books).slice(0, COLORS_AT_ONCE);
+      };
+      const order = () => shown().map(book => book.id).join();
+      const was = order();
+      await Promise.all(shown().map(book => readCoverColor(book, { doc })));
       const { view } = model();
-      if (live && read.some(Boolean) && arrangement.get().sort === 'color' && ['shelves', 'open'].includes(view)) go({}, 'arrange');
+      if (live && order() !== was && arrangement.get().sort === 'color' && ['shelves', 'open'].includes(view)) go({}, 'arrange');
     };
 
     const handlers = {
@@ -269,7 +354,12 @@ export function createBookcase({ storage, actions = {} }) {
       doc.activeElement?.blur?.(); // puts the phone's keyboard away
     };
     const onKeyDown = event => {
-      if (event.key !== 'Escape' || !page()?.contains(event.target)) return;
+      if (!page()?.contains(event.target)) return;
+      if (wide && state.pulledId && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+        event.preventDefault();
+        return takeNext(event.key === 'ArrowRight' ? 1 : -1);
+      }
+      if (event.key !== 'Escape') return;
       const back = state.pulledId ? putBack : state.query !== null ? closeSearch : state.open || state.status ? closeShelf : null;
       if (!back) return;
       event.stopPropagation();
@@ -284,7 +374,23 @@ export function createBookcase({ storage, actions = {} }) {
       openSearch();
     };
 
+    const onField = () => type(field.value.trim() ? field.value : null);
+    let shape = JSON.stringify(measure());
+    let across = main.clientWidth;
+    const onResize = () => {
+      if (main.clientWidth === across) return;
+      across = main.clientWidth;
+      const now = JSON.stringify(measure());
+      if (now !== shape) { const top = win.scrollY; draw(); scrollTo(top); }
+      else page()?.querySelectorAll('.shelf-row').forEach(fitRow);
+      shape = now;
+    };
+
     main.addEventListener('click', onClick, true);
+    field?.addEventListener('input', onField);
+    // The page itself, not the window: the sidebar appearing takes room too.
+    const roomWatch = wide && win.ResizeObserver ? new win.ResizeObserver(onResize) : null;
+    roomWatch?.observe(main);
     main.addEventListener('input', onInput);
     main.addEventListener('submit', onSubmit);
     main.addEventListener('keydown', onKeyDown);
@@ -316,7 +422,7 @@ export function createBookcase({ storage, actions = {} }) {
       (again.find(el => el.closest('[data-row]')?.dataset.row === row) || again[0])?.focus({ preventScroll: true });
     }
     if (state.arranging) openSheet({ again: true }); // a redraw, from a sync say, leaves it open
-    if (state.found?.status === 'busy') search();
+    if (state.found?.status === 'busy' || (wide && state.query && !state.found)) search();
     if (!refresh) playScene(page(), move || { kind: 'enter', before: home });
     if (state.notice && !refresh) main.querySelector('#libraryReadyNote')?.focus({ preventScroll: true });
 
@@ -330,6 +436,8 @@ export function createBookcase({ storage, actions = {} }) {
       topbar?.removeAttribute('data-away');
       topbar?.removeEventListener('click', onTopbar, true);
       main.removeEventListener('click', onClick, true);
+      field?.removeEventListener('input', onField);
+      roomWatch?.disconnect();
       main.removeEventListener('input', onInput);
       main.removeEventListener('submit', onSubmit);
       main.removeEventListener('keydown', onKeyDown);

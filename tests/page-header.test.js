@@ -19,13 +19,11 @@ test('pageHeader keeps page-specific hooks for layout and scripts', () => {
   assert.match(html, /<header class="page-header status-header"><div class="page-heading status-heading"><h1 class="page-title">Reading<\/h1><span class="note">DNF<\/span>/);
 });
 
-// Home is a room with no title bar (home-view.test.js). Every other signed-in page opens with the shared header and no label above the
+// Home and the Library are rooms with a look of their own (home-view.test.js, bookcase-view.test.js). Every other signed-in page opens with the shared header and no label above the
 // title, so headers look and read the same from page to page.
 test('app pages use the shared header and no eyebrow label', async () => {
   const pages = [
     'frontend/js/features/recommendations/recommendationsPage.js',
-    'frontend/js/features/library/libraryPage.js',
-    'frontend/js/features/library/libraryShelvesPage.js',
     'frontend/js/features/statistics/statisticsPage.js',
     'frontend/js/features/activity/activityPage.js',
     'frontend/js/features/goals/goalsPage.js',
@@ -49,7 +47,7 @@ test('one page frame sets the width, gutter and top padding of every page', asyn
   assert.match(css, /--page-gutter:/);
   assert.match(css, /--page-top:/);
   assert.match(css, /--page-max:/);
-  for (const id of ['dashboardPage', 'libraryPage', 'statusPage', 'statsPage', 'activityPage', 'goalsPage', 'quotesPage', 'settingsPage', 'profilePage', 'helpPage', 'recommendationsPage']) {
+  for (const id of ['dashboardPage', 'libraryPage', 'statsPage', 'activityPage', 'goalsPage', 'quotesPage', 'settingsPage', 'profilePage', 'helpPage', 'recommendationsPage']) {
     assert.match(css, new RegExp(`#${id}\\b`), `${id} is in the page frame`);
   }
   assert.match(css, /max-width:\s*var\(--page-max\)/);

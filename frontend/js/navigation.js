@@ -10,13 +10,13 @@ import { LibriqFirebase } from './firebase-client.js';
 import { LibriqCloudBackup } from './cloudBackup.js';
 import { Router } from './app/router.js';
 import { Motion, motionAllowed } from './motion.js';
+import { initSidebarSearch, resetSidebarSearch } from './sidebarSearch.js';
 import { paintRoom } from './features/dashboard/homeRoom.js';
 import { createDashboardPage } from './features/dashboard/dashboardPage.js';
 import { createLibraryPage, shelfReadyMessage } from './features/library/libraryPage.js';
 import { createActivityPage } from './features/activity/activityPage.js';
 import { createHelpPage } from './features/help/helpPage.js';
 import { createGoalsPage } from './features/goals/goalsPage.js';
-import { createLibraryShelvesPage } from './features/library/libraryShelvesPage.js';
 import { createStatisticsPage } from './features/statistics/statisticsPage.js';
 import { createSettingsPage } from './features/settings/settingsPage.js';
 import { createRecommendationsPage } from './features/recommendations/recommendationsPage.js';
@@ -241,7 +241,6 @@ export const Navigation = (() => {
     },
     addFound: book => Library.showAddModal(book),
     importBackup: () => promptImportData(),
-    clearSearch: () => libraryFeature.clearSearch(),
     showBookDetails: (bookId) => Library.showDetailsModal(bookId),
     updateProgress: (bookId) => Library.showProgressModal(bookId),
     dismissOnboarding: () => {
@@ -273,7 +272,6 @@ export const Navigation = (() => {
       if (input) input.value = yearly;
     },
     refreshGoals: () => goalsFeature(),
-    getLibraryState: () => libraryFeature.getState(),
     buildMonthlyChart,
     buildGenreRow,
     isOnline: () => globalThis.navigator?.onLine !== false,
@@ -405,8 +403,7 @@ export const Navigation = (() => {
     },
   };
   const goalsFeature = createGoalsPage({ storage: Storage, utils: Utils, actions: featureActions });
-  const libraryFeature = createLibraryPage({ storage: Storage, library: Library, utils: Utils, constants: LIBRIQ, actions: featureActions });
-  const libraryShelvesFeature = createLibraryShelvesPage({ storage: Storage, library: Library, utils: Utils, actions: featureActions });
+  const libraryFeature = createLibraryPage({ storage: Storage, actions: featureActions });
   const statisticsFeature = createStatisticsPage({ storage: Storage, utils: Utils, constants: LIBRIQ, actions: featureActions });
   const quotesFeature = createQuotesPage({ storage: Storage, utils: Utils, actions: featureActions });
   const kindleImportService = createKindleImportService({
@@ -479,17 +476,16 @@ export const Navigation = (() => {
   const recommendationsFeature = createRecommendationsPage({ storage: Storage, library: Library, bookApi: BookAPI, utils: Utils, constants: LIBRIQ, actions: featureActions });
   profileFeature = createProfilePage({ storage: Storage, utils: Utils, constants: LIBRIQ, actions: featureActions });
 
-  const statusPage = status => libraryFeature.forStatus(status, () => libraryShelvesFeature.renderStatusPage(status));
   const pages = {
-    abandoned: statusPage(LIBRIQ.STATUS.DNF),
+    abandoned: libraryFeature.forStatus(LIBRIQ.STATUS.DNF),
     boot:      () => renderBootPage(),
     session:   () => renderSessionChoicePage(),
     dashboard: createDashboardPage({ dashboard: Dashboard, actions: featureActions }),
     library:   libraryFeature,
-    reading:   statusPage(LIBRIQ.STATUS.READING),
-    wishlist:  statusPage(LIBRIQ.STATUS.WISHLIST),
-    finished:  statusPage(LIBRIQ.STATUS.FINISHED),
-    favorites: statusPage('favorites'),
+    reading:   libraryFeature.forStatus(LIBRIQ.STATUS.READING),
+    wishlist:  libraryFeature.forStatus(LIBRIQ.STATUS.WISHLIST),
+    finished:  libraryFeature.forStatus(LIBRIQ.STATUS.FINISHED),
+    favorites: libraryFeature.forStatus('favorites'),
     stats:     statisticsFeature,
     activity:  createActivityPage({ storage: Storage, utils: Utils, actions: featureActions }),
     quotes:    quotesFeature,
@@ -500,14 +496,29 @@ export const Navigation = (() => {
     settings:  settingsFeature,
   };
 
-  // The bookmark in the menu bar slides from the tab you leave to the one you open.
+  // The bookmark slides from the page you leave to the one you open: along the menu bar on
+  // phones, up and down the sidebar on wider screens.
   function slideRibbon(from, to) {
     if (!from || !to || from === to || !motionAllowed(window)) return;
-    const shift = from.getBoundingClientRect().left - to.getBoundingClientRect().left;
-    if (!shift) return; // no menu bar at this width
+    const [was, now] = [from.getBoundingClientRect(), to.getBoundingClientRect()];
+    if (!was.width || !now.width) return; // this menu isn't shown at this width
     const timing = { duration: 420, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', pseudoElement: '::before' };
-    to.animate?.([{ transform: `translateX(${shift}px) scaleY(1)` }, { transform: 'translateX(0) scaleY(1)' }], timing);
+    to.animate?.([{ transform: `translate(${was.left - now.left}px, ${was.top - now.top}px)` }, { transform: 'none' }], timing);
     from.animate?.([{ opacity: 0 }, { opacity: 0 }], timing);
+  }
+
+  function markActive(selector, isActive) {
+    let leaving = null;
+    let opening = null;
+    Utils.$$(selector).forEach(el => {
+      const active = isActive(el.dataset.tab || el.dataset.page);
+      if (el.classList.contains('active')) leaving = el;
+      if (active) opening = el;
+      el.classList.toggle('active', active);
+      if (active) el.setAttribute('aria-current', 'page');
+      else el.removeAttribute('aria-current');
+    });
+    slideRibbon(leaving, opening);
   }
 
   const router = new Router({
@@ -518,28 +529,16 @@ export const Navigation = (() => {
       applyAuthShellStateForPage(name);
       applyNavigationChrome(name);
 
-      Utils.$$('.nav-item').forEach(el => {
-        const active = el.dataset.page === name;
-        el.classList.toggle('active', active);
-        if (active) el.setAttribute('aria-current', 'page');
-        else el.removeAttribute('aria-current');
-      });
-      let leaving = null;
-      let opening = null;
-      Utils.$$('.mobile-bottom-item').forEach(el => {
-        const tab = el.dataset.tab || el.dataset.page;
-        let active = false;
-        if (tab === 'dashboard' && name === 'dashboard') active = true;
-        else if (tab === 'library' && ['library', 'reading', 'wishlist', 'finished', 'favorites', 'abandoned', 'quotes', 'kindle'].includes(name)) active = true;
-        else if (tab === 'stats' && ['stats', 'goals', 'activity'].includes(name)) active = true;
-        else if (tab === 'settings' && ['settings', 'profile', 'help'].includes(name)) active = true;
-        if (el.classList.contains('active')) leaving = el;
-        if (active) opening = el;
-        el.classList.toggle('active', active);
-        if (active) el.setAttribute('aria-current', 'page');
-        else el.removeAttribute('aria-current');
-      });
-      slideRibbon(leaving, opening);
+      if (name !== 'library') resetSidebarSearch();
+      // Pages without an entry of their own belong to the Library.
+      const entry = ['abandoned', 'quotes'].includes(name) ? 'library' : name;
+      markActive('.nav-item', page => page === entry);
+      const tabs = {
+        library: ['library', 'reading', 'wishlist', 'finished', 'favorites', 'abandoned', 'quotes', 'kindle'],
+        stats: ['stats', 'goals', 'activity'],
+        settings: ['settings', 'profile', 'help'],
+      };
+      markActive('.mobile-bottom-item', tab => Boolean(tab) && (tab === name || Boolean(tabs[tab]?.includes(name))));
       closeMobileSidebar();
     },
     afterNavigate: ({ name, previousRoute, root }) => {
@@ -747,10 +746,6 @@ export const Navigation = (() => {
       const el = document.getElementById(id);
       if (el) el.textContent = count;
     });
-
-    const streak = Storage.getStreak();
-    const streakEl = document.getElementById('streakCount');
-    if (streakEl) streakEl.textContent = streak.current;
   }
 
   function applyTheme() {
@@ -819,11 +814,15 @@ export const Navigation = (() => {
     if (initialized) return;
     initialized = true;
     initializeNavigationChrome(() => _currentPage);
+    initSidebarSearch({ getRoute: () => _currentPage, goTo });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && document.getElementById('sidebar')?.classList.contains('open')) closeMobileSidebar();
     });
     Utils.$$('.nav-item').forEach(btn => {
-      btn.addEventListener('click', () => goTo(btn.dataset.page));
+      btn.addEventListener('click', () => {
+        resetSidebarSearch();
+        goTo(btn.dataset.page);
+      });
     });
 
     Utils.$$('.mobile-bottom-item').forEach(btn => {
@@ -945,7 +944,6 @@ export const Navigation = (() => {
     shouldResumeAccountMode,
     resumeAccountModeIfAllowed,
     clearAccountResume,
-    clearLibrarySearch: () => libraryFeature.clearSearch(),
     clearLocalCache,
     confirmDeleteLibraryData,
     confirmDeleteAccount,

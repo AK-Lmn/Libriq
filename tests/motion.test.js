@@ -36,7 +36,7 @@ test('motion is off for reduced-motion users and for automation', () => {
 test('the entry animations hang off .is-entering, never off every page render', async () => {
   const css = await read('frontend/css/animations.css');
   assert.match(css, /\.page\.is-entering\s*\{[^}]*pageFadeIn/);
-  assert.match(css, /\.page\.is-entering \.books-grid > \.book-card:nth-child\(-n \+ 12\)/);
+  assert.match(css, /\.page\.is-entering \.stat-card:nth-child\(-n \+ 8\)/);
   assert.match(css, /\.page\.is-entering \.progress-fill\s*\{[^}]*fillGrow/s);
   assert.match(css, /@keyframes fillGrow\s*\{\s*from \{ transform: scaleX\(0\)/);
   const base = await read('frontend/css/base.css');
@@ -45,8 +45,8 @@ test('the entry animations hang off .is-entering, never off every page render', 
 
 test('the stagger is capped so a long list never makes people wait', async () => {
   const css = await read('frontend/css/animations.css');
-  const delays = [...css.matchAll(/\.books-grid > \.book-card:nth-child\((\d+)\) \{ animation-delay: (\d+)ms/g)].map(m => Number(m[2]));
-  assert.equal(delays.length, 12);
+  const delays = [...css.matchAll(/\.is-entering \.stat-card:nth-child\([^)]*\) \{ animation-delay: (\d+)ms/g)].map(m => Number(m[1]));
+  assert.equal(delays.length, 5);
   assert.ok(Math.max(...delays) + 350 <= 800, 'last card should finish within 800ms of navigation');
 });
 

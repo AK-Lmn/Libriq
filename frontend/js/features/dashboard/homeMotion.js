@@ -121,7 +121,9 @@ function pull({ page, scene: { id }, run, extras }) {
   run(book3d, [{ ...posed(pose), easing: OUT }, { ...posed(pose, -26), offset: 0.2, easing: 'cubic-bezier(0.45, 0, 0.1, 1)' }, STANDING], 0, 780);
   run(book3d.querySelector('.book-3d-object'), [turned(90), turned(-24)], 220, 860, 'cubic-bezier(0.45, 0, 0.1, 1)');
   run(book3d.querySelector('.b3d-shadow'), [{ opacity: 0 }, { opacity: 1 }], 640, 860);
-  leaving.forEach(el => run(el, [{ translate: '0px 0px', opacity: 1 }, { translate: '-70vw 0px', opacity: 0 }], 60, 460, IN_OUT));
+  // On a wide shelf the words stand to the left of them, so they only step aside.
+  const away = page.ownerDocument.defaultView.matchMedia('(min-width: 1100px)').matches ? '-40px' : '-70vw';
+  leaving.forEach(el => run(el, [{ translate: '0px 0px', opacity: 1 }, { translate: `${away} 0px`, opacity: 0 }], 60, 460, IN_OUT));
   run(page.querySelector('#homePanel'), [{ opacity: 0 }, { opacity: 1 }], 320, 640);
 }
 
@@ -196,7 +198,7 @@ function shelve({ page, scene: { id, shape, opens, fromAbove }, run, extras }) {
     run(object, [turned(-24), turned(90)], 40, 480, IN_OUT);
     run(book3d.querySelector('.b3d-shadow'), [{ opacity: 1 }, { opacity: 0 }], 0, 160);
     const gap = 'var(--home-gap, 205px)';
-    run(page.querySelector('.home-book[data-place="front"]'), [{ transform: `translateX(calc(-50% + ${gap})) scale(0.746)`, opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: 'translateX(-50%) scale(1)', opacity: 1 }], 260, 860, OUT);
+    run(page.querySelector('.home-book[data-place="front"]'), [{ transform: `translateX(calc(var(--at, 0px) - 50% + ${gap})) scale(0.746)`, opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: 'translateX(calc(var(--at, 0px) - 50%)) scale(1)', opacity: 1 }], 260, 860, OUT);
     page.querySelectorAll('.home-book[data-place="side"], .home-slot').forEach(el => run(el, [{ opacity: 0 }, { opacity: 1 }], 420, 820));
     run(page.querySelector('#homePanel'), [{ opacity: 0 }, { opacity: 1 }], 300, 640);
   }

@@ -27,33 +27,21 @@ try {
   const baseUrl = await waitForServer(server, { testName });
   browser = await chromium.launch({ headless: true });
 
-  // 1. Normal motion: navigating marks the page, cards stagger in, fills grow, then it settles.
+  // 1. Normal motion: navigating marks the page, cards stagger in, then it settles.
   {
     const { context, page } = await open(baseUrl);
     await page.evaluate(() => window.LibriqNavigation.goTo('dashboard'));
-    await page.evaluate(() => window.LibriqNavigation.goTo('library'));
-    await page.waitForSelector('#libraryPage.is-entering .book-card');
-    const during = await page.evaluate(() => {
-      const cards = [...document.querySelectorAll('#libraryPage .books-grid > .book-card')];
-      return {
-        animated: cards.slice(0, 12).every(c => getComputedStyle(c).animationName === 'riseIn'),
-        thirteenth: getComputedStyle(cards[12]).animationName,
-        delays: cards.slice(0, 12).map(c => parseFloat(getComputedStyle(c).animationDelay)),
-        fill: getComputedStyle(document.querySelector('#libraryPage .progress-fill')).animationName,
-      };
-    });
-    assert.equal(during.animated, true, 'first twelve cards stagger in');
-    assert.equal(during.thirteenth, 'none', 'cards past twelve do not animate');
-    assert.deepEqual(during.delays, [...during.delays].sort((a, b) => a - b), 'delays rise in order');
-    assert.ok(Math.max(...during.delays) <= 0.45, 'stagger stays under 450ms of delay');
-    assert.equal(during.fill, 'fillGrow', 'progress fills grow in');
-    await page.waitForFunction(() => !document.querySelector('#libraryPage.is-entering'), null, { timeout: 3000 });
+    await page.evaluate(() => window.LibriqNavigation.goTo('stats'));
+    await page.waitForSelector('#statsPage.is-entering .stat-card');
+    const names = () => page.evaluate(() => [...document.querySelectorAll('#statsPage .stat-card')].map(card => getComputedStyle(card).animationName));
+    assert.ok((await names()).slice(0, 4).every(name => name === 'riseIn'), 'the stat cards stagger in');
+    await page.waitForFunction(() => !document.querySelector('#statsPage.is-entering'), null, { timeout: 3000 });
 
-    // A re-render (typing in the search box) must not replay the entry.
-    await page.fill('#libraryPage .library-search-input', 'Motion');
+    // A re-render (a sync finishing, say) must not replay the entry.
+    await page.evaluate(() => window.LibriqNavigation.renderCurrentPage());
     await page.waitForTimeout(150);
-    assert.equal(await page.evaluate(() => document.querySelector('#libraryPage').classList.contains('is-entering')), false, 're-render does not replay the entry');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#libraryPage .book-card')).animationName), 'none');
+    assert.equal(await page.evaluate(() => document.querySelector('#statsPage').classList.contains('is-entering')), false, 're-render does not replay the entry');
+    assert.ok((await names()).every(name => name === 'none'));
     await context.close();
   }
 
@@ -72,11 +60,11 @@ try {
   for (const opts of [{ reducedMotion: 'reduce' }, { webdriver: true }]) {
     const { context, page } = await open(baseUrl, opts);
     await page.evaluate(() => window.LibriqNavigation.goTo('dashboard'));
-    await page.evaluate(() => window.LibriqNavigation.goTo('library'));
-    await page.waitForSelector('#libraryPage .book-card');
+    await page.evaluate(() => window.LibriqNavigation.goTo('stats'));
+    await page.waitForSelector('#statsPage .stat-card');
     const state = await page.evaluate(() => ({
-      entering: document.querySelector('#libraryPage').classList.contains('is-entering'),
-      animation: getComputedStyle(document.querySelector('#libraryPage .book-card')).animationName,
+      entering: document.querySelector('#statsPage').classList.contains('is-entering'),
+      animation: getComputedStyle(document.querySelector('#statsPage .stat-card')).animationName,
     }));
     assert.equal(state.entering, false, `${JSON.stringify(opts)}: no entry class`);
     assert.equal(state.animation, 'none', `${JSON.stringify(opts)}: cards do not animate`);
