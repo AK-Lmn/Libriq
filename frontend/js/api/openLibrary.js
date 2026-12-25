@@ -351,7 +351,8 @@ export const OpenLibraryAPI = (() => {
 
   function _isNetworkFailure(err) {
     const message = String(err?.message || '').toLowerCase();
-    return err?.name === 'AbortError'
+    return err?.code === 'NETWORK_ERROR' || err?.code === 'TIMEOUT' // what fetchClient turns them into
+      || err?.name === 'AbortError'
       || err?.name === 'TypeError'
       || message.includes('failed to fetch')
       || message.includes('networkerror')

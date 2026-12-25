@@ -134,12 +134,17 @@ function bookPlace(book, offset) {
   return `data-action="${action}" data-book-id="${esc(book.id)}" data-place="${place}" style="--o:${offset}" aria-label="${esc(label)}"`;
 }
 
-function renderSpine(book, out) {
-  const { spine, title } = spineColors(knownCoverColor(book));
+export function spineSize(book) {
   const { hash } = getSpinePalette(book);
   const width = Math.round(Math.min(44, Math.max(24, 16 + pageCountOf(book) * 0.034)));
+  return `--w:${width}px;--h:${96 + (Math.abs(hash) % 24)}px`;
+}
+
+// The Library draws the same spines, with its own action and a few more marks on them.
+export function renderSpine(book, { out = false, action = 'pull-book', star = false, lean = false } = {}) {
+  const { spine, title } = spineColors(knownCoverColor(book));
   const label = esc(spineLabel(book));
-  return `<li><button class="home-spine" type="button" data-action="pull-book" data-book-id="${esc(book.id)}"${out ? ' data-out="true"' : ''} aria-label="${label}" title="${label}" style="--spine:${spine};--spine-ink:${title};--w:${width}px;--h:${96 + (Math.abs(hash) % 24)}px"><span aria-hidden="true">${esc(book.title)}</span></button></li>`;
+  return `<li${lean ? ' data-lean="true"' : ''}><button class="home-spine" type="button" data-action="${action}" data-book-id="${esc(book.id)}"${out ? ' data-out="true"' : ''} aria-label="${label}" title="${label}" style="--spine:${spine};--spine-ink:${title};${spineSize(book)}"><span aria-hidden="true">${esc(book.title)}</span>${star ? '<i class="shelf-star" aria-hidden="true"></i>' : ''}</button></li>`;
 }
 
 function renderInvite(model) {
@@ -164,7 +169,7 @@ const NOTICES = {
 
 export function renderHome(model, { edit = null, notice = '', wall = null } = {}) {
   const editing = edit && model.front && edit.bookId === model.front.id ? edit : null;
-  const spines = model.shelf.slice(0, MAX_SPINES).map(book => renderSpine(book, book === model.pulled)).join('');
+  const spines = model.shelf.slice(0, MAX_SPINES).map(book => renderSpine(book, { out: book === model.pulled })).join('');
   return `
     <div class="page dashboard-page" id="dashboardPage" data-state="${model.state}">
       <h1 class="sr-only">Home</h1>

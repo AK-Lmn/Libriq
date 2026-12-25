@@ -34,7 +34,8 @@ try {
       window.LibriqE2E.addBook({ title: 'Header Book', author: 'Someone', status: 'reading', pageCount: 200, currentPage: 20 });
     }, theme);
     const seen = {};
-    for (const route of ROUTES) {
+    // On a phone the Library is a bookcase with a heading of its own (test-library-phone-browser.mjs).
+    for (const route of ROUTES.filter(name => width > 768 || name !== 'library')) {
       await page.evaluate(r => window.LibriqNavigation.goTo(r), route);
       await page.waitForFunction(() => document.querySelector('#mainContent h1, main h1'));
       const h = await page.evaluate(() => {

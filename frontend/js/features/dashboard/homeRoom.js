@@ -32,18 +32,52 @@ function setRoom(rgb, doc) {
   }
 }
 
-// The front book colours the wall on Home and the ribbon on every page's menu bar.
-export function paintRoom(doc = document, after = () => {}) {
-  const { front } = model();
-  setRoom(front ? knownCoverColor(front) : NEW_ROOM, doc);
+// The front book colours the walls and the ribbon on every page's menu bar. A page with a book
+// of its own to show, like one taken out in the Library, passes that instead.
+let painted = null;
+export function paintRoom(doc = document, after = () => {}, book = model().front) {
+  painted = book?.id ?? null;
+  setRoom(book ? knownCoverColor(book) : NEW_ROOM, doc);
   after();
-  if (front) readCoverColor(front, { doc }).then(rgb => { if (rgb && model().front?.id === front.id) { setRoom(rgb, doc); after(); } });
+  if (book) readCoverColor(book, { doc }).then(rgb => { if (rgb && painted === book.id) { setRoom(rgb, doc); after(); } });
 }
 
-function tintStatusBar(doc) {
+// The phone's own status bar is part of the wall too, for as long as the page is a room.
+export function tintStatusBar(doc) {
   const light = doc.documentElement?.dataset?.theme === 'light';
   const wall = doc.body?.style?.getPropertyValue?.(`--room-${light ? 'light' : 'dark'}-wall`);
   if (wall) doc.querySelector?.('meta[name="theme-color"]')?.setAttribute('content', wall);
+}
+
+export function clearStatusBar(doc) {
+  const base = doc.defaultView?.getComputedStyle?.(doc.documentElement).getPropertyValue('--bg').trim();
+  if (base) doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', base);
+}
+
+export function watchTheme(doc) {
+  const Watch = doc.defaultView?.MutationObserver;
+  const watch = Watch && new Watch(() => tintStatusBar(doc));
+  watch?.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  return () => watch?.disconnect();
+}
+
+// Spines take their cover's colour as they come into view, so a big library doesn't fetch
+// every cover at once.
+export function watchSpines(page, doc) {
+  const Watch = doc.defaultView?.IntersectionObserver;
+  if (!Watch) return () => {};
+  let live = true;
+  const watch = new Watch(entries => entries.filter(entry => entry.isIntersecting).forEach(({ target }) => {
+    watch.unobserve(target);
+    readCoverColor(Storage.getBookById(target.dataset.bookId), { doc }).then(rgb => {
+      if (!rgb || !live) return;
+      const { spine, title } = spineColors(rgb);
+      target.style.setProperty('--spine', spine);
+      target.style.setProperty('--spine-ink', title);
+    });
+  }));
+  page.querySelectorAll('.home-spine[data-book-id]').forEach(el => watch.observe(el));
+  return () => { live = false; watch.disconnect(); };
 }
 
 export function mountHome(root, actions = {}) {
@@ -298,30 +332,16 @@ export function mountHome(root, actions = {}) {
     playScene(page);
   }
 
-  const themeWatch = win.MutationObserver && new win.MutationObserver(() => tintStatusBar(doc));
-  themeWatch?.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-  // Spines take their cover's colour as they come into view, so a big library doesn't fetch
-  // every cover at once.
-  const spineWatch = win.IntersectionObserver && new win.IntersectionObserver(entries => entries.filter(entry => entry.isIntersecting).forEach(({ target }) => {
-    spineWatch.unobserve(target);
-    readCoverColor(Storage.getBookById(target.dataset.bookId), { doc }).then(rgb => {
-      if (!rgb || !live) return;
-      const { spine, title } = spineColors(rgb);
-      target.style.setProperty('--spine', spine);
-      target.style.setProperty('--spine-ink', title);
-    });
-  }));
-  if (spineWatch) page.querySelectorAll('.home-spine[data-book-id]').forEach(el => spineWatch.observe(el));
+  const stopTheme = watchTheme(doc);
+  const stopSpines = watchSpines(page, doc);
 
   return () => {
     live = false;
     stopScene(page);
     win.removeEventListener?.('libriq:book:added', onAdded);
     root.removeEventListener('click', onClick, true);
-    themeWatch?.disconnect();
-    spineWatch?.disconnect();
-    const base = win.getComputedStyle?.(doc.documentElement).getPropertyValue('--bg').trim();
-    if (base) doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', base);
+    stopTheme();
+    stopSpines();
+    clearStatusBar(doc);
   };
 }

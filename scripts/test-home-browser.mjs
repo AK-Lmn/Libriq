@@ -162,7 +162,7 @@ async function readingFlow() {
   assert.match(await text(page), /Older Read/);
 
   // Leaving Home gives the bars back.
-  await page.evaluate(() => window.LibriqNavigation.goTo('library'));
+  await page.evaluate(() => window.LibriqNavigation.goTo('stats'));
   assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content.toLowerCase()), '#0b0e14');
   assert.deepEqual(errors, []);
   await context.close();

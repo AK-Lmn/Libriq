@@ -9,7 +9,7 @@ import { buildMonthlyChart, buildGenreRow } from './dashboard.js';
 import { LibriqFirebase } from './firebase-client.js';
 import { LibriqCloudBackup } from './cloudBackup.js';
 import { Router } from './app/router.js';
-import { Motion } from './motion.js';
+import { Motion, motionAllowed } from './motion.js';
 import { paintRoom } from './features/dashboard/homeRoom.js';
 import { createDashboardPage } from './features/dashboard/dashboardPage.js';
 import { createLibraryPage, shelfReadyMessage } from './features/library/libraryPage.js';
@@ -226,6 +226,20 @@ export const Navigation = (() => {
     navigate: (page) => goTo(page),
     openSearch: () => Search.open(),
     openManualEntry: () => Search.openManualEntry(),
+    refreshPage: () => renderCurrentPage(),
+    // New books for the Library's search: what the web has that isn't on a shelf yet.
+    findBooks: async query => {
+      try {
+        const found = await BookAPI.searchBooks(query);
+        const { blockedOffline, networkFailure } = BookAPI.getLastSearchMeta?.() || {};
+        if (!found.length && (blockedOffline || networkFailure)) return { status: blockedOffline ? 'offline' : 'failed', books: [] };
+        const mine = Storage.getBooks();
+        return { status: 'done', books: found.filter(book => !mine.some(own => BookAPI.isSameBook(own, book))).slice(0, 12) };
+      } catch {
+        return { status: 'failed', books: [] };
+      }
+    },
+    addFound: book => Library.showAddModal(book),
     importBackup: () => promptImportData(),
     clearSearch: () => libraryFeature.clearSearch(),
     showBookDetails: (bookId) => Library.showDetailsModal(bookId),
@@ -485,6 +499,16 @@ export const Navigation = (() => {
     settings:  settingsFeature,
   };
 
+  // The bookmark in the menu bar slides from the tab you leave to the one you open.
+  function slideRibbon(from, to) {
+    if (!from || !to || from === to || !motionAllowed(window)) return;
+    const shift = from.getBoundingClientRect().left - to.getBoundingClientRect().left;
+    if (!shift) return; // no menu bar at this width
+    const timing = { duration: 420, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', pseudoElement: '::before' };
+    to.animate?.([{ transform: `translateX(${shift}px) scaleY(1)` }, { transform: 'translateX(0) scaleY(1)' }], timing);
+    from.animate?.([{ opacity: 0 }, { opacity: 0 }], timing);
+  }
+
   const router = new Router({
     root: () => getMainContentRoot('router'),
     initialRoute: _currentPage,
@@ -499,6 +523,8 @@ export const Navigation = (() => {
         if (active) el.setAttribute('aria-current', 'page');
         else el.removeAttribute('aria-current');
       });
+      let leaving = null;
+      let opening = null;
       Utils.$$('.mobile-bottom-item').forEach(el => {
         const tab = el.dataset.tab || el.dataset.page;
         let active = false;
@@ -506,10 +532,13 @@ export const Navigation = (() => {
         else if (tab === 'library' && ['library', 'reading', 'wishlist', 'finished', 'favorites', 'abandoned', 'quotes', 'kindle'].includes(name)) active = true;
         else if (tab === 'stats' && ['stats', 'goals', 'activity'].includes(name)) active = true;
         else if (tab === 'settings' && ['settings', 'profile', 'help'].includes(name)) active = true;
+        if (el.classList.contains('active')) leaving = el;
+        if (active) opening = el;
         el.classList.toggle('active', active);
         if (active) el.setAttribute('aria-current', 'page');
         else el.removeAttribute('aria-current');
       });
+      slideRibbon(leaving, opening);
       closeMobileSidebar();
     },
     afterNavigate: ({ name, previousRoute, root }) => {

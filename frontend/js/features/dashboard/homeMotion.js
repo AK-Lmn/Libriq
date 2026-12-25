@@ -17,7 +17,7 @@ const LEAVES = 3;
 let scene = null;   // { kind, id, start, ... }
 let current = null; // { page, stop }
 
-const turned = degrees => ({ transform: `rotateX(var(--b3d-tilt)) rotateY(${degrees}deg)` });
+export const turned = degrees => ({ transform: `rotateX(var(--b3d-tilt)) rotateY(${degrees}deg)` });
 const hinge = degrees => ({ transformOrigin: '0 50%', transform: `translateZ(calc(var(--b3d-d) / 2 + var(--z, 0px))) rotateY(${degrees}deg) translateZ(var(--lift, 0px))` });
 const byId = (page, selector, id) => [...page.querySelectorAll(selector)].find(el => el.dataset.bookId === id);
 
@@ -79,7 +79,7 @@ export function playScene(page) {
 }
 
 // Where a standing book has to be, and how small, to look like its own spine on the shelf.
-function spinePose(book3d, spine) {
+export function spinePose(book3d, spine) {
   const from = spine.getBoundingClientRect();
   const to = book3d.getBoundingClientRect();
   const nearer = PERSPECTIVE / (PERSPECTIVE - to.width / 2);
@@ -91,17 +91,19 @@ function spinePose(book3d, spine) {
     sy: from.height / (to.height * nearer),
   };
 }
-const posed = (pose, dy = 0) => ({ translate: `${pose.x}px ${pose.y + dy}px`, scale: `${pose.sx} ${pose.sy}` });
-const STANDING = { translate: '0px 0px', scale: '1 1' };
+export const posed = (pose, dy = 0) => ({ translate: `${pose.x}px ${pose.y + dy}px`, scale: `${pose.sx} ${pose.sy}` });
+export const STANDING = { translate: '0px 0px', scale: '1 1' };
 
 // The flying book wears the spine it had on the shelf: same colour, same title.
-function dressSpine(book3d, spine, title, pose, extras) {
+export function dressSpine(book3d, spine, title, pose, extras) {
   const face = book3d.querySelector('.b3d-spine');
   const label = face.ownerDocument.createElement('span');
   label.className = 'home-flight-title';
   label.textContent = title;
   const wrap = spine.ownerDocument.defaultView.getComputedStyle(spine.firstElementChild).whiteSpace;
-  label.style.cssText = `font-size:${12 / pose.sx}px;transform:scaleY(${pose.sx / pose.sy});max-height:${(100 * pose.sy) / pose.sx}%;white-space:${wrap}`;
+  // Laid out at the size it is seen and on a layer of its own: a thin book's spine is only a few
+  // pixels wide before it is stretched, and a title drawn that small would smear.
+  label.style.cssText = `position:absolute;left:50%;top:50%;height:${spine.offsetHeight - 6}px;font-size:12px;white-space:${wrap};will-change:transform;transform:translate(-50%,-50%) scale(${1 / pose.sx},${1 / pose.sy})`;
   face.style.background = 'var(--spine)';
   for (const name of ['--spine', '--spine-ink']) face.style.setProperty(name, spine.style.getPropertyValue(name));
   face.append(label);

@@ -83,6 +83,14 @@ export function spineColors(rgb) {
   return { spine: oklchToHex(clamp(l, 0.27, 0.5), chroma, h), title: PAPER };
 }
 
+// Where a colour goes when books stand in colour order: round the wheel from crimson to
+// purple, then the covers with no real colour, dark to light.
+export function colorOrder(rgb) {
+  const { l, c, h } = rgbToOklch(rgb);
+  if (c < 0.035) return 10 + l;
+  return (h + Math.PI / 9 + 2 * Math.PI) % (2 * Math.PI);
+}
+
 // The colour a cover is remembered by: the hue that covers the most of it, ignoring white
 // paper, black and grey. A cover with no real colour gives its average grey.
 const HUE_BINS = 24;

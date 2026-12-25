@@ -171,9 +171,11 @@ try {
       ['mobile-dark', 390, 'dark', false, false, false], ['mobile-light', 390, 'light', false, false, false],
       ['solid-dark', 390, 'dark', false, true, false], ['solid-light', 1440, 'light', false, true, false],
       ['empty-desktop', 1440, 'dark', true, false, false], ['empty-mobile', 390, 'light', true, true, false],
-      ['narrow', 320, 'dark', false, false, false], ['tablet', 768, 'light', false, false, false],
+      ['narrow', 320, 'dark', false, false, false], ['tablet', shelf ? 768 : 820, 'light', false, false, false],
       ['existing-shell', 1440, 'dark', false, false, true],
     ]) {
+      // Phones show the Library as a bookcase: see test-library-phone-browser.mjs.
+      if (!shelf && width < 768) continue;
       const name = `${shelf ? 'shelf' : 'library'}-${label}`;
       // Phone widths emulate a touch device: real phones use overlay scrollbars, so `scrollbar-gutter` takes no width.
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce', ...(width < 768 ? { isMobile: true, hasTouch: true } : {}) });
@@ -191,7 +193,7 @@ try {
     }
   }
   for (const shelf of [false, true]) {
-    const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+    const page = await browser.newPage({ viewport: { width: shelf ? 390 : 820, height: 900 } });
     await setup(page, { shelf });
     const input = shelf ? '#shelfSearchInput' : '#librarySearchInput';
     const clear = shelf ? '#shelfSearchClear' : '#clearLibrarySearch';
@@ -234,7 +236,7 @@ try {
     await page.close();
     console.log(`${shelf ? 'Shelf' : 'Library'} search/sort/custom shelf/details/favorite/progress/status/remove contracts: passed`);
   }
-  const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 820, height: 900 } });
   await setup(page, { fallback: true });
   assert.equal(await page.locator('.book-card').first().locator('.book-cover-placeholder').count(), 1);
   // A cover that fails to load becomes a typeset cover: tinted by the title, with the title and author on it.
@@ -264,7 +266,7 @@ try {
     // It fades in over 150ms, so wait for the end of the fade instead of reading the first frame.
     await desktop.waitForFunction(() => getComputedStyle(document.querySelectorAll('.book-card')[1].querySelector('.card-fav-btn')).opacity === '1', null, { timeout: 3000 });
     await desktop.close();
-    const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const touch = await browser.newContext({ viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true });
     const phone = await touch.newPage();
     await setup(phone, {});
     for (const selector of ['.book-card:not(:first-child) .card-fav-btn', '.book-card:not(:first-child) summary']) {

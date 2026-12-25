@@ -1,11 +1,15 @@
 import { pageHeader } from '../../shared/pageHeader.js';
 import { buildLibraryShelfEmpty } from './libraryShelvesPage.js';
+import { createBookcase } from './bookcase.js';
 import { customShelves, libraryIcon, libraryTools, sortLibraryBooks, renderBookshelfView } from './libraryDesign.js';
 
 // A long library is rendered one batch at a time: 1,000 cards are ~35k DOM
 // nodes, which is what made the page slow. The next batch is added when the
 // "more" row scrolls into view (or when the reader presses its button).
 export const LIBRARY_BATCH_SIZE = 60;
+
+// Phones get the bookcase; wider screens keep the grid until they have a design of their own.
+const PHONE = '(max-width: 768px)';
 
 const books = n => `${n} book${n === 1 ? '' : 's'}`;
 
@@ -25,6 +29,7 @@ export function createLibraryPage({ storage, library, utils, constants, actions 
   let moreObserver = null;
   let pendingNotice = '';
   const memoryState = new Map();
+  const mountBookcase = createBookcase({ storage, actions });
   const stateKeys = {
     filter: 'libriq_library_filter',
     query: 'libriq_library_query',
@@ -152,9 +157,27 @@ export function createLibraryPage({ storage, library, utils, constants, actions 
     }
   }
 
-  function renderLibraryPage({ root } = {}) {
+  // Turning a tablet or resizing a window crosses from one layout to the other.
+  function renderLibraryPage({ root, refresh = false } = {}) {
+    const phone = getDocument()?.defaultView?.matchMedia?.(PHONE);
+    const main = root || getDocument()?.getElementById?.('mainContent');
+    const onChange = () => actions.refreshPage?.();
+    phone?.addEventListener?.('change', onChange);
+    let unmount;
+    if (phone?.matches && main) {
+      unmount = mountBookcase(main, { refresh, notice: pendingNotice });
+      pendingNotice = '';
+    } else {
+      renderGridPage(main);
+    }
+    return () => {
+      phone?.removeEventListener?.('change', onChange);
+      unmount?.();
+    };
+  }
+
+  function renderGridPage(main) {
     const pageDocument = getDocument();
-    const main = root || pageDocument?.getElementById?.('mainContent');
     if (!main) {
       console.error('[LibriQ] Missing #mainContent while rendering library page.');
       return;
@@ -225,7 +248,7 @@ export function createLibraryPage({ storage, library, utils, constants, actions 
         'clear-library-search': () => clearSearch(),
         'reset-library-filters': () => {
           setState({ filter: 'all', shelf: 'all', query: '' });
-          renderLibraryPage();
+          renderGridPage(main);
         },
         'show-more-library': () => showMore(),
         'show-book-details': () => actions.showBookDetails?.(bookId),
