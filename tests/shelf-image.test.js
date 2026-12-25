@@ -83,3 +83,44 @@ test('the Yearly Recap has a share button that opens the shelf image', async () 
   assert.match(share, /new AccessibleDialog\(/);
   assert.match(share, /download = shelfImageFileName\(/);
 });
+
+test('a cover is drawn whole, not trimmed to a fixed shape', async () => {
+  const { renderShelfImage } = await import('../frontend/js/shared/shelfImage.js');
+  const drawn = [];
+  const gradient = { addColorStop() {} };
+  const ctx = new Proxy({}, {
+    get: (target, key) => {
+      if (key === 'drawImage') return (...args) => drawn.push(args);
+      if (key === 'createLinearGradient') return () => gradient;
+      if (key === 'measureText') return () => ({ width: 10 });
+      return key in target ? target[key] : () => {};
+    },
+  });
+  // A tall cover and a wide one.
+  const sizes = { 1: [300, 500], 2: [400, 500] };
+  class FakeImage {
+    set src(value) { [this.naturalWidth, this.naturalHeight] = sizes[value.match(/id\/(\d)/)[1]]; queueMicrotask(() => this.onload()); }
+  }
+  const doc = { defaultView: { Image: FakeImage }, createElement: () => ({ getContext: () => ctx }) };
+  await renderShelfImage([1, 2].map(n => ({ title: `b${n}`, pageCount: 300, coverUrl: `https://covers.openlibrary.org/b/id/${n}-L.jpg` })), { year: 2026, doc });
+  assert.equal(drawn.length, 2);
+  for (const [img, sx, sy, sw, sh, , , w, h] of drawn) {
+    assert.ok(Math.abs(sx) < 0.5 && Math.abs(sy) < 0.5, 'nothing cut from the top or side');
+    assert.ok(Math.abs(sw - img.naturalWidth) < 0.5 && Math.abs(sh - img.naturalHeight) < 0.5);
+    assert.ok(Math.abs(w / h - img.naturalWidth / img.naturalHeight) < 0.01);
+  }
+});
+
+test('books of different shapes share a height and still fit', () => {
+  const list = books(24);
+  const ratios = new Map(list.map((book, i) => [book, i % 2 ? 1 : 0.6]));
+  const placed = layoutShelfImage(list, { ratios }).rows.flatMap(row => row.books);
+  assert.equal(new Set(placed.map(p => p.h)).size, 1);
+  for (const p of placed) assert.ok(p.x >= 0 && p.x + p.w + p.depth <= SHELF_IMAGE_SIZE.width);
+});
+
+test('a single shelf sits in the middle of the space under the heading', () => {
+  const layout = layoutShelfImage(books(3));
+  assert.ok(Math.abs((layout.top - 300) - (1240 - layout.bottom)) < 1);
+  assert.ok(layout.top > layout.rows[0].books[0].y - 41, 'no tall empty strip above the books');
+});
