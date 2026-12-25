@@ -18,3 +18,10 @@ test('README describes the shelf and every local image in it exists', () => {
     assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), `missing ${file}`);
   }
 });
+
+test('the Goodreads pages lead with the shelf', () => {
+  for (const page of ['goodreads-import', 'goodreads-alternative']) {
+    const html = read(`frontend/${page}.html`);
+    assert.equal(html.match(/<h2>([^<]+)<\/h2>/)[1], 'Your books on a 3D shelf', page);
+  }
+});
