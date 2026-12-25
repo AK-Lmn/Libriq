@@ -191,6 +191,94 @@ async function searching(open) {
   await context.close();
 }
 
+// Reading, Want to Read, Finished, Favorites and Abandoned are the same bookcase, opened at a shelf.
+async function statusPages(open) {
+  const lastYear = { title: 'Emma', author: 'Jane Austen', status: 'finished', pageCount: 400, dateFinished: '2019-04-01', tags: [] };
+  const { context, page, errors, ids } = await open({ books: [...BOOKS, lastYear, { ...lastYear, title: 'Ulysses', status: 'dnf' }] });
+  const goTo = name => page.evaluate(to => window.LibriqNavigation.goTo(to), name);
+  const heading = () => page.locator('.shelf-heading').innerText().then(text => text.replace(/\s+/g, ' '));
+  const room = await wall(page);
+  // Arranged by author, there is no "Want to read" shelf to open. The pages don't depend on it.
+  await page.locator('[data-action="arrange"]').click();
+  await page.locator('#arrangeSheet [data-name="by"][data-value="author"]').click();
+  await page.locator('#arrangeSheet').waitFor({ state: 'detached' });
+
+  // From the menu, as you would.
+  await page.locator('#mobileMenuBtn').click();
+  await page.locator('.nav-item[data-page="wishlist"]').click();
+  assert.equal(await heading(), 'Want to read 6 books');
+  assert.equal(await page.evaluate(() => document.querySelector('.mobile-bottom-item.active').dataset.page), 'library');
+  for (const [route, text] of [['reading', 'Reading now 2 books'], ['finished', 'Finished 9 books'], ['favorites', 'Favorites 1 book'], ['abandoned', 'Set aside 1 book']]) {
+    await goTo(route);
+    assert.equal(await heading(), text);
+    assert.equal(await page.locator('#statusPage').count(), 0);
+    assert.equal(await wall(page), room, `${route}: the same wall as the Library`);
+    await settle(page);
+    assert.deepEqual(await problems(page), [], route);
+    if (route === 'finished') await shot(page, 'finished-page');
+  }
+
+  // Only the order is up to you here, and it applies at once.
+  await goTo('wishlist');
+  await page.locator('[data-action="arrange"]').click();
+  assert.equal(await page.locator('#arrangeSheet [data-name="by"], #arrangeSheet [data-name="show"]').count(), 0);
+  assert.deepEqual(await problems(page), []);
+  await page.locator('#arrangeSheet [data-value="title-az"]').click();
+  await page.locator('#arrangeSheet').waitFor({ state: 'detached' });
+  assert.match(await page.locator('.shelf-grid .shelf-book').first().getAttribute('aria-label'), /^Babel/);
+
+  // A sync redraw stays on the page; a book comes out and goes back to it.
+  await page.evaluate(() => window.LibriqNavigation.renderCurrentPage());
+  assert.equal(await heading(), 'Want to read 6 books');
+  await page.locator(`.shelf-grid [data-book-id="${ids.Dune}"]`).click();
+  assert.equal(await view(page), 'pulled');
+  assert.equal(await page.locator('.shelf-gap').count(), 1);
+  await page.keyboard.press('Escape');
+  assert.equal(await heading(), 'Want to read 6 books');
+
+  // Searching from here and closing it comes back here.
+  await page.locator('#mobileSearchBtn').click();
+  assert.equal(await view(page), 'open');
+  await page.keyboard.type('emma');
+  assert.equal(await page.locator('[data-row="matches"] .shelf-book').count(), 1);
+  await page.locator('[data-action="close-search"]').click();
+  assert.equal(await heading(), 'Want to read 6 books');
+
+  // The arrow and Escape both lead to all shelves.
+  await page.locator('[data-action="close-shelf"]').click();
+  assert.equal(await page.locator('h1').innerText(), 'Library');
+  assert.equal(await page.evaluate(() => location.hash), '#library');
+
+  // Starting a book leaves its page, so you follow it to the shelf it now stands on.
+  await goTo('wishlist');
+  await page.locator(`.shelf-grid [data-book-id="${ids.Dune}"]`).click();
+  await page.locator('[data-action="start-reading"]').click();
+  assert.equal(await page.locator('h1').innerText(), 'Library');
+  assert.equal(await page.evaluate(id => window.LibriqStorage.getBookById(id).status, ids.Dune), 'reading');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.bookId), ids.Dune);
+
+  // Crossing to a wide screen gives the page it has there, and back.
+  await goTo('favorites');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.locator('#statusPage').waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#libraryPage.bookcase').waitFor();
+  assert.equal(await heading(), 'Favorites 1 book');
+  assert.deepEqual(errors, []);
+  await context.close();
+
+  const none = await open({ books: [], theme: 'light' });
+  for (const route of ['reading', 'wishlist', 'finished', 'favorites', 'abandoned']) {
+    await none.page.evaluate(to => window.LibriqNavigation.goTo(to), route);
+    assert.equal(await none.page.locator('.shelf-hint').count(), 1, route);
+    await settle(none.page);
+    assert.deepEqual(await problems(none.page), [], route);
+    if (route === 'wishlist') await shot(none.page, 'wishlist-empty');
+  }
+  assert.deepEqual(none.errors, []);
+  await none.context.close();
+}
+
 // Every view, both themes, a normal and a small phone.
 async function looks(open, theme, width, height) {
   const { context, page, errors, ids } = await open({ theme, width, height });
@@ -246,7 +334,7 @@ async function emptyAndWide(open) {
 }
 
 await withPhone('library-phone-browser', async open => {
-  const results = await Promise.allSettled([shelves(open), arranging(open), searching(open), emptyAndWide(open)]);
+  const results = await Promise.allSettled([shelves(open), arranging(open), searching(open), emptyAndWide(open), statusPages(open)]);
   results.push(...await Promise.allSettled([looks(open, 'dark', 390, 844), looks(open, 'light', 390, 844), looks(open, 'dark', 320, 568), looks(open, 'light', 320, 568)]));
   const failed = results.filter(r => r.status === 'rejected');
   failed.forEach(r => console.error(String(r.reason.stack).split('\n').filter(line => !/node_modules|node:internal/.test(line)).slice(0, 24).join('\n')));

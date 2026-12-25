@@ -6,11 +6,11 @@ import { MIN_SEARCH_LENGTH } from '../../shared/searchQuery.js';
 import { clearStatusBar, paintRoom, tintStatusBar, watchSpines, watchTheme } from '../dashboard/homeRoom.js';
 import { bookcaseModel, COVER_BATCH, renderArrange, renderBody, renderBookcase, renderFound, SHELF_BATCH } from './bookcaseView.js';
 import { captureBooks, captureHome, playScene, stopScene } from './bookcaseMotion.js';
-import { createArrangement, groupShelves } from './shelves.js';
+import { createArrangement } from './shelves.js';
 
 const TYPING = 400; // ms of quiet before the web is searched
 const COLORS_AT_ONCE = 150; // covers read when books are put in colour order
-const fresh = () => ({ open: null, query: null, pulledId: null, from: null, limit: 0, found: null, notice: '', arranging: false });
+const fresh = () => ({ status: null, open: null, query: null, pulledId: null, from: null, limit: 0, found: null, notice: '', arranging: false });
 
 export function createBookcase({ storage, actions = {} }) {
   const arrangement = createArrangement();
@@ -21,13 +21,16 @@ export function createBookcase({ storage, actions = {} }) {
   // Covers give spines their colour as they load, without a redraw.
   const plain = html => html.replace(/--spine(-ink)?:[^;"]*/g, '');
 
-  return function mountBookcase(main, { refresh = false, notice = '' } = {}) {
+  return function mountBookcase(main, { refresh = false, notice = '', status = null } = {}) {
     const doc = main.ownerDocument;
     const win = doc.defaultView;
     const topbar = doc.querySelector('.mobile-topbar');
     const home = refresh ? null : captureHome(main);
-    if (!refresh) {
-      state = { ...fresh(), notice };
+    // Between the Library and a status page the books you were looking at move to their new place.
+    const left = !refresh && state.status !== status ? main.querySelector('#libraryPage.bookcase') : null;
+    const move = left && { kind: status ? 'open' : 'close', key: status || state.status, before: captureBooks(left), ghost: left.querySelector('#shelfBody') };
+    if (!refresh || state.status !== status) {
+      state = { ...fresh(), status, notice };
       scrolls = {};
     }
     let live = true;
@@ -113,12 +116,13 @@ export function createBookcase({ storage, actions = {} }) {
     };
 
     const openShelf = key => {
-      const now = go({ open: key }, 'open', { key });
+      const now = go({ open: key, query: null, found: null }, 'open', { key });
       say(`${now.opened?.name || 'Library'} opened`);
       main.querySelector('.shelf-back')?.focus({ preventScroll: true });
     };
 
     const closeShelf = () => {
+      if (state.status) return actions.navigate?.('library');
       const key = state.open;
       go({ open: null }, 'close', { key });
       find('.shelf-edge button', key)?.focus({ preventScroll: true });
@@ -188,7 +192,7 @@ export function createBookcase({ storage, actions = {} }) {
       sheet.className = 'arrange';
       sheet.id = 'arrangeSheet';
       sheet.setAttribute('aria-labelledby', 'arrangeTitle');
-      sheet.innerHTML = renderArrange(arrangement.get());
+      sheet.innerHTML = renderArrange(arrangement.get(), { orderOnly: Boolean(state.status) });
       sheet.addEventListener('click', event => {
         if (event.target === sheet) return closeSheet(); // the dimmed page behind it
         const button = event.target.closest('button');
@@ -215,7 +219,8 @@ export function createBookcase({ storage, actions = {} }) {
       main.querySelector('.shelf-arrange')?.focus({ preventScroll: true });
       if (value !== 'color') return;
       // Covers not seen yet have no colour of their own. Read them, then put the books right.
-      const shown = groupShelves(storage.getBooks(), arrangement.get()).slice(0, SHELF_BATCH).flatMap(shelf => shelf.books).slice(0, COLORS_AT_ONCE);
+      const { opened, shelves } = model();
+      const shown = (opened ? [opened] : shelves.slice(0, SHELF_BATCH)).flatMap(shelf => shelf.books).slice(0, COLORS_AT_ONCE);
       const read = await Promise.all(shown.map(book => readCoverColor(book, { doc })));
       const { view } = model();
       if (live && read.some(Boolean) && arrangement.get().sort === 'color' && ['shelves', 'open'].includes(view)) go({}, 'arrange');
@@ -237,8 +242,9 @@ export function createBookcase({ storage, actions = {} }) {
       'start-reading': el => {
         Object.assign(state, { pulledId: null, from: null, open: null, query: null, found: null });
         actions.startReading?.(el.dataset.bookId); // redraws
+        if (state.status) actions.navigate?.('library'); // it has left this page: follow it
         scrollTo(0);
-        find('.shelf-book', el.dataset.bookId)?.focus({ preventScroll: true });
+        find('.home-spine, .shelf-book', el.dataset.bookId)?.focus({ preventScroll: true });
       },
       'update-progress': el => actions.updateProgress?.(el.dataset.bookId),
       'show-book-details': el => actions.showBookDetails?.(el.dataset.bookId),
@@ -264,7 +270,7 @@ export function createBookcase({ storage, actions = {} }) {
     };
     const onKeyDown = event => {
       if (event.key !== 'Escape' || !page()?.contains(event.target)) return;
-      const back = state.pulledId ? putBack : state.query !== null ? closeSearch : state.open ? closeShelf : null;
+      const back = state.pulledId ? putBack : state.query !== null ? closeSearch : state.open || state.status ? closeShelf : null;
       if (!back) return;
       event.stopPropagation();
       event.preventDefault();
@@ -311,7 +317,7 @@ export function createBookcase({ storage, actions = {} }) {
     }
     if (state.arranging) openSheet({ again: true }); // a redraw, from a sync say, leaves it open
     if (state.found?.status === 'busy') search();
-    if (!refresh) playScene(page(), { kind: 'enter', before: home });
+    if (!refresh) playScene(page(), move || { kind: 'enter', before: home });
     if (state.notice && !refresh) main.querySelector('#libraryReadyNote')?.focus({ preventScroll: true });
 
     return () => {

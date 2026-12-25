@@ -145,7 +145,7 @@ function enter({ page, win, before, run, extras }) {
   shelvesOf(page).slice(0, 5).forEach((shelf, row) => {
     run(shelf.querySelector('.shelf-top'), [{ transform: 'translateX(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], row * 90, 360 + row * 90, OUT);
     run(shelf.querySelector('.shelf-edge'), [{ transform: 'translateX(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], row * 90, 360 + row * 90, OUT);
-    [...shelf.querySelectorAll('.shelf-row > li, .shelf-hint, .shelf-first')].slice(0, 9).forEach((li, i) => {
+    [...shelf.querySelectorAll('.shelf-row > li, .shelf-grid > li, .shelf-hint, .shelf-first')].slice(0, 9).forEach((li, i) => {
       if (before.has(li.querySelector('.shelf-book')?.dataset.bookId)) return;
       const delay = 160 + row * 120 + i * 35;
       run(li, [{ translate: '150px 0px', opacity: 0 }, { translate: '0px 0px', opacity: 1 }], delay, delay + 480, OUT);

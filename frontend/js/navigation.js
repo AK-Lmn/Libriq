@@ -479,16 +479,17 @@ export const Navigation = (() => {
   const recommendationsFeature = createRecommendationsPage({ storage: Storage, library: Library, bookApi: BookAPI, utils: Utils, constants: LIBRIQ, actions: featureActions });
   profileFeature = createProfilePage({ storage: Storage, utils: Utils, constants: LIBRIQ, actions: featureActions });
 
+  const statusPage = status => libraryFeature.forStatus(status, () => libraryShelvesFeature.renderStatusPage(status));
   const pages = {
-    abandoned: () => libraryShelvesFeature.renderStatusPage(LIBRIQ.STATUS.DNF),
+    abandoned: statusPage(LIBRIQ.STATUS.DNF),
     boot:      () => renderBootPage(),
     session:   () => renderSessionChoicePage(),
     dashboard: createDashboardPage({ dashboard: Dashboard, actions: featureActions }),
     library:   libraryFeature,
-    reading:   () => libraryShelvesFeature.renderStatusPage(LIBRIQ.STATUS.READING,  'Currently Reading', 'ph-book-open'),
-    wishlist:  () => libraryShelvesFeature.renderStatusPage(LIBRIQ.STATUS.WISHLIST, 'Want to Read',      'ph-bookmark'),
-    finished:  () => libraryShelvesFeature.renderStatusPage(LIBRIQ.STATUS.FINISHED, 'Finished Books',    'ph-check-circle'),
-    favorites: () => libraryShelvesFeature.renderFavoritesPage(),
+    reading:   statusPage(LIBRIQ.STATUS.READING),
+    wishlist:  statusPage(LIBRIQ.STATUS.WISHLIST),
+    finished:  statusPage(LIBRIQ.STATUS.FINISHED),
+    favorites: statusPage('favorites'),
     stats:     statisticsFeature,
     activity:  createActivityPage({ storage: Storage, utils: Utils, actions: featureActions }),
     quotes:    quotesFeature,

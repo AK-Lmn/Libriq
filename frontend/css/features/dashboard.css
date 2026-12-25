@@ -269,9 +269,9 @@ html[data-theme] body #dashboardPage {
   .home-range + .home-pages { margin-top: -6px; }
   .home-notice .home-link { min-height: 44px; }
   /* So is the Library, on phones for now. */
-  body[data-route="library"], body[data-route="library"] .main-content { background-color: var(--room-wall); }
-  body:is([data-route="dashboard"], [data-route="library"]) .mobile-topbar { border-bottom-color: transparent; background: var(--room-wall); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  body:is([data-route="dashboard"], [data-route="library"]) .mobile-topbar :is(.mobile-logo, .mobile-menu-btn, .mobile-search-btn) { color: var(--room-ink); }
+  body:is([data-route="library"], [data-route="reading"], [data-route="wishlist"], [data-route="finished"], [data-route="favorites"], [data-route="abandoned"]), body:is([data-route="library"], [data-route="reading"], [data-route="wishlist"], [data-route="finished"], [data-route="favorites"], [data-route="abandoned"]) .main-content { background-color: var(--room-wall); }
+  body:is([data-route="dashboard"], [data-route="library"], [data-route="reading"], [data-route="wishlist"], [data-route="finished"], [data-route="favorites"], [data-route="abandoned"]) .mobile-topbar { border-bottom-color: transparent; background: var(--room-wall); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body:is([data-route="dashboard"], [data-route="library"], [data-route="reading"], [data-route="wishlist"], [data-route="finished"], [data-route="favorites"], [data-route="abandoned"]) .mobile-topbar :is(.mobile-logo, .mobile-menu-btn, .mobile-search-btn) { color: var(--room-ink); }
 }
 /* Short phones: a smaller book keeps the button on the first screen. */
 @media (max-width: 768px) and (max-height: 760px) {

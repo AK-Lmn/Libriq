@@ -16,6 +16,13 @@ Three covers to a row, with your rating on the edge under each.
 
 ![An open shelf](open.png)
 
+## Reading, Want to Read, Finished, Favorites and Abandoned
+
+On a phone each of these pages is its shelf, opened, however the Library is arranged. Finished holds every year. The arrow leads to all shelves. Wider screens keep the older pages.
+
+![The Finished page](finished.png)
+![Want to Read with no books, light theme](wishlist-empty.png)
+
 ## A book taken out
 
 Tap any book. The wall takes its color, its place on the shelf stays empty, and there is one next step.

@@ -117,6 +117,37 @@ test('a title with dollar signs in it is shown as it is', () => {
   assert.match(page, /class="shelf-gap" style="--w:\d+px;--h:\d+px"/);
 });
 
+test('a status page is one opened shelf, however the Library is arranged', () => {
+  const list = [...books, book('old', 'finished', { dateFinished: '2019-05-01' }), book('gone', 'dnf')];
+  const opened = (status, how) => model({ status }, list, how).opened;
+  for (const by of ['status', 'year', 'author', 'own']) {
+    assert.deepEqual(['reading', 'wishlist', 'finished', 'favorites', 'dnf'].map(status => [opened(status, { by }).name, opened(status, { by }).books.length]),
+      [['Reading now', 2], ['Want to read', 1], ['Finished', 9], ['Favorites', 1], ['Set aside', 1]]);
+  }
+  assert.equal(model({ status: 'finished' }, list).view, 'open');
+  assert.equal(model({ status: 'finished', query: '' }, list).view, 'open', 'it stays until you type');
+  assert.equal(model({ status: 'finished', pulledId: 'old' }, list).from.name, 'Finished', 'a book goes back where you took it from');
+  assert.equal(model({ status: 'finished', query: 'title w' }, list).matches.length, 1, 'search looks on every shelf');
+});
+
+test('an empty status page says what goes there', () => {
+  const page = status => html({ status }, []);
+  for (const status of ['reading', 'wishlist']) assert.match(page(status), /class="shelf-hint"[\s\S]*data-action="open-search"[^>]*>Find a book/);
+  for (const status of ['finished', 'favorites', 'dnf']) {
+    assert.match(page(status), /class="shelf-hint"/);
+    assert.doesNotMatch(page(status), /Find a book/);
+  }
+  assert.match(page('dnf'), /No books/);
+  assert.match(page('dnf'), /data-action="close-shelf"/);
+  assert.doesNotMatch(page('dnf'), /data-action="arrange"/);
+});
+
+test('on a status page only the order can be arranged', () => {
+  const sheet = renderArrange({ by: 'author', sort: 'color', show: 'covers' }, { orderOnly: true });
+  assert.equal(count(sheet, /data-name="sort"/g), 7);
+  assert.doesNotMatch(sheet, /data-name="(by|show)"/);
+});
+
 test('the arrange sheet marks the current choices', () => {
   const sheet = renderArrange({ by: 'author', sort: 'color', show: 'covers' });
   assert.equal(count(sheet, /aria-pressed="true"/g), 3);

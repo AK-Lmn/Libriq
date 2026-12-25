@@ -4,7 +4,7 @@ import { Utils } from '../../utils.js';
 import { readFraction } from '../../shared/book3d.js';
 import { renderSpine, spineSize } from '../dashboard/homeView.js';
 import { spineLabel } from './libraryDesign.js';
-import { groupShelves, matchBooks, SHELF_SHOWS, SHELF_SORTS, SHELVES_BY } from './shelves.js';
+import { groupShelves, matchBooks, statusShelf, SHELF_SHOWS, SHELF_SORTS, SHELVES_BY } from './shelves.js';
 
 export const SHELF_BATCH = 12; // shelves drawn at first, and with every "more"
 export const COVER_BATCH = 60; // covers on an opened shelf, the same way
@@ -16,7 +16,7 @@ const many = n => `${n} ${n === 1 ? 'book' : 'books'}`;
 const icon = name => `<span class="home-icon home-icon--${name}" aria-hidden="true"></span>`;
 const percent = book => (book.status === 'reading' ? Math.round(readFraction(book) * 100) : 0);
 
-// `state`: open (a shelf's key), query (null when not searching), pulledId and from (a book off
+// `state`: status (a page for one status, always opened), open (a shelf's key), query (null when not searching), pulledId and from (a book off
 // its shelf), limit (how much is drawn), found (what the web search has).
 export function bookcaseModel(books, arrangement, state = {}, now = new Date()) {
   const all = (books || []).filter(Boolean);
@@ -24,10 +24,10 @@ export function bookcaseModel(books, arrangement, state = {}, now = new Date()) 
   const searching = typeof state.query === 'string';
   const query = searching ? state.query.trim() : '';
   const pulled = all.find(book => book.id === state.pulledId) || null;
-  const opened = shelves.find(shelf => shelf.key === state.open) || null;
-  const from = pulled && (shelves.find(shelf => shelf.key === state.from && shelf.books.includes(pulled)) || shelves.find(shelf => shelf.books.includes(pulled)));
+  const opened = state.status ? statusShelf(all, state.status, arrangement) : shelves.find(shelf => shelf.key === state.open) || null;
+  const from = pulled && ((state.status && opened.books.includes(pulled) && opened) || shelves.find(shelf => shelf.key === state.from && shelf.books.includes(pulled)) || shelves.find(shelf => shelf.books.includes(pulled)));
   return {
-    view: pulled ? 'pulled' : query ? 'search' : !all.length ? 'empty' : opened && !searching ? 'open' : 'shelves',
+    view: pulled ? 'pulled' : query ? 'search' : opened ? 'open' : !all.length ? 'empty' : 'shelves',
     shelves, pulled, opened, from, searching, query, arrangement,
     typed: state.query || '',
     total: all.length,
@@ -44,7 +44,7 @@ function renderCover(book, { mark = true, action = 'take-out', label = spineLabe
   return `<button class="shelf-book" type="button" data-action="${action}" data-book-id="${esc(book.id)}" aria-label="${esc(label)}">${Utils.buildCover(book, 'cover-md', { threeD: true })}${mark && read ? `<span class="shelf-ribbon" aria-hidden="true">${read}%</span>` : ''}${mark && !read && book.isFavorite ? '<i class="shelf-star" aria-hidden="true"></i>' : ''}</button>`;
 }
 
-const HINTS = { reading: 'Books you start stand here.', wishlist: 'Books you want next go here.', earlier: 'Books you finish go here.' };
+const HINTS = { reading: 'Books you start stand here.', wishlist: 'Books you want next go here.', earlier: 'Books you finish go here.', finished: 'Books you finish go here.', favorites: 'Books you mark as a favorite go here.', dnf: 'Books you stop reading go here.' };
 const ADD = `<li><button class="shelf-slot" type="button" data-action="open-search" aria-label="Add a book">${icon('plus')}</button></li>`;
 
 function renderShelf(shelf, { show, pulled = null, opens = true, index = 0 }) {
@@ -77,7 +77,18 @@ function mark(book) {
 
 const more = (left, word) => (left > 0 ? `<div class="shelf-more" id="shelfMore"><button class="home-link" type="button" data-action="show-more">Show more ${word} (${left} left)</button></div>` : '');
 
+function renderNone({ key }) {
+  const find = key === 'reading' || key === 'wishlist' ? '<br><button class="home-btn" type="button" data-action="open-search">Find a book</button>' : '';
+  return `
+    <div class="shelf shelf--none">
+      <p class="shelf-hint">${HINTS[key]}${find}</p>
+      <div class="shelf-top" aria-hidden="true"></div>
+      <div class="shelf-edge" aria-hidden="true"></div>
+    </div>`;
+}
+
 function renderOpened({ opened, limit }) {
+  if (!opened.books.length) return renderNone(opened);
   const shown = opened.books.slice(0, Math.max(limit, COVER_BATCH));
   return `${inRows(shown).map(row => `
     <div class="shelf shelf--open">
@@ -185,8 +196,8 @@ function renderHead(model) {
   return `
     <header class="shelf-head">
       ${open ? `<button class="shelf-back" type="button" data-action="close-shelf" aria-label="Back to all shelves">${icon('chevron')}</button>` : ''}
-      <div class="shelf-heading"><h1 class="shelf-title">${open ? esc(model.opened.name) : 'Library'}</h1><span class="shelf-total">${open ? many(model.opened.books.length) : model.total ? many(model.total) : 'No books yet'}</span></div>
-      ${model.total ? `<button class="shelf-arrange" type="button" data-action="arrange" aria-haspopup="dialog">${icon('spines')}Arrange</button>` : ''}
+      <div class="shelf-heading"><h1 class="shelf-title">${open ? esc(model.opened.name) : 'Library'}</h1><span class="shelf-total">${open ? (model.opened.books.length ? many(model.opened.books.length) : 'No books yet') : model.total ? many(model.total) : 'No books yet'}</span></div>
+      ${(open ? model.opened.books.length : model.total) ? `<button class="shelf-arrange" type="button" data-action="arrange" aria-haspopup="dialog">${icon('spines')}Arrange</button>` : ''}
     </header>`;
 }
 
@@ -205,7 +216,7 @@ export function renderBookcase(model) {
 
 const SWATCHES = ['#a63a24', '#d6a53a', '#4f7d3c', '#2f6f86', '#5a4a86'];
 
-export function renderArrange(arrangement) {
+export function renderArrange(arrangement, { orderOnly = false } = {}) {
   const group = (name, label, choices, extra = () => '') => `
     <div class="arrange-group arrange-group--${name}" role="group" aria-labelledby="arrange-${name}">
       <h3 id="arrange-${name}">${label}</h3>
@@ -213,9 +224,9 @@ export function renderArrange(arrangement) {
     </div>`;
   const color = value => (value === 'color' ? `<span class="arrange-swatches" aria-hidden="true">${SWATCHES.map(hex => `<i style="background:${hex}"></i>`).join('')}</span>` : '');
   return `
-    <div class="arrange-head"><h2 id="arrangeTitle">Arrange your shelves</h2><button type="button" data-action="close-arrange" aria-label="Close">${icon('close')}</button></div>
-    ${group('by', 'One shelf for each', SHELVES_BY)}
+    <div class="arrange-head"><h2 id="arrangeTitle">${orderOnly ? 'Arrange this shelf' : 'Arrange your shelves'}</h2><button type="button" data-action="close-arrange" aria-label="Close">${icon('close')}</button></div>
+    ${orderOnly ? '' : group('by', 'One shelf for each', SHELVES_BY)}
     ${group('sort', 'Books in order of', SHELF_SORTS, color)}
-    ${group('show', 'Show', SHELF_SHOWS, value => icon(value))}
+    ${orderOnly ? '' : group('show', 'Show', SHELF_SHOWS, value => icon(value))}
     <p>Your choice is remembered.</p>`;
 }

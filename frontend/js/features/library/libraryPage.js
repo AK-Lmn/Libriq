@@ -158,17 +158,21 @@ export function createLibraryPage({ storage, library, utils, constants, actions 
   }
 
   // Turning a tablet or resizing a window crosses from one layout to the other.
-  function renderLibraryPage({ root, refresh = false } = {}) {
+  function renderLibraryPage(context) {
+    return renderAt(context, null, renderGridPage);
+  }
+
+  function renderAt({ root, refresh = false } = {}, status, renderWide) {
     const phone = getDocument()?.defaultView?.matchMedia?.(PHONE);
     const main = root || getDocument()?.getElementById?.('mainContent');
     const onChange = () => actions.refreshPage?.();
     phone?.addEventListener?.('change', onChange);
     let unmount;
     if (phone?.matches && main) {
-      unmount = mountBookcase(main, { refresh, notice: pendingNotice });
-      pendingNotice = '';
+      unmount = mountBookcase(main, { refresh, status, notice: status ? '' : pendingNotice });
+      if (!status) pendingNotice = '';
     } else {
-      renderGridPage(main);
+      renderWide(main);
     }
     return () => {
       phone?.removeEventListener?.('change', onChange);
@@ -302,6 +306,8 @@ export function createLibraryPage({ storage, library, utils, constants, actions 
     renderGrid();
   }
 
+  // A route for one status: its shelf on phones, `renderWide` on anything wider.
+  renderLibraryPage.forStatus = (status, renderWide) => context => renderAt(context, status, () => renderWide());
   renderLibraryPage.getState = getState;
   renderLibraryPage.openShelf = openShelf;
   renderLibraryPage.clearSearch = clearSearch;

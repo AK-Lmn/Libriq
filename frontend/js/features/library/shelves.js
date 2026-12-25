@@ -78,6 +78,14 @@ export function groupShelves(books, { by = 'status', sort = 'recently-added', no
   return shelves.map(shelf => ({ ...shelf, books: sortShelf(shelf.books, sort) }));
 }
 
+// The shelf behind Reading, Want to Read, Finished, Favorites and Abandoned: the same one however
+// the Library is arranged, and with every finished book on it, not only this year's.
+const STATUS_SHELVES = { reading: 'Reading now', wishlist: 'Want to read', finished: 'Finished', favorites: 'Favorites', dnf: 'Set aside' };
+export function statusShelf(books, status, { sort = 'recently-added' } = {}) {
+  const on = (books || []).filter(book => book && (status === 'favorites' ? book.isFavorite : book.status === status));
+  return { key: status, name: STATUS_SHELVES[status], books: sortShelf(on, sort) };
+}
+
 // "R. F. Kuang", "RF Kuang" and "r f kuang" are the same words; so are Garcia and García.
 const words = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ')
