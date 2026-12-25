@@ -156,6 +156,7 @@ export function createHelpPage({ storage, actions, documentRoot }) {
               <div id="helpSearchFeedback" class="help-search-feedback" aria-live="polite"></div>
             </div>
             ${returnActions()}
+            <p class="help-feedback">Missing something, or did something break? <a href="mailto:support@libriq.app?subject=LibriQ%20feedback">Email support@libriq.app</a></p>
           </header>
           <nav class="help-mobile-pills" aria-label="Quick jump to topic">
             ${sections.map(([title], i) => `<a href="#help-section-${i + 1}" data-action="open-guide-section" data-section-id="help-section-${i + 1}" class="help-pill">${title.replace(/&amp;/g, '&')}</a>`).join('')}
