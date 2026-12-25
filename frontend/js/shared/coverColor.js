@@ -79,10 +79,12 @@ function samplePixels(src, doc) {
 
 const pending = new Map();
 
-// Resolves to the cover's colour if it had to be read, or null when there is nothing new.
+// Resolves to the cover's colour, reading it the first time, or null when it can't be read.
 export function readCoverColor(book, { doc = globalThis.document } = {}) {
   const url = book?.coverUrl;
-  const src = url && !store().get(url) ? coverSampleSrc(url) : '';
+  const known = url && store().get(url);
+  if (known) return Promise.resolve(known);
+  const src = url ? coverSampleSrc(url) : '';
   if (!src || !doc?.createElement) return Promise.resolve(null);
   if (!pending.has(url)) {
     pending.set(url, samplePixels(src, doc).then(data => {
