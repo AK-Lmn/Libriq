@@ -7,7 +7,7 @@
 **A calm, privacy-first personal library & reading tracker.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/Tests-38%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-node%20%2B%20Playwright-brightgreen.svg)](tests/)
 [![PWA](https://img.shields.io/badge/PWA-Offline%20Ready-orange.svg)](frontend/manifest.json)
 [![Live App](https://img.shields.io/badge/Demo-libriq.app-22d3ee.svg)](https://libriq.app)
 [![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/AK-Lmn/badge.svg)](https://hub.xerj.org/contributors/AK-Lmn)
@@ -29,7 +29,7 @@
 ## ✨ Key Features
 
 - **🔎 Multi-Engine Book Search & Auto-Enrichment**: Merged, deduplicated results across **Google Books** and **Open Library**, with automated background description resolution via **Wikipedia REST API** and Open Library Works fallback. Includes readable **Internet Archive** links and free classics from **Gutendex**.
-- **📖 Cover-Forward Library & 3D Bookshelf**: Filter and sort books by reading status (*Reading*, *Wishlist*, *Finished*, *Did Not Finish*), custom shelves, favorites, or realistic 3D cedar bookshelf spine views.
+- **📖 3D Bookshelf & Library**: Stand your books on a 3D shelf, spine out and thicker when they have more pages, then pull one out to see its cover. Or browse covers, filtered by reading status (*Reading*, *Wishlist*, *Finished*, *Did Not Finish*), custom shelves and favorites.
 - **📊 Reading Insights & Streaks**: Track annual goals, pages read, daily reading streaks, completion percentages, and detailed yearly summaries.
 - **📝 Private Notes & Quotes**: Save custom annotations, favorite excerpts, and personal star ratings directly on each book card.
 - **🛡️ Data Ownership & Resilience**:
@@ -43,13 +43,13 @@
 
 ## 📸 App Preview
 
-| Dashboard | Library Shelf |
-| :---: | :---: |
-| ![Dashboard](docs/screenshots/dashboard-desktop.png) | ![Library](docs/screenshots/library-desktop.png) |
+![Books standing spine out on the LibriQ 3D shelf, one pulled out to show its cover](docs/images/shelf.png)
 
-| Book Details & Notes | Search & Discovery |
+| Book details | Phone |
 | :---: | :---: |
-| ![Book Details](docs/screenshots/book-details-desktop.png) | ![Search](docs/screenshots/search-modal-desktop.png) |
+| ![A 3D book on its details page](docs/images/book-details.png) | ![The shelf on a phone](docs/images/shelf-phone.png) |
+
+The books in these screenshots are made up.
 
 ---
 
@@ -99,7 +99,7 @@
 LibriQ includes comprehensive automated test coverage for authentication, catalog invariants, security boundaries, and responsive layouts:
 
 ```bash
-# Run unit & API test suite (38 tests)
+# Run unit & API test suite
 npm test
 
 # Run design & viewport verification scripts

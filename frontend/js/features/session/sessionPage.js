@@ -194,7 +194,7 @@ export function renderSessionChoicePage() {
           <span class="session-eyebrow"><i class="ph ph-book-open-text" aria-hidden="true"></i> A calmer way to track what you read</span>
           <h1 class="session-title">Build a reading life worth remembering.</h1>
           <p class="session-subtitle">
-            Keep your library, progress, notes, quotes, and reading patterns together.
+            Stand your books on a 3D shelf, and keep your progress, notes, and quotes with them.
           </p>
 
           <div class="session-points">
