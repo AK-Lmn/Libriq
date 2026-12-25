@@ -1,418 +1,184 @@
-html[data-theme] :is(#searchModal, #addBookModal) {
-  padding: var(--space-10) var(--space-4);
-  align-items: center;
-}
+/* Adding a book: searching (#searchModal), then choosing its shelf, writing one in by hand, or
+   changing your page (#addBookModal). All of it happens in the room. #addBookModal takes its
+   walls, shelf and paper from book-details.css; this file has what is its own. */
+:is(#searchModal, #addBookModal) [hidden] { display: none !important; }
 
-html[data-theme] :is(#searchModal, #addBookModal) [hidden] { display: none !important; }
+/* Search is a page: the wall, a cream field, and each book on its own piece of shelf. */
+html[data-theme] #searchModal {
+  --side: max(24px, env(safe-area-inset-left));
+  display: block;
+  padding: 0;
+  overflow: hidden auto;
+  scrollbar-color: var(--room-soft) var(--room-wall);
+  background: radial-gradient(90% 420px at 50% 120px, var(--room-glow), transparent) no-repeat, var(--room-wall);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--room-ink);
+  animation: none;
+}
+html[data-theme] #searchModal[hidden] { display: none; }
+#searchModal .add-search { box-sizing: border-box; display: flex; flex-direction: column; min-height: 100dvh; padding: calc(6px + env(safe-area-inset-top)) 0 calc(28px + env(safe-area-inset-bottom)); }
+#searchModal .add-search > :not(.add-back, .search-results) { margin-inline: var(--side); }
+#searchModal :is(button, input, .search-results):focus-visible { outline: 2px solid var(--room-ink); outline-offset: 3px; }
+#searchModal .add-back { display: flex; align-items: center; align-self: flex-start; gap: 6px; min-height: 44px; margin-left: calc(var(--side) - 12px); padding: 0 14px 0 8px; border: 0; border-radius: 10px; background: none; color: var(--room-ink); font: 500 15px/1 var(--font-sans); cursor: pointer; }
+#searchModal .add-back .home-icon { width: 20px; height: 20px; transform: rotate(90deg); }
+#searchModal .add-title { margin-top: 14px; margin-bottom: 14px; color: var(--room-ink); font: 500 30px/1.2 var(--font-serif); letter-spacing: -0.4px; }
 
-html[data-theme] :is(#searchModal, #addBookModal) .ph {
-  display: inline-block;
-  flex-shrink: 0;
-  width: 1em;
-  height: 1em;
-  background: currentColor;
-  mask: var(--book-dialog-icon) center / contain no-repeat;
-  -webkit-mask: var(--book-dialog-icon) center / contain no-repeat;
-}
-html[data-theme] :is(#searchModal, #addBookModal) .ph::before { content: none; }
-html[data-theme] :is(#searchModal, #addBookModal) .ph-magnifying-glass { --book-dialog-icon: url('../../assets/revamp/library/search.svg'); }
-html[data-theme] :is(#searchModal, #addBookModal) :is(.ph-books, .ph-book) { --book-dialog-icon: url('../../assets/revamp/library/books.svg'); }
-html[data-theme] :is(#searchModal, #addBookModal) .ph-funnel { --book-dialog-icon: url('../../assets/revamp/library/sort.svg'); }
-html[data-theme] :is(#searchModal, #addBookModal) .ph-pencil { --book-dialog-icon: url('../../assets/revamp/book-details/edit.svg'); }
-html[data-theme] :is(#searchModal, #addBookModal) .ph-plus { --book-dialog-icon: url('../../assets/revamp/library/plus.svg'); }
-html[data-theme] :is(#searchModal, #addBookModal) .ph-x { --book-dialog-icon: url('../../assets/revamp/library/x.svg'); }
-html[data-theme] :is(#searchModal, #addBookModal) .ph-bookmark { --book-dialog-icon: url('../../assets/revamp/library/bookmark.svg'); }
-html[data-theme] :is(#searchModal, #addBookModal) .ph-book-open { --book-dialog-icon: url('../../assets/dashboard/desktop-book-open.svg'); }
-html[data-theme] :is(#searchModal, #addBookModal) :is(.ph-check-circle, .ph-floppy-disk) { --book-dialog-icon: url('../../assets/revamp/book-details/check.svg'); }
-html[data-theme] :is(#searchModal, #addBookModal) .ph-wifi-slash { --book-dialog-icon: url('../../assets/revamp/library/alert.svg'); }
-html[data-theme] :is(#searchModal, #addBookModal) .ph-arrow-right { --book-dialog-icon: url('../../assets/revamp/book-details/arrow-left.svg'); transform: rotate(180deg); }
-
-html[data-theme] :is(#searchModal, #addBookModal) .modal {
-  width: 100%;
-  max-width: 760px;
-  max-height: calc(100dvh - 80px);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-2xl);
-  background: var(--glass-solid-1);
-  color: var(--text-strong);
-  box-shadow: var(--shadow-modal);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html[data-theme] :is(#searchModal, #addBookModal) .modal {
-    background: color-mix(in srgb, var(--glass-solid-1) 94%, transparent);
-    backdrop-filter: blur(var(--glass-blur-modal));
-    -webkit-backdrop-filter: blur(var(--glass-blur-modal));
-  }
-}
-
-html[data-theme] :is(#searchModal, #addBookModal) :is(button, input, select, textarea):focus-visible {
-  outline: 2px solid var(--indigo);
-  outline-offset: 3px;
-}
-
-html[data-theme] :is(#searchModal, #addBookModal) :is(.btn, .modal-close, .search-close-btn) {
-  min-height: 44px;
-  min-width: 44px;
-  border-radius: var(--r-md);
-  white-space: normal;
-}
-
-html[data-theme] :is(#searchModal, #addBookModal) .btn-primary {
-  background: var(--indigo);
-  color: var(--text-inverse);
-  border-color: var(--indigo);
-}
-
-html[data-theme] :is(#searchModal, #addBookModal) .btn-ghost {
-  background: var(--glass-fill-2);
-  border: 1px solid var(--glass-border);
-  color: var(--text-strong);
-}
-
-html[data-theme] :is(#searchModal, #addBookModal) .book-dialog-eyebrow {
-  margin: 0 0 var(--space-2);
-  font: 500 11px/1.6 var(--font-mono);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--text-body);
-}
-
-html[data-theme] #searchModal .book-dialog-heading { padding: var(--space-6) var(--space-6) 0; }
-html[data-theme] #searchModal .book-dialog-heading h2,
-html[data-theme] #addBookModal .modal-title {
-  font: 400 28px/1.25 var(--font-serif);
-  color: var(--text-strong);
-  margin: 0;
-}
-html[data-theme] #searchModal .book-dialog-heading > p:last-child {
-  margin: var(--space-2) 0 0;
-  font-size: 13px;
-  color: var(--text-body);
-}
-
-html[data-theme] #searchModal .search-modal { overflow-y: auto; }
-html[data-theme] #searchModal .search-input-wrap {
-  margin: var(--space-5) var(--space-6) var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  min-height: 60px;
-  background: var(--glass-fill-2);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-lg);
-  gap: var(--space-2);
-}
-/* One focus ring for the search field: the wrapper draws it; the input
-   inside it shows none (it used to stack outline + glow + border). */
-html[data-theme] #searchModal .search-input-wrap:focus-within { border-color: var(--indigo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--indigo) 30%, transparent); }
+#searchModal .search-input-wrap { position: relative; border-radius: 10px; }
+#searchModal .search-input-wrap:has(input:focus-visible) { outline: 2px solid var(--room-ink); outline-offset: 2px; }
+#searchModal .search-input-wrap > .home-icon { position: absolute; top: 15px; left: 14px; color: #4c4035; pointer-events: none; }
+html[data-theme] #searchModal .search-input { width: 100%; height: 48px; margin: 0; padding: 0 52px 0 44px; border: 0; border-radius: 10px; background: #f6f0e4; box-shadow: none; color: #2b2118; -webkit-text-fill-color: #2b2118; font: 400 16px/1.2 var(--font-sans); }
 html[data-theme] #searchModal .search-input:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
-/* Keyboard shortcut hints mean nothing on touch screens. */
-@media (hover: none) and (pointer: coarse) {
-  html[data-theme] #searchModal .search-footer > span:has(kbd) { display: none; }
-}
-html[data-theme] #searchModal .search-input-icon { color: var(--indigo); font-size: 24px; }
-html[data-theme] #searchModal .search-input {
-  width: 0;
-  min-width: 0;
-  min-height: 44px;
-  background: transparent;
-  color: var(--text-strong);
-  -webkit-text-fill-color: var(--text-strong);
-  font: 400 16px/1.5 var(--font-ui);
-}
-html[data-theme] #searchModal .search-input::placeholder { color: var(--text-body); -webkit-text-fill-color: var(--text-body); }
-html[data-theme] #searchModal .search-close-btn { color: var(--text-body); }
-html[data-theme] #searchModal .search-advanced-toggle-row { padding: 0 var(--space-6); }
-html[data-theme] #searchModal :is(.search-advanced-toggle, .search-advanced-reset, .search-footer-action) {
-  min-height: 44px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-md);
-  background: var(--glass-fill-1);
-  color: var(--text-body);
-  font: 500 12px/1.5 var(--font-ui);
-}
-html[data-theme] #searchModal .search-advanced-toggle[aria-expanded="true"] {
-  background: var(--indigo-12);
-  border-color: var(--indigo);
-  color: var(--text-strong);
-}
-html[data-theme] #searchModal .search-filter-count { background: var(--indigo); color: var(--text-inverse); }
-html[data-theme] #searchModal .search-advanced-reset { border-color: transparent; background: transparent; }
-html[data-theme] #searchModal .search-advanced-filters { padding: var(--space-4) var(--space-6); }
-html[data-theme] #searchModal .search-advanced-filters { background: transparent; border-color: var(--glass-border); }
-html[data-theme] #searchModal :is(.search-filter-field, .search-filter-check) { color: var(--text-body); }
-html[data-theme] #searchModal .search-filter-check { background: var(--glass-fill-1); border-color: var(--glass-border); }
-html[data-theme] #searchModal .search-filter-check input { accent-color: var(--indigo); }
-html[data-theme] :is(#searchModal, #addBookModal) :is(.form-input, .form-select) {
-  width: 100%;
-  min-width: 0;
-  min-height: 48px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-md);
-  background-color: var(--glass-solid-2);
-  color: var(--text-strong);
-  -webkit-text-fill-color: var(--text-strong);
-  font: 400 14px/1.6 var(--font-ui);
-  box-shadow: none;
-}
-html[data-theme] :is(#searchModal, #addBookModal) .form-input::placeholder { color: var(--text-body); -webkit-text-fill-color: var(--text-body); }
-html[data-theme] #searchModal .search-status {
-  margin: var(--space-3) var(--space-6);
-  color: var(--text-body);
-  font: 400 11px/1.6 var(--font-mono);
-}
-html[data-theme] #searchModal .search-results {
-  min-height: 200px;
-  max-height: 420px;
-  flex: 1 0 200px;
-  padding: 0 var(--space-3) var(--space-4);
-  overflow-y: auto;
-}
-html[data-theme] #searchModal :is(.search-empty-state, .search-loading) {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  min-height: 220px;
-  padding: var(--space-6);
-  text-align: center;
-  color: var(--text-body);
-}
-html[data-theme] #searchModal .search-empty-state > i {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--r-xl);
-  background: var(--indigo-12);
-  color: var(--indigo);
-  font-size: 30px;
-}
-html[data-theme] #searchModal :is(.search-empty-state, .search-loading) h3 {
-  color: var(--text-strong);
-  font: 400 22px/1.3 var(--font-serif);
-}
-html[data-theme] #searchModal .search-empty-state p { max-width: 380px; overflow-wrap: anywhere; }
-html[data-theme] #searchModal .search-recovery-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
-html[data-theme] #searchModal .search-section-label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  color: var(--text-body);
-  font: 500 11px/1.6 var(--font-mono);
-  letter-spacing: .06em;
-}
-html[data-theme] #searchModal .search-section-filtered { color: var(--text-body); }
-html[data-theme] #searchModal .search-result-item {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  align-items: start;
-  padding: var(--space-4) var(--space-3);
-  gap: var(--space-4);
-  margin: 0 0 var(--space-2);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-lg);
-  background: var(--glass-fill-1);
-}
-html[data-theme] #searchModal .search-result-item:is(:hover, .focused) { background: var(--indigo-08); border-color: var(--indigo); }
-html[data-theme] #searchModal .search-result-info { min-width: 0; }
-html[data-theme] #searchModal .search-result-title {
-  color: var(--text-strong);
-  font: 400 18px/1.35 var(--font-serif);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-html[data-theme] #searchModal :is(.search-result-author, .search-result-meta, .search-result-description) {
-  color: var(--text-body);
-  font-size: 12px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-html[data-theme] #searchModal .search-result-description { margin-top: var(--space-2); }
-html[data-theme] #searchModal .search-result-source-badges { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
-html[data-theme] :is(#searchModal, #addBookModal) .badge {
-  color: var(--text-body);
-  background: var(--glass-fill-2);
-  border: 1px solid var(--glass-border);
-  font: 400 11px/1.5 var(--font-ui);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-html[data-theme] #searchModal .search-footer {
-  position: sticky;
-  bottom: 0;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-6);
-  background: var(--glass-solid-1);
-  border-top: 1px solid var(--glass-border);
-  color: var(--text-body);
-}
-html[data-theme] #searchModal .search-footer-action { margin-left: auto; color: var(--text-strong); background: var(--indigo-12); }
-html[data-theme] #searchModal .search-footer span,
-html[data-theme] #searchModal kbd { color: var(--text-body); }
+#searchModal .search-input::placeholder { color: #6b5d4f; -webkit-text-fill-color: #6b5d4f; opacity: 1; }
+#searchModal .add-clear { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: #2b2118; cursor: pointer; }
+#searchModal .add-clear:focus-visible { outline-color: #2b2118; outline-offset: -4px; }
 
-html[data-theme] #addBookModal .modal { max-width: 680px; }
-html[data-theme] #addBookModal .modal-header { padding: var(--space-6); border-color: var(--glass-border); background: transparent; }
-html[data-theme] #addBookModal .modal-close { background: var(--glass-fill-2); color: var(--text-strong); }
-html[data-theme] #addBookModal .modal-body { padding: var(--space-6); background: transparent; }
-html[data-theme] #addBookModal .book-preview {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-5);
-  margin: 0 0 var(--space-6);
-  padding: var(--space-5);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-lg);
-  background: var(--glass-fill-1);
+#searchModal .add-status { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin-top: 6px; }
+#searchModal .search-status { margin: 0; color: var(--room-soft); font: 400 14px/1.4 var(--font-sans); }
+#searchModal .home-link { flex: none; min-width: 44px; font-size: 15px; }
+
+#searchModal #searchAdvancedToggle { margin-left: auto; }
+
+#searchModal .add-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin-top: 6px; margin-bottom: 18px; }
+#searchModal .add-filters > label:not(.add-check) { color: var(--room-ink); font: 600 15px/1.6 var(--font-sans); }
+#searchModal .add-filters > :is(label:first-child, fieldset, .home-link) { grid-column: 1 / -1; }
+#searchModal .add-check { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--room-ink); font: 400 15px/1.4 var(--font-sans); cursor: pointer; }
+#searchModal .add-check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--room-button); color-scheme: light; }
+#searchModal #searchAdvancedReset { justify-self: start; }
+
+/* Results. */
+#searchModal .search-results { outline-offset: -2px; }
+#searchModal .search-section-label { margin: 12px var(--side) 16px; color: var(--room-ink); font: 500 19px/1.3 var(--font-serif); }
+#searchModal .search-result-group + .search-result-group, #searchModal [role="group"] + [role="group"] { margin-top: 34px; }
+#searchModal .add-results { display: grid; gap: 22px; }
+#searchModal .search-result-item { position: relative; display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; align-items: center; gap: 0 16px; padding: 0 var(--side) 22px; color: var(--room-ink); cursor: pointer; }
+#searchModal .search-result-item.focused { outline: 2px solid var(--room-ink); outline-offset: 5px; border-radius: 4px; }
+#searchModal .add-result-book { position: relative; z-index: 1; align-self: end; margin-bottom: -6px; }
+#searchModal .add-result-book .book-3d { --b3d-tilt: -3deg; aspect-ratio: var(--b3d-cover, 0.6667); }
+#searchModal .add-result-book .book-3d .book-3d-object { --b3d-h: calc(100cqw / var(--b3d-cover, 0.6667)); }
+#searchModal .add-result-book .book-cover img { object-fit: cover; }
+#searchModal [aria-labelledby="searchGroup-library"] .search-result-item { grid-template-columns: 56px minmax(0, 1fr) auto; }
+#searchModal .add-result-words { min-width: 0; }
+#searchModal .add-result-words p { margin: 0; overflow-wrap: anywhere; }
+#searchModal .search-result-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--room-ink); font: 500 18px/1.3 var(--font-serif); }
+#searchModal .search-result-author { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--room-soft); font: 400 15px/1.5 var(--font-sans); }
+#searchModal .add-result-line, #addBookModal .add-line { margin: 0; color: var(--room-soft); font: 400 14px/1.5 var(--font-sans); }
+#searchModal .search-result-item > .home-icon--chevron { width: 20px; height: 20px; transform: rotate(-90deg); }
+#searchModal .add-ledge { position: absolute; inset: auto 0 0; height: 22px; background: linear-gradient(var(--bar-lit), var(--bar-wood)) 0 100% / 100% 12px no-repeat; box-shadow: 0 8px 12px -4px var(--oak-shadow); }
+#searchModal .add-ledge::before { content: ''; position: absolute; inset: 0 0 auto; height: 11px; background: var(--oak-top); clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%); }
+:is(#searchModal, #addBookModal) .add-quiet { display: grid; place-items: center; min-width: 68px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--room-ink) 13%, transparent); color: var(--room-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; }
+
+#searchModal .search-empty-state { padding: 20px var(--side); }
+#searchModal .search-empty-state h3 { margin: 0; color: var(--room-ink); font: 500 22px/1.3 var(--font-serif); }
+#searchModal .search-empty-state p { max-width: 46ch; margin: 8px 0 0; color: var(--room-soft); font: 400 16px/1.5 var(--font-sans); overflow-wrap: anywhere; }
+#searchModal[data-recovery] .search-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+#searchModal .search-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 30px; }
+#searchModal .search-footer p { margin: 0; color: var(--room-soft); font: 400 15px/1.5 var(--font-sans); }
+#searchModal .search-footer .home-link { margin-left: 6px; }
+#searchModal[data-recovery] .search-footer { display: none; } /* it offers the same thing itself */
+#searchModal .search-footer .add-keys { display: none; font-size: 14px; }
+#searchModal kbd { display: inline-block; min-width: 24px; margin: 0 2px 0 10px; padding: 3px 6px; border: 1px solid var(--room-soft); border-radius: 5px; background: none; color: var(--room-soft); font: 500 12px/1.3 var(--font-sans); text-align: center; }
+#searchModal kbd + kbd { margin-left: 2px; }
+
+/* Choosing the shelf. */
+#addBookModal .book-details-book { cursor: default; touch-action: auto; }
+#addBookModal .book-details-main { padding-top: 22px; }
+#addBookModal .add-form { margin: 0; }
+#addBookModal .book-details-section h3 { margin-bottom: 6px; }
+:is(#searchModal, #addBookModal) .add-shelves { min-width: 0; margin: 0; padding: 0; border: 0; }
+#addBookModal .add-shelves { margin-top: 24px; }
+:is(#searchModal .add-shelves legend, #addBookModal :is(.add-shelves legend, .add-question, .add-asks label, .add-asks > span, .add-tags label)) { padding: 0; color: var(--room-ink); font: 600 16px/1.5 var(--font-sans); }
+:is(#searchModal, #addBookModal) .add-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+#addBookModal .add-choices[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.add-choice { position: relative; display: grid; cursor: pointer; }
+.add-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.add-choice span { display: grid; place-items: center; min-height: 48px; padding: 6px 4px; border-radius: 10px; background: color-mix(in srgb, var(--room-ink) 13%, transparent); color: var(--room-ink); font: 600 14px/1.2 var(--font-sans); text-align: center; transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.add-choice input:checked + span { background: var(--room-button); color: var(--room-button-ink); }
+.add-choice input:focus-visible + span { outline: 2px solid var(--room-ink); outline-offset: 3px; }
+
+#addBookModal .add-asks { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; min-height: 48px; margin-top: 18px; }
+#addBookModal .add-stars { display: flex; margin-right: -10px; }
+#addBookModal .add-stars svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+#addBookModal .add-stars .filled svg { fill: currentColor; }
+html[data-theme] :is(#searchModal, #addBookModal) :is(.add-field, .add-page) { display: block; width: 100%; height: 48px; margin: 6px 0 0; padding: 0 14px; border: 0; border-radius: 10px; background: #f6f0e4; box-shadow: none; color: #2b2118; font: 400 16px/1.2 var(--font-sans); }
+html[data-theme] #addBookModal .add-page { width: 100px; margin: 0; font: 500 21px/1 var(--font-serif); font-size: 21px !important; /* beats the 16px phone rule in form.css */ font-variant-numeric: lining-nums tabular-nums; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+:is(#searchModal, #addBookModal) input::-webkit-inner-spin-button, :is(#searchModal, #addBookModal) input::-webkit-outer-spin-button { margin: 0; appearance: none; -webkit-appearance: none; }
+html[data-theme="light"] :is(#searchModal, #addBookModal) :is(.add-field, .add-page, .search-input) { background: #fffdf8; }
+html[data-theme] #addBookModal :is(.add-field, .add-page)[aria-invalid="true"] { box-shadow: inset 0 0 0 2px #a32020; }
+html[data-theme] #addBookModal .form-error { flex-basis: 100%; margin: 6px 0 0; color: var(--room-ink); font: 500 14px/1.4 var(--font-sans); }
+html[data-theme] #addBookModal .add-paper .form-error { color: #9b1c1c; }
+#addBookModal .add-actions { margin-top: 6px; }
+#addBookModal .add-actions .home-link { margin-top: 6px; }
+#addBookModal .add-tags { margin-top: 18px; }
+#addBookModal .add-tags .add-line { margin-top: 6px; }
+
+/* By hand: a page of paper. */
+#addBookModal .add-paper { padding: 16px 16px 14px; }
+#addBookModal .add-paper-field + .add-paper-field, #addBookModal .add-more { margin-top: 14px; }
+#addBookModal .add-paper-field label { display: block; margin-bottom: 4px; color: var(--paper-soft); font: 500 14px/1.4 var(--font-sans); }
+html[data-theme] #addBookModal .add-paper #manualTitleInput { font: 500 20px/1.4 var(--font-serif); font-size: 20px !important; }
+html[data-theme] #addBookModal .add-paper [aria-invalid="true"] { border-bottom: 2px solid #9b1c1c; }
+#addBookModal .add-paper-link { display: block; min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--paper-ink); font: 500 15px/1 var(--font-sans); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+#addBookModal .add-paper-note { margin: 6px 0 0; color: var(--paper-soft); font: 400 14px/1.5 var(--font-sans); }
+#addBookModal .add-paper input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+
+/* Changing your page. */
+#addBookModal .add-question { display: block; margin-top: 14px; }
+#addBookModal .add-stepper { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 12px; margin-top: 8px; }
+#addBookModal .add-stepper .add-quiet { min-width: 0; min-height: 56px; padding: 0; touch-action: manipulation; }
+#addBookModal .add-stepper .add-quiet .home-icon { width: 20px; height: 20px; }
+html[data-theme] #addBookModal .add-stepper .add-page { width: 100%; height: 56px; font-size: 28px !important; }
+#addBookModal .add-stepper .form-error { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+#addBookModal .home-range { margin-top: 18px; }
+#addBookModal .home-pages { margin-top: 0; }
+
+@media (hover: hover) {
+  :is(#searchModal, #addBookModal) .add-quiet:hover, .add-choice:hover input:not(:checked) + span { background: color-mix(in srgb, var(--room-ink) 22%, transparent); }
+  #searchModal .add-back:hover { background: color-mix(in srgb, var(--room-ink) 13%, transparent); }
 }
-html[data-theme] #addBookModal .book-preview > .book-cover { width: 92px; height: 138px; flex: none; border-radius: var(--r-sm); }
-html[data-theme] #addBookModal .book-preview-info { min-width: 0; }
-html[data-theme] #addBookModal .book-preview-title { font: 400 24px/1.25 var(--font-serif); color: var(--text-strong); overflow-wrap: anywhere; }
-html[data-theme] #addBookModal .book-preview-author { color: var(--text-body); margin: var(--space-2) 0; overflow-wrap: anywhere; }
-html[data-theme] #addBookModal .book-preview-meta { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
-html[data-theme] #addBookModal .book-preview-description { color: var(--text-body); font-size: 12px; line-height: 1.7; margin-top: var(--space-3); overflow-wrap: anywhere; }
-html[data-theme] #addBookModal .add-book-form { display: flex; flex-direction: column; gap: var(--space-5); }
-html[data-theme] #addBookModal .form-label { color: var(--text-strong); font-size: 13px; }
-html[data-theme] #addBookModal .book-shelf-fieldset { border: 0; padding: 0; min-width: 0; }
-html[data-theme] #addBookModal .book-shelf-fieldset legend { padding: 0 0 var(--space-3); }
-html[data-theme] #addBookModal :is(.text-tertiary, .form-hint, .manual-entry-copy) { color: var(--text-body); }
-html[data-theme] #addBookModal .form-hint { font-size: 12px; line-height: 1.6; }
+@media (hover: hover) and (min-width: 768px) { #searchModal .search-footer .add-keys { display: block; } }
+
+/* By hand has a form to fill in, so its book is smaller on a phone. */
+@media (max-width: 767px) {
+  html[data-theme] #addBookModal:has(.add-paper) { --book-w: 124px; --book-h: 186px; }
+}
+@media (max-width: 359px) {
+  #searchModal .search-result-item { column-gap: 12px; }
+  #searchModal .search-result-item .add-quiet { min-width: 56px; padding: 0 10px; }
+}
+@media (min-width: 768px) {
+  html[data-theme] #searchModal { --side: 24px; }
+  #searchModal .add-search { width: min(1088px, 100% - 32px); margin-inline: auto; }
+  #searchModal .add-title { margin-top: 24px; font-size: 42px; }
+  #searchModal .search-section-label { font-size: 22px; }
+  #searchModal .add-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; }
+  #searchModal .add-filters > :is(label:first-child, .home-link) { grid-column: auto; }
+  #searchModal .add-filters fieldset { max-width: 520px; }
+  #searchModal .add-results { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; }
+  #searchModal .search-recovery-actions { display: flex; gap: 12px; }
+  #searchModal .search-recovery-actions .home-btn { width: auto; min-width: 190px; margin-top: 18px; }
+  #addBookModal .add-form { max-width: 520px; }
+  #addBookModal .add-choices[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #addBookModal .add-asks { justify-content: flex-start; }
+  #addBookModal .add-actions { display: flex; align-items: center; gap: 32px; margin-top: 26px; }
+  #addBookModal .add-actions .home-btn { width: 240px; margin: 0; }
+  #addBookModal .add-actions .home-link { margin: 0; }
+  #addBookModal .add-paper { padding: 24px; }
+  #addBookModal .add-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
+  #addBookModal .add-more .add-paper-field { margin: 0; }
+  #addBookModal .add-more .add-paper-field:first-child, #addBookModal .add-paper-field--wide { grid-column: 1 / -1; }
+}
+@media (min-width: 1100px) {
+  #searchModal .add-back { position: absolute; top: 22px; left: 32px; }
+  #searchModal .add-search { padding-top: 64px; }
+  #searchModal .add-results { column-gap: 48px; }
+  html[data-theme] #addBookModal { --book-h: clamp(240px, calc(100dvh - 380px), 430px); }
+  #addBookModal .book-details-main { padding-top: 92px; }
+  #addBookModal:has(.add-paper) .book-details-main { padding-top: 56px; }
+}
+@media (prefers-reduced-motion: reduce) { :is(#searchModal, #addBookModal), :is(#searchModal, #addBookModal) * { animation: none !important; transition: none !important; } }
+
 /* Inline field errors (shared/fieldErrors.js). */
 html[data-theme] .form-error { margin: var(--space-2) 0 0; color: var(--text-danger); font: 500 12px/1.5 var(--font-ui); }
 html[data-theme] .form-input[aria-invalid="true"] { border-color: var(--danger); }
-html[data-theme] #addBookModal .status-select-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
-html[data-theme] #addBookModal .status-option {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 90px;
-  padding: var(--space-3) var(--space-2);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-md);
-  background: var(--glass-fill-1);
-  color: var(--text-body);
-  font-size: 12px;
-  text-align: center;
-  align-items: center;
-}
-html[data-theme] #addBookModal .status-option i { color: var(--indigo); font-size: 24px; }
-html[data-theme] #addBookModal .status-option span { color: inherit; }
-html[data-theme] #addBookModal .status-option:has(input:checked) { background: var(--indigo-12); border-color: var(--indigo); color: var(--text-strong); }
-html[data-theme] #addBookModal .status-option:focus-within { outline: 2px solid var(--indigo); outline-offset: 3px; }
-html[data-theme] #addBookModal .status-option input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-html[data-theme] #addBookModal .star-rating { gap: var(--space-1); flex-wrap: wrap; }
-html[data-theme] #addBookModal .star { min-width: 44px; min-height: 44px; color: var(--text-body); background: var(--glass-fill-1); border-radius: var(--r-sm); }
-html[data-theme] #addBookModal .star.filled { color: var(--text-primary); background: var(--indigo-12); }
-html[data-theme] #addBookModal .manual-entry-intro { padding: var(--space-4); margin-bottom: var(--space-5); background: var(--indigo-08); border-radius: var(--r-md); }
-html[data-theme] #addBookModal .manual-form-section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); min-width: 0; border: 0; padding: 0; }
-html[data-theme] #addBookModal .manual-form-section legend { width: 100%; padding-bottom: var(--space-3); color: var(--text-strong); font: 400 18px/1.5 var(--font-serif); }
-html[data-theme] #addBookModal .form-group--wide { grid-column: 1 / -1; }
-html[data-theme] #addBookModal textarea { resize: vertical; }
-html[data-theme] #addBookModal .form-required { color: var(--text-strong); }
-html[data-theme] #addBookModal .modal-footer--embedded {
-  position: sticky;
-  bottom: calc(-1 * var(--space-6));
-  z-index: 1;
-  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
-  padding: var(--space-4) var(--space-6);
-  background: var(--glass-solid-1);
-  border-color: var(--glass-border);
-}
-html[data-theme] #addBookModal .progress-summary { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4); }
-html[data-theme] #addBookModal .progress-bar { height: 6px; margin: 0; background: var(--glass-fill-3); }
-html[data-theme] #addBookModal .progress-fill { background: var(--teal); }
-html[data-theme] #addBookModal .progress-summary span { font: 400 12px/1.5 var(--font-mono); }
-
-@media (max-width: 640px) {
-  html[data-theme] :is(#searchModal, #addBookModal) { padding: var(--space-3); }
-  html[data-theme] :is(#searchModal, #addBookModal) .modal { max-height: calc(100dvh - 24px); border-radius: var(--r-xl); backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--glass-solid-1); }
-  html[data-theme] #searchModal .book-dialog-heading { padding: var(--space-5) var(--space-4) 0; }
-  html[data-theme] #searchModal .search-input-wrap { margin: var(--space-4); }
-  html[data-theme] #searchModal :is(.search-advanced-toggle-row, .search-advanced-filters, .search-footer) { padding-left: var(--space-4); padding-right: var(--space-4); }
-  html[data-theme] #searchModal .search-status { margin-left: var(--space-4); margin-right: var(--space-4); }
-  html[data-theme] #searchModal .search-input { font-size: 16px; }
-  html[data-theme] #searchModal .search-footer > span { display: none; }
-  html[data-theme] #searchModal .search-footer-action { margin-left: 0; width: 100%; justify-content: center; }
-  html[data-theme] #searchModal .search-result-item { grid-template-columns: 40px minmax(0, 1fr); gap: var(--space-3); }
-  html[data-theme] #searchModal .search-result-item > .book-cover { width: 40px; height: 60px; }
-  html[data-theme] #searchModal .search-result-add { grid-column: 2; justify-self: start; }
-  html[data-theme] #addBookModal :is(.modal-header, .modal-body) { padding: var(--space-4); }
-  html[data-theme] #addBookModal .modal-title { font-size: 24px; }
-  html[data-theme] #addBookModal .book-preview { grid-template-columns: 64px minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); }
-  html[data-theme] #addBookModal .book-preview > .book-cover { width: 64px; height: 96px; }
-  html[data-theme] #addBookModal .book-preview-title { font-size: 20px; }
-  html[data-theme] #addBookModal .manual-form-section { grid-template-columns: minmax(0, 1fr); }
-  html[data-theme] #addBookModal .status-option { font-size: 11px; }
-  html[data-theme] #addBookModal .modal-footer--embedded { bottom: calc(-1 * var(--space-4)); margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4); }
-  html[data-theme] #addBookModal .modal-footer .btn { flex: 1; padding-left: var(--space-2); padding-right: var(--space-2); }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  html[data-theme] :is(#searchModal, #addBookModal) .modal { background: var(--glass-solid-1); backdrop-filter: none; -webkit-backdrop-filter: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html[data-theme] :is(#searchModal, #addBookModal) *,
-  html[data-theme] :is(#searchModal, #addBookModal) { animation: none; transition: none; scroll-behavior: auto; }
-}
-
-/* Custom Listbox Control for Search Source Filter */
-.custom-select-wrapper {
-  position: relative;
-  width: 100%;
-}
-.custom-select-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 12px;
-  background: var(--glass-fill-1);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  color: var(--text-body);
-  font: inherit;
-  cursor: pointer;
-  text-align: left;
-}
-.custom-select-trigger:hover {
-  background: var(--glass-fill-2);
-}
-.custom-select-trigger:focus-visible {
-  outline: 2px solid var(--indigo);
-  outline-offset: 2px;
-}
-.custom-select-listbox {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  z-index: 50;
-  margin: 0;
-  padding: 4px;
-  list-style: none;
-  background: var(--glass-solid-1);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-modal);
-}
-.custom-select-option {
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  color: var(--text-body);
-  cursor: pointer;
-}
-.custom-select-option:hover,
-.custom-select-option:focus-visible,
-.custom-select-option.is-selected {
-  background: var(--glass-fill-2);
-  color: var(--text-strong);
-}

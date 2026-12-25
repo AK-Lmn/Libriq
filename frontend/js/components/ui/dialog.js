@@ -28,6 +28,7 @@ export class AccessibleDialog {
   #previousFocus = null;
   #nestedParent = null;
   #nestedParentAriaHidden = null;
+  #asleep = null;
   #isOpen = false;
   #onKeyDown;
   #onBackdropClick;
@@ -75,6 +76,10 @@ export class AccessibleDialog {
       this.#nestedParentAriaHidden = this.#nestedParent.#element.getAttribute('aria-hidden');
       this.#nestedParent.#element.inert = true;
       this.#nestedParent.#element.setAttribute('aria-hidden', 'true');
+      // The first dialog put the rest of the page to sleep, and this one may be part of it.
+      this.#asleep = { inert: this.#element.inert, ariaHidden: this.#element.getAttribute('aria-hidden') };
+      this.#element.inert = false;
+      this.#element.removeAttribute('aria-hidden');
     }
     AccessibleDialog.#openDialogs.push(this);
 
@@ -105,6 +110,11 @@ export class AccessibleDialog {
       this.#nestedParent.#element.inert = false;
       if (this.#nestedParentAriaHidden === null) this.#nestedParent.#element.removeAttribute('aria-hidden');
       else this.#nestedParent.#element.setAttribute('aria-hidden', this.#nestedParentAriaHidden);
+    }
+    if (this.#asleep) {
+      this.#element.inert = this.#asleep.inert;
+      if (this.#asleep.ariaHidden !== null) this.#element.setAttribute('aria-hidden', this.#asleep.ariaHidden);
+      this.#asleep = null;
     }
     this.#nestedParent = null;
     this.#nestedParentAriaHidden = null;

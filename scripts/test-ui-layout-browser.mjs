@@ -90,15 +90,15 @@ try {
     await page.locator('[data-action="open-search"]:visible').first().click();
     await page.waitForSelector('#searchInput', { state: 'visible' });
     const s = await page.evaluate(() => {
-      const kbd = document.querySelector('#closeSearch kbd');
-      const x = document.querySelector('#closeSearch .search-close-x');
+      const kbd = document.querySelector('#searchModal kbd');
+      const x = document.querySelector('#closeSearch .home-icon');
       const input = document.querySelector('#searchInput');
       const button = document.querySelector('#closeSearch').getBoundingClientRect();
-      return { kbdShown: getComputedStyle(kbd).display !== 'none', xShown: Boolean(x) && getComputedStyle(x).display !== 'none', placeholder: input.placeholder, buttonSize: Math.min(button.width, button.height) };
+      return { kbdShown: kbd.getClientRects().length > 0, xShown: Boolean(x) && getComputedStyle(x).display !== 'none', placeholder: input.placeholder, buttonSize: Math.min(button.width, button.height) };
     });
-    assert.equal(s.kbdShown, false, 'no ESC key hint on a touch screen');
-    assert.equal(s.xShown, true, 'a close icon instead');
-    assert.ok(s.buttonSize >= 36, `the close target is ${Math.round(s.buttonSize)}px`);
+    assert.equal(s.kbdShown, false, 'no key hints on a touch screen');
+    assert.equal(s.xShown, true, 'a way back instead');
+    assert.ok(s.buttonSize >= 44, `the close target is ${Math.round(s.buttonSize)}px`);
     assert.ok(s.placeholder.length <= 26, `the placeholder "${s.placeholder}" is too long for a phone`);
     assert.deepEqual(errors, []);
     await context.close();

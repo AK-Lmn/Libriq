@@ -16,10 +16,12 @@ function bookBehind(id, doc) {
     .sort((a, b) => b.height - a.height)[0] || null;
 }
 
-export function playOpening(modal, id, doc) {
+export const playOpening = (modal, id, doc) => playArrival(modal, bookBehind(id, doc), doc);
+
+// `from` is where the book was, or null when it wasn't in view. Adding a book opens the same way.
+export function playArrival(modal, from, doc) {
   const find = selector => modal.querySelector(selector);
   const wide = doc.defaultView.matchMedia('(min-width: 1100px)').matches;
-  const from = bookBehind(id, doc);
   const book = find('.book-details-book');
   const to = book.querySelector('.book-3d')?.getBoundingClientRect();
 
@@ -36,6 +38,6 @@ export function playOpening(modal, id, doc) {
     [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }],
     { duration: 420, delay: start + i * 60, easing: OUT, fill: 'backwards' },
   ));
-  rise([...find('.book-details-words').children], 260);
+  rise([...(find('.book-details-words')?.children || [])], 260);
   rise([...find('.book-details-main').children], wide ? 200 : 420);
 }

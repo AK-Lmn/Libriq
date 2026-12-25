@@ -72,8 +72,6 @@ test('every icon the app names is in css/icons.css', async () => {
     await readFile(path.join(process.cwd(), 'frontend', 'js', 'search.js'), 'utf8'),
   ].join('\n');
   const used = new Set([...sources.matchAll(/\bph-([a-z0-9-]+)/g)].map(m => m[1]).filter(name => !['fill', '$'].includes(name)));
-  // Search passes these names into `ph-${icon}`.
-  ['wifi-slash', 'magnifying-glass', 'funnel'].forEach(name => used.add(name));
   const missing = [...used].filter(name => !icons.includes(`.ph-${name}:before`));
   assert.deepEqual(missing, []);
   assert.ok(icons.length < 20000, `icons.css is ${icons.length} bytes`);

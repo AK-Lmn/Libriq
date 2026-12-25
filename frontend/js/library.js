@@ -5,167 +5,15 @@ import { Utils } from './utils.js';
 import { LibriqFirebase } from './firebase-client.js';
 import { createBookDetailsPage } from './features/bookDetails/bookDetailsPage.js';
 import { confirmAction } from './components/ui/confirmation.js';
-import { showFieldErrors } from './shared/fieldErrors.js';
+import { createAddBookPage } from './features/addBook/addBookPage.js';
+import { shelfName } from './features/bookDetails/bookDetailsView.js';
 
 export const Library = (() => {
-  const Identity = {
-    getSourceLabels: (...args) => BookAPI.getSourceLabels(...args),
-    normalizeSource: (...args) => BookAPI.normalizeSource(...args),
-  };
-
-  function showAddModal(bookData, options = {}) {
-    const isManual = options.manual === true;
-    const modal    = document.getElementById('addBookModal');
-    const body     = document.getElementById('addBookBody');
-    const closeBtn = document.getElementById('closeAddBook');
-    const header   = modal.querySelector('.modal-title');
-
-    if (header) header.textContent = isManual ? 'Manual Entry' : 'Add to Library';
-    modal.dataset.bookDialog = isManual ? 'manual' : 'add';
-
-    body.innerHTML = isManual ? buildManualForm(bookData) : buildAddForm(bookData);
-    Utils.show(modal);
-
-    if (isManual) {
-      const statusSelect = body.querySelector('#manualStatusInput');
-      const currentPageGroup = body.querySelector('#manualCurrentPageGroup');
-      const ratingGroup = body.querySelector('#manualRatingGroup');
-      const syncManualFields = () => {
-        const status = statusSelect?.value;
-        if (currentPageGroup) currentPageGroup.hidden = status !== LIBRIQ.STATUS.READING;
-        if (ratingGroup) ratingGroup.hidden = status !== LIBRIQ.STATUS.FINISHED;
-      };
-      statusSelect?.addEventListener('change', syncManualFields);
-      syncManualFields();
-    } else {
-      body.querySelectorAll('.status-option').forEach(btn => {
-        btn.addEventListener('click', () => {
-          body.querySelectorAll('.status-option').forEach(b => b.classList.remove('selected'));
-          btn.classList.add('selected');
-          btn.querySelector('input').checked = true;
-        });
-      });
-    }
-
-    body.querySelector('#addBookForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      isManual ? submitManualBook(e.target) : submitAddBook(e.target, bookData);
-    });
-
-    closeBtn.onclick = closeAddModal;
-    modal.onclick = (e) => { if (e.target === modal) closeAddModal(); };
-  }
-
-  function buildAddForm(book) {
-    const genres = (book.genres || []).slice(0, 3);
-    const sourceBadges = _getSourceLabels(book);
-    const description = (book.description || book.shortDescription) ? String(book.description || book.shortDescription).replace(/<[^>]*>/g, '').trim() : '';
-
-    return `
-      <div class="book-preview">
-        ${Utils.buildCover(book, 'cover-md')}
-        <div class="book-preview-info">
-          <div class="book-preview-title">${Utils.sanitize(book.title)}</div>
-          <div class="book-preview-author">${Utils.sanitize(book.author)}</div>
-          <div class="book-preview-meta">
-            ${book.publishYear ? `<span class="badge">${Utils.sanitize(book.publishYear)}</span>` : ''}
-            ${book.pageCount ? `<span class="badge">${Utils.formatPages(book.pageCount)}</span>` : ''}
-            ${genres.map(g => `<span class="badge badge-accent">${Utils.sanitize(g)}</span>`).join('')}
-          </div>
-          ${sourceBadges.length ? `<div class="book-preview-meta">${sourceBadges.map(label => `<span class="badge badge-accent">${Utils.sanitize(label)}</span>`).join('')}</div>` : ''}
-          ${description ? `<div class="book-preview-description">${Utils.sanitize(description)}</div>` : '<div class="book-preview-description book-preview-description--empty">No description available yet.</div>'}
-        </div>
-      </div>
-
-      <form id="addBookForm" class="add-book-form">
-        <fieldset class="form-group book-shelf-fieldset">
-          <legend class="form-label">Add to shelf</legend>
-          <div class="status-select-group">
-            <label class="status-option selected">
-              <input type="radio" name="status" value="wishlist" checked>
-              <i class="ph ph-bookmark" aria-hidden="true"></i>
-              <span>Want to Read</span>
-            </label>
-            <label class="status-option">
-              <input type="radio" name="status" value="reading">
-              <i class="ph ph-book-open" aria-hidden="true"></i>
-              <span>Reading</span>
-            </label>
-            <label class="status-option">
-              <input type="radio" name="status" value="finished">
-              <i class="ph ph-check-circle" aria-hidden="true"></i>
-              <span>Finished</span>
-            </label>
-          </div>
-        </fieldset>
-
-        <div class="form-group" id="pageProgressGroup" hidden>
-          <label class="form-label" for="currentPageInput">Current page</label>
-          <input
-            type="number"
-            id="currentPageInput"
-            name="currentPage"
-            class="form-input"
-            placeholder="0"
-            min="0"
-            max="${book.pageCount || 9999}"
-          />
-        </div>
-
-        <div class="form-group" id="ratingGroup" hidden>
-          <label class="form-label">Your rating</label>
-          <div class="star-rating star-lg" id="addBookStars">
-            ${[1,2,3,4,5].map(n =>
-              `<button class="star" type="button" data-action="set-add-rating" data-rating="${n}" aria-label="Rate ${n} out of 5" aria-pressed="false"><i class="ph ph-star" aria-hidden="true"></i></button>`
-            ).join('')}
-          </div>
-          <input type="hidden" name="rating" id="ratingInput" value="">
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="tagsInput">Shelves <span class="text-tertiary">(optional)</span></label>
-          <input
-            type="text"
-            id="tagsInput"
-            name="tags"
-            class="form-input"
-            placeholder="e.g. Classics, Philosophy, Books to reread"
-            aria-describedby="addShelvesHint"
-          />
-          <p class="form-hint" id="addShelvesHint">Separate shelf names with commas.</p>
-        </div>
-
-        <div class="modal-footer modal-footer--embedded">
-          <button type="button" class="btn btn-ghost" data-action="close-add-dialog">Cancel</button>
-          <button type="submit" class="btn btn-primary">
-            <i class="ph ph-plus" aria-hidden="true"></i>
-            Add to Library
-          </button>
-        </div>
-      </form>`;
-  }
-
   let initialized = false;
 
   function init() {
     if (initialized) return;
     initialized = true;
-    document.addEventListener('change', (e) => {
-      if (!e.target.matches('input[name="status"]')) return;
-      const pageGroup   = document.getElementById('pageProgressGroup');
-      const ratingGroup = document.getElementById('ratingGroup');
-      if (!pageGroup) return;
-      pageGroup.hidden = e.target.value !== 'reading';
-      ratingGroup.hidden = e.target.value !== 'finished';
-    });
-    document.getElementById('addBookModal')?.addEventListener('click', (event) => {
-      const trigger = event.target.closest?.('[data-action]');
-      if (!trigger) return;
-      const rating = Number.parseInt(trigger.dataset.rating || '', 10);
-      if (trigger.dataset.action === 'set-add-rating' && Number.isFinite(rating)) _setFormRating(rating);
-      if (trigger.dataset.action === 'set-manual-rating' && Number.isFinite(rating)) _setManualFormRating(rating);
-      if (trigger.dataset.action === 'close-add-dialog') closeAddModal();
-    });
     _autoEnrichMissingDescriptions();
   }
 
@@ -193,22 +41,6 @@ export const Library = (() => {
     }
   }
 
-  function _setFormRating(value) {
-    document.getElementById('ratingInput').value = value;
-    document.querySelectorAll('#addBookStars .star').forEach((star, i) => {
-      star.classList.toggle('filled', i < value);
-      star.setAttribute('aria-pressed', String(i + 1 === value));
-    });
-  }
-
-  function _setManualFormRating(value) {
-    document.getElementById('manualRatingInput').value = value;
-    document.querySelectorAll('#manualBookStars .star').forEach((star, i) => {
-      star.classList.toggle('filled', i < value);
-      star.setAttribute('aria-pressed', String(i + 1 === value));
-    });
-  }
-
   function _logActivity(type, book, payload = {}, source = null) {
     const event = Storage.buildActivityEvent(type, book, payload, source);
     if (event) {
@@ -225,57 +57,6 @@ export const Library = (() => {
         .filter(Boolean)
     ));
   }
-
-  function _getSourceLabels(book) {
-    const labels = Identity.getSourceLabels(book);
-    if (labels.length > 0) return labels;
-    const fallback = [];
-    if (book?.source && book.source !== 'api') {
-      const normalized = Identity.normalizeSource(book.source);
-      const sourceLabelMap = {
-        openlibrary: 'Open Library',
-        google: 'Google Books',
-      };
-      if (sourceLabelMap[normalized]) fallback.push(sourceLabelMap[normalized]);
-    }
-    return fallback;
-  }
-
-  function submitAddBook(form, bookData) {
-    const formData = new FormData(form);
-    const status   = formData.get('status');
-    const tags = _parseShelfInput(formData.get('tags'));
-
-    const book = Storage.addBook({
-      ...bookData,
-      status,
-      currentPage: status === 'reading'  ? parseInt(formData.get('currentPage') || 0) : 0,
-      rating:      status === 'finished' ? (parseInt(formData.get('rating')) || null) : null,
-      dateStarted: status !== 'wishlist' ? new Date().toISOString() : null,
-      dateFinished: status === 'finished' ? new Date().toISOString() : null,
-      tags,
-    });
-    if (!book) return;
-
-    _logActivity('book_added', book, { status }, book.source || 'api');
-
-    closeAddModal();
-    Utils.toast(`"${book.title}" added to your library`, 'success');
-    Navigation.updateBadges();
-    Navigation.renderCurrentPage();
-
-    if (!book.description || !book.coverUrl || !book.pageCount) {
-      refreshMetadata(book.id).then(res => {
-        if (res?.status === 'updated') Navigation.renderCurrentPage();
-      }).catch(error => console.warn('[Libriq] Metadata refresh failed:', error));
-    }
-  }
-
-  function closeAddModal() {
-    const modal = document.getElementById('addBookModal');
-    Utils.hide(modal);
-  }
-
 
   function updateProgress(bookId, currentPage) {
     const book = Storage.getBookById(bookId);
@@ -341,116 +122,6 @@ export const Library = (() => {
     }
   }
 
-  function buildManualForm(book = {}) {
-    const selectedStatus = book.status || LIBRIQ.STATUS.WISHLIST;
-    const selectedGenres = Array.isArray(book.genres) ? book.genres.join(', ') : '';
-    const selectedShelves = Array.isArray(book.tags) ? book.tags.join(', ') : '';
-
-    return `
-      <div class="manual-entry-intro">
-        <p class="text-sm manual-entry-copy">
-          Can’t find your book? Add it by hand. Only title and author are required.
-        </p>
-      </div>
-
-      <form id="addBookForm" class="add-book-form">
-        <fieldset class="manual-form-section">
-          <legend>The essentials</legend>
-        <div class="form-group">
-          <label class="form-label" for="manualTitleInput">Title <span class="form-required">*</span></label>
-          <input type="text" id="manualTitleInput" name="title" class="form-input" value="${Utils.sanitize(book.title || '')}" required />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="manualAuthorInput">Author <span class="form-required">*</span></label>
-          <input type="text" id="manualAuthorInput" name="author" class="form-input" value="${Utils.sanitize(book.author || '')}" required />
-        </div>
-
-        <div class="form-group form-group--wide">
-          <label class="form-label" for="manualCoverInput">Cover image URL <span class="text-tertiary">(optional)</span></label>
-          <input type="url" id="manualCoverInput" name="coverUrl" class="form-input" value="${Utils.sanitize(book.coverUrl || '')}" placeholder="https://..." />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="manualPageCountInput">Page count <span class="text-tertiary">(optional)</span></label>
-          <input type="number" id="manualPageCountInput" name="pageCount" class="form-input" value="${book.pageCount || ''}" min="1" step="1" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="manualGenreInput">Genre/category <span class="text-tertiary">(optional)</span></label>
-          <input type="text" id="manualGenreInput" name="genres" class="form-input" value="${Utils.sanitize(selectedGenres)}" placeholder="e.g. Fantasy, Memoir" />
-        </div>
-
-        <div class="form-group form-group--wide">
-          <label class="form-label" for="manualDescriptionInput">Description/synopsis <span class="text-tertiary">(optional)</span></label>
-          <textarea id="manualDescriptionInput" name="description" class="form-input" rows="4" placeholder="Short description or synopsis...">${Utils.sanitize(book.description || '')}</textarea>
-        </div>
-
-        </fieldset>
-
-        <fieldset class="manual-form-section">
-          <legend>More about the book</legend>
-        <div class="form-group">
-          <label class="form-label" for="manualYearInput">Published year <span class="text-tertiary">(optional)</span></label>
-          <input type="number" id="manualYearInput" name="publishYear" class="form-input" value="${book.publishYear || ''}" min="0" step="1" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="manualPublisherInput">Publisher <span class="text-tertiary">(optional)</span></label>
-          <input type="text" id="manualPublisherInput" name="publisher" class="form-input" value="${Utils.sanitize(book.publisher || '')}" />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="manualLanguageInput">Language <span class="text-tertiary">(optional)</span></label>
-          <input type="text" id="manualLanguageInput" name="language" class="form-input" value="${Utils.sanitize(book.language || '')}" placeholder="English" />
-        </div>
-        </fieldset>
-
-        <fieldset class="manual-form-section">
-          <legend>Your reading journey</legend>
-        <div class="form-group form-group--wide">
-          <label class="form-label" for="manualTagsInput">Shelves <span class="text-tertiary">(optional)</span></label>
-          <input type="text" id="manualTagsInput" name="tags" class="form-input" value="${Utils.sanitize(selectedShelves)}" placeholder="e.g. Classics, Philosophy, Books to reread" />
-          <p class="form-hint">Separate shelf names with commas.</p>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="manualStatusInput">Reading status</label>
-          <select id="manualStatusInput" name="status" class="form-input">
-            <option value="${LIBRIQ.STATUS.WISHLIST}" ${selectedStatus === LIBRIQ.STATUS.WISHLIST ? 'selected' : ''}>Want to Read</option>
-            <option value="${LIBRIQ.STATUS.READING}" ${selectedStatus === LIBRIQ.STATUS.READING ? 'selected' : ''}>Reading</option>
-            <option value="${LIBRIQ.STATUS.FINISHED}" ${selectedStatus === LIBRIQ.STATUS.FINISHED ? 'selected' : ''}>Finished</option>
-            <option value="${LIBRIQ.STATUS.DNF}" ${selectedStatus === LIBRIQ.STATUS.DNF ? 'selected' : ''}>Did Not Finish</option>
-          </select>
-        </div>
-
-        <div class="form-group" id="manualCurrentPageGroup" ${selectedStatus === LIBRIQ.STATUS.READING ? '' : 'hidden'}>
-          <label class="form-label" for="manualCurrentPageInput">Current page <span class="text-tertiary">(optional)</span></label>
-          <input type="number" id="manualCurrentPageInput" name="currentPage" class="form-input" value="${book.currentPage || 0}" min="0" step="1" />
-        </div>
-
-        <div class="form-group form-group--wide" id="manualRatingGroup" ${selectedStatus === LIBRIQ.STATUS.FINISHED ? '' : 'hidden'}>
-          <label class="form-label">Your rating</label>
-          <div class="star-rating star-lg" id="manualBookStars">
-            ${[1,2,3,4,5].map(n =>
-              `<button class="star${n <= (book.rating || 0) ? ' filled' : ''}" type="button" data-action="set-manual-rating" data-rating="${n}" aria-label="Rate ${n} out of 5" aria-pressed="${n === book.rating}"><i class="ph ph-star" aria-hidden="true"></i></button>`
-            ).join('')}
-          </div>
-          <input type="hidden" name="rating" id="manualRatingInput" value="${book.rating || ''}">
-        </div>
-        </fieldset>
-
-        <div class="modal-footer modal-footer--embedded">
-          <button type="button" class="btn btn-ghost" data-action="close-add-dialog">Cancel</button>
-          <button type="submit" class="btn btn-primary">
-            <i class="ph ph-plus" aria-hidden="true"></i>
-            Save Manual Book
-          </button>
-        </div>
-      </form>`;
-  }
-
-
   function toggleFavorite(bookId) {
     const book = Storage.toggleFavorite(bookId);
     const msg = book?.isFavorite ? 'Added to favorites' : 'Removed from favorites';
@@ -467,83 +138,6 @@ export const Library = (() => {
     Navigation.updateBadges();
     Navigation.renderCurrentPage();
   }
-
-  function submitManualBook(form) {
-    const formData = new FormData(form);
-    const title = (formData.get('title') || '').trim();
-    const author = (formData.get('author') || '').trim();
-    // Problems are shown on the field itself (aria-invalid + described-by),
-    // and focus moves to the first one.
-    const field = id => form.querySelector(`#${id}`);
-    const problems = [];
-    if (!title) problems.push([field('manualTitleInput'), { message: 'Enter the book’s title.' }]);
-    if (!author) problems.push([field('manualAuthorInput'), { message: 'Enter the author.' }]);
-
-    const rawPageCount = (formData.get('pageCount') || '').toString().trim();
-    const rawCurrentPage = (formData.get('currentPage') || '').toString().trim();
-    const pageCount = rawPageCount ? parseInt(rawPageCount, 10) : 0;
-    const currentPage = rawCurrentPage ? parseInt(rawCurrentPage, 10) : 0;
-    if (rawPageCount && (!Number.isInteger(pageCount) || pageCount < 1)) {
-      problems.push([field('manualPageCountInput'), { message: 'Page count must be a positive number.' }]);
-    }
-    if (rawCurrentPage && (!Number.isInteger(currentPage) || currentPage < 0)) {
-      problems.push([field('manualCurrentPageInput'), { message: 'Current page must be zero or greater.' }]);
-    } else if (pageCount && currentPage > pageCount) {
-      problems.push([field('manualCurrentPageInput'), { message: `Current page cannot exceed page count (${pageCount}).` }]);
-    }
-    if (problems.length) {
-      showFieldErrors(problems);
-      return;
-    }
-
-    const genres = (formData.get('genres') || '')
-      .split(',')
-      .map(g => g.trim())
-      .filter(Boolean);
-    const status = formData.get('status') || LIBRIQ.STATUS.WISHLIST;
-    const ratingValue = parseInt(formData.get('rating'), 10);
-    const rating = Number.isInteger(ratingValue) && ratingValue > 0 ? ratingValue : null;
-    const dateAdded = new Date().toISOString();
-
-    const book = Storage.addBook({
-      id: `manual_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      source: 'manual',
-      title,
-      author,
-      coverUrl: (formData.get('coverUrl') || '').trim() || null,
-      pageCount,
-      publishYear: parseInt(formData.get('publishYear'), 10) || null,
-      publisher: (formData.get('publisher') || '').trim() || null,
-      description: (formData.get('description') || '').trim() || null,
-      genres,
-      language: (formData.get('language') || '').trim() || 'English',
-      status,
-      currentPage: status === LIBRIQ.STATUS.READING ? currentPage : 0,
-      rating: status === LIBRIQ.STATUS.FINISHED ? rating : null,
-      isFavorite: false,
-      notes: '',
-      notesUpdatedAt: null,
-      dateAdded,
-      dateStarted: status !== LIBRIQ.STATUS.WISHLIST ? dateAdded : null,
-      dateFinished: status === LIBRIQ.STATUS.FINISHED ? dateAdded : null,
-      tags: _parseShelfInput(formData.get('tags')),
-    });
-    if (!book) return;
-
-    _logActivity('manual_book_added', book, { status, rating: book.rating || null }, 'manual');
-
-    closeAddModal();
-    Utils.toast(`"${book.title}" added to your library`, 'success');
-    Navigation.updateBadges();
-    Navigation.renderCurrentPage();
-
-    if (!book.description || !book.coverUrl || !book.pageCount) {
-      refreshMetadata(book.id).then(res => {
-        if (res?.status === 'updated') Navigation.renderCurrentPage();
-      }).catch(error => console.warn('[Libriq] Metadata refresh failed:', error));
-    }
-  }
-
   async function refreshMetadata(bookId) {
     const current = Storage.getBookById(bookId);
     if (!current) return { status: 'error' };
@@ -594,8 +188,9 @@ export const Library = (() => {
     return false;
   }
 
-  // Where Book details goes back to.
+  // What the way back from a page like Book details is called.
   const PLACE_NAMES = { dashboard: 'Home', library: 'Library', reading: 'Library', wishlist: 'Library', finished: 'Library', quotes: 'Quotes', recommendations: 'Discover', stats: 'Insights', favorites: 'Library' };
+  const placeName = () => PLACE_NAMES[globalThis.Navigation?.currentPage];
 
   const bookDetailsFeature = createBookDetailsPage({
     confirmAction,
@@ -615,7 +210,7 @@ export const Library = (() => {
       toggleFavorite: bookId => toggleFavorite(bookId),
       updateBadges: () => globalThis.Navigation?.updateBadges?.(),
       renderCurrentPage: () => globalThis.Navigation?.renderCurrentPage?.(),
-      placeName: () => PLACE_NAMES[globalThis.Navigation?.currentPage],
+      placeName,
     },
   });
 
@@ -728,81 +323,74 @@ export const Library = (() => {
     return updates;
   }
 
+  // Adding a book, by search or by hand, and changing your page (features/addBook).
+  const addBookFeature = createAddBookPage({
+    utils: Utils,
+    actions: {
+      placeName: () => placeName(),
+      addBook: (fields, { byHand }) => _addBook(fields, byHand),
+      savePage: (bookId, page) => {
+        const updated = updateProgress(bookId, page);
+        if (updated && updated.status !== LIBRIQ.STATUS.FINISHED) Utils.toast(`Page ${page} saved`, 'success');
+        Navigation.renderCurrentPage();
+      },
+      finishBook: bookId => {
+        setStatus(bookId, LIBRIQ.STATUS.FINISHED);
+        Navigation.renderCurrentPage();
+      },
+      added: book => {
+        Utils.toast(`“${book.title}” is on your ${shelfName(book.status)} shelf`, 'success');
+        Navigation.updateBadges();
+        Navigation.renderCurrentPage();
+        if (book.description && book.coverUrl && book.pageCount) return;
+        refreshMetadata(book.id).then(res => {
+          if (res?.status === 'updated') Navigation.renderCurrentPage();
+        }).catch(error => console.warn('[Libriq] Metadata refresh failed:', error));
+      },
+    },
+  });
+
+  function _addBook(fields, byHand) {
+    const now = new Date().toISOString();
+    const { STATUS } = LIBRIQ;
+    const book = Storage.addBook({
+      ...(byHand ? {
+        id: `manual_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        source: 'manual',
+        isFavorite: false,
+        notes: '',
+        notesUpdatedAt: null,
+        dateAdded: now,
+      } : {}),
+      ...fields,
+      dateStarted: fields.status !== STATUS.WISHLIST ? now : null,
+      dateFinished: fields.status === STATUS.FINISHED ? now : null,
+    });
+    if (!book) return null;
+    if (byHand) _logActivity('manual_book_added', book, { status: book.status, rating: book.rating || null }, 'manual');
+    else _logActivity('book_added', book, { status: book.status }, book.source || 'api');
+    return book;
+  }
+
+  // `from` is where the chosen book stood on screen, so it can travel to its shelf from there.
+  // `back` names what is behind, and `onAdded` lets that close too.
+  function showAddModal(book, { manual = false, ...options } = {}) {
+    if (manual) addBookFeature.openByHand(book, options);
+    else addBookFeature.openChosen(book, options);
+  }
+
+  function closeAddModal() {
+    addBookFeature.close();
+  }
+
   function showProgressModal(bookId) {
     const book = Storage.getBookById(bookId);
-    if (!book) return;
-
-    const modal  = document.getElementById('addBookModal');
-    const body   = document.getElementById('addBookBody');
-    const header = modal.querySelector('.modal-title');
-    if (header) header.textContent = 'Update Progress';
-    modal.dataset.bookDialog = 'progress';
-
-    const pct = Utils.readingProgress(book.currentPage, book.pageCount);
-
-    body.innerHTML = `
-      <div class="book-preview">
-        ${Utils.buildCover(book, 'cover-md')}
-        <div class="book-preview-info">
-          <div class="book-preview-title">${Utils.sanitize(book.title)}</div>
-          <div class="book-preview-author">${Utils.sanitize(book.author)}</div>
-          <div class="progress-summary">
-            <div class="progress-bar progress-bar--spaced" role="progressbar" aria-label="Reading progress" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
-              <div class="progress-fill" style="width:${pct}%"></div>
-            </div>
-            <span class="text-xs text-tertiary">${Number(book.currentPage) || 0}${book.pageCount ? ` / ${Number(book.pageCount) || 0}` : ''} pages · ${Number(pct) || 0}% complete</span>
-          </div>
-        </div>
-      </div>
-
-      <form id="progressForm" class="add-book-form">
-        <div class="form-group">
-          <label class="form-label" for="progressPageInput">
-            Current page
-            ${book.pageCount ? `<span class="text-tertiary">of ${Number(book.pageCount) || 0}</span>` : ''}
-          </label>
-          <input
-            type="number"
-            id="progressPageInput"
-            name="currentPage"
-            class="form-input"
-            value="${Number(book.currentPage) || 0}"
-            min="0"
-            max="${Number(book.pageCount) || 99999}"
-            step="1"
-            required
-            aria-describedby="progressPageHint"
-            autofocus
-          />
-          <p class="form-hint" id="progressPageHint">${book.pageCount ? 'Reaching the last page will mark this book as finished.' : 'Total page count is not available for this book.'}</p>
-        </div>
-
-        <div class="modal-footer modal-footer--embedded">
-          <button type="button" class="btn btn-ghost" data-action="close-add-dialog">Cancel</button>
-          <button type="submit" class="btn btn-primary">
-            <i class="ph ph-floppy-disk" aria-hidden="true"></i> Save
-          </button>
-        </div>
-      </form>`;
-
-    Utils.show(modal);
-
-    body.querySelector('#progressForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const page = parseInt(new FormData(e.target).get('currentPage'), 10);
-      Library.updateProgress(bookId, page);
-      closeAddModal();
-      Utils.toast('Progress updated', 'success');
-      Navigation.renderCurrentPage();
-    });
-
-    document.getElementById('closeAddBook').onclick = closeAddModal;
-    modal.onclick = (e) => { if (e.target === modal) closeAddModal(); };
+    if (book) addBookFeature.openUpdatePage(book);
   }
 
   return {
     init,
-    showAddModal, closeAddModal,
+    showAddModal, closeAddModal, placeName,
     updateProgress, setStatus, setRating,
     toggleFavorite, removeBook,
     showProgressModal,

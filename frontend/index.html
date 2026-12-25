@@ -249,15 +249,15 @@
     </nav>
   </div>
 
-  <div class="modal-overlay" id="searchModal" role="dialog" aria-modal="true" aria-label="Search books" hidden>
-    <div class="modal modal--centered search-modal">
-      <header class="book-dialog-heading">
-        <p class="book-dialog-eyebrow">Your next chapter</p>
-        <h2>Find a book</h2>
-        <p>Search your library and discover books from the web.</p>
-      </header>
+  <div class="modal-overlay" id="searchModal" role="dialog" aria-modal="true" aria-labelledby="searchModalTitle" hidden>
+    <div class="add-search">
+      <button class="add-back" id="closeSearch" type="button" aria-label="Back">
+        <span class="home-icon home-icon--chevron" aria-hidden="true"></span>
+        <span id="searchBackLabel">Back</span>
+      </button>
+      <h2 class="add-title" id="searchModalTitle">Add a book</h2>
       <div class="search-input-wrap">
-        <i class="ph ph-magnifying-glass search-input-icon" aria-hidden="true"></i>
+        <span class="home-icon home-icon--search" aria-hidden="true"></span>
         <input
           type="text"
           id="searchInput"
@@ -265,96 +265,52 @@
           placeholder="Title, author, or ISBN"
           autocomplete="off"
           spellcheck="false"
+          enterkeyhint="search"
           aria-label="Search by title, author, or ISBN"
           aria-describedby="searchStatus"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded="false"
         />
-        <button class="search-close-btn" id="closeSearch" aria-label="Close search">
-          <kbd>ESC</kbd>
-          <i class="ph ph-x search-close-x" aria-hidden="true"></i>
+        <button class="add-clear" id="clearSearch" type="button" aria-label="Clear search" hidden>
+          <span class="home-icon home-icon--close" aria-hidden="true"></span>
         </button>
       </div>
-      <div class="search-advanced-toggle-row">
-        <button class="search-advanced-toggle" id="searchAdvancedToggle" type="button" aria-expanded="false" aria-controls="searchAdvancedFilters">
-          <i class="ph ph-funnel" aria-hidden="true"></i>
-          <span>Filters</span>
-          <span class="search-filter-count" id="searchFilterCount">0</span>
-        </button>
-        <button class="search-advanced-reset" id="searchAdvancedReset" type="button">
-          Reset
-        </button>
+      <div class="add-status">
+        <p class="search-status" id="searchStatus" role="status" aria-live="polite">Enter at least 2 characters to search.</p>
+        <button class="home-link" id="searchAdvancedToggle" type="button" aria-expanded="false" aria-controls="searchAdvancedFilters" hidden>Filters<span id="searchFilterCount"></span></button>
       </div>
-      <div class="search-advanced-filters" id="searchAdvancedFilters" hidden>
-        <div class="search-filter-grid">
-          <label class="search-filter-field">
-            <span>Author</span>
-            <input id="searchFilterAuthor" type="text" class="form-input search-filter-input" placeholder="Any author" autocomplete="off" />
-          </label>
-          <label class="search-filter-field">
-            <span>Published year</span>
-            <input id="searchFilterYear" type="number" class="form-input search-filter-input" placeholder="Any year" min="0" max="3000" />
-          </label>
-          <label class="search-filter-field">
-            <span>Genre / subject</span>
-            <input id="searchFilterGenre" type="text" class="form-input search-filter-input" placeholder="Any genre" autocomplete="off" />
-          </label>
-          <div class="search-filter-field custom-select-field">
-            <span id="searchFilterSourceLabel">Source</span>
-            <div class="custom-select-wrapper" id="searchFilterSourceWrapper">
-              <button type="button" class="form-select custom-select-trigger" id="searchFilterSourceTrigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="searchFilterSourceLabel searchFilterSourceTrigger">
-                <span class="custom-select-value" id="searchFilterSourceValue">All sources</span>
-                <i class="ph ph-caret-down" aria-hidden="true"></i>
-              </button>
-              <ul class="custom-select-listbox" id="searchFilterSourceListbox" role="listbox" tabindex="-1" hidden>
-                <li class="custom-select-option is-selected" role="option" data-value="all" aria-selected="true">All sources</li>
-                <li class="custom-select-option" role="option" data-value="openlibrary" aria-selected="false">Open Library</li>
-                <li class="custom-select-option" role="option" data-value="google" aria-selected="false">Google Books</li>
-              </ul>
-              <input type="hidden" id="searchFilterSource" name="source" value="all" />
-            </div>
+      <div class="add-filters" id="searchAdvancedFilters" hidden>
+        <label>Author<input id="searchFilterAuthor" type="text" class="add-field" autocomplete="off" /></label>
+        <label>Year<input id="searchFilterYear" type="number" class="add-field" inputmode="numeric" min="0" max="3000" /></label>
+        <label>Genre<input id="searchFilterGenre" type="text" class="add-field" autocomplete="off" /></label>
+        <fieldset class="add-shelves">
+          <legend>Where from</legend>
+          <div class="add-choices" data-count="3">
+            <label class="add-choice"><input type="radio" name="searchFilterSource" value="all" checked /><span>Anywhere</span></label>
+            <label class="add-choice"><input type="radio" name="searchFilterSource" value="openlibrary" /><span>Open Library</span></label>
+            <label class="add-choice"><input type="radio" name="searchFilterSource" value="google" /><span>Google Books</span></label>
           </div>
-          <label class="search-filter-check">
-            <input id="searchFilterDescription" type="checkbox" />
-            <span>Has description</span>
-          </label>
-          <label class="search-filter-check">
-            <input id="searchFilterCover" type="checkbox" />
-            <span>Has cover</span>
-          </label>
-        </div>
+        </fieldset>
+        <label class="add-check"><input id="searchFilterDescription" type="checkbox" />Has a description</label>
+        <label class="add-check"><input id="searchFilterCover" type="checkbox" />Has a cover</label>
+        <button class="home-link" id="searchAdvancedReset" type="button" hidden>Clear filters</button>
       </div>
-      <p class="search-status" id="searchStatus" role="status" aria-live="polite">Enter at least 2 characters to search.</p>
-      <div class="search-results" id="searchResults" tabindex="0" role="region" aria-label="Search results">
-        <div class="search-empty-state" id="searchEmptyState">
-          <i class="ph ph-books" aria-hidden="true"></i>
-          <h3>A whole world of stories</h3>
-          <p>Search by title, author, or ISBN to find your next read.</p>
-        </div>
+      <div class="search-results" id="searchResults" tabindex="-1" role="region" aria-label="Search results">
+        <div class="search-empty-state" id="searchEmptyState"></div>
       </div>
       <div class="search-footer">
-        <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
-        <span><kbd>↵</kbd> select</span>
-        <span><kbd>ESC</kbd> close</span>
-        <button class="search-footer-action" type="button" id="searchManualEntry">
-          <i class="ph ph-pencil" aria-hidden="true"></i>
-          Manual Entry
-        </button>
+        <p>Can’t find it? <button class="home-link" type="button" id="searchManualEntry">Add it by hand</button></p>
+        <p class="add-keys"><kbd>↑</kbd><kbd>↓</kbd> Choose <kbd>Enter</kbd> Open <kbd>Esc</kbd> Back</p>
       </div>
     </div>
   </div>
 
   <div class="modal-overlay" id="addBookModal" role="dialog" aria-modal="true" aria-labelledby="addBookModalTitle" hidden>
-    <div class="modal modal--sheet add-book-modal">
+    <div class="modal modal--sheet book-details-modal">
       <div class="modal-header">
-        <div>
-          <p class="book-dialog-eyebrow">Your reading journey</p>
-          <h2 class="modal-title" id="addBookModalTitle">Add to Library</h2>
-        </div>
-        <button class="modal-close" id="closeAddBook" aria-label="Close">
-          <i class="ph ph-x" aria-hidden="true"></i>
-        </button>
+        <h2 class="modal-title" id="addBookModalTitle">Add a book</h2>
+        <button class="modal-close" id="closeAddBook" type="button" aria-label="Back"></button>
       </div>
       <div class="modal-body" id="addBookBody">
       </div>

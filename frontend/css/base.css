@@ -319,8 +319,6 @@ html, body {
   .goal-header,
   .page-header,
   .library-tools,
-  .search-advanced-toggle-row,
-  .search-footer,
   .modal-header,
   .modal-footer {
     gap: var(--space-3);
@@ -336,17 +334,13 @@ html, body {
 
   .dashboard-grid,
   .recommendation-card-grid,
-  .help-grid,
-  .search-filter-grid,
-  .status-select-group {
+  .help-grid {
     grid-template-columns: 1fr;
   }
 
   .reading-card,
   .goal-widget,
-  .help-card,
-  .book-preview,
-  .search-result-item {
+  .help-card {
     width: 100%;
   }
 
@@ -358,8 +352,7 @@ html, body {
 
   .reading-card-actions .btn,
   .help-next-step-actions .btn,
-  .settings-cloud-actions .btn,
-  .search-footer-action {
+  .settings-cloud-actions .btn {
     width: 100%;
   }
 }

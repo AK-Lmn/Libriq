@@ -1,7 +1,7 @@
 /* Book details: a page of its own in the room. The book stands on its shelf, the wall takes its
-   colour (set on #bookDetailsModal, see the top of dashboard.css), and your quotes and notes
-   are paper kept beside it. */
-html[data-theme] #bookDetailsModal {
+   colour (set on the page, see the top of dashboard.css), and your quotes and notes
+   are paper kept beside it. Adding a book (#addBookModal, book-dialogs.css) stands in the same room. */
+html[data-theme] :is(#bookDetailsModal, #addBookModal) {
   --paper: #f6f0e4;
   --paper-ink: #2b2117;
   --paper-soft: #6a5947;
@@ -20,9 +20,9 @@ html[data-theme] #bookDetailsModal {
   color: var(--room-ink);
   animation: none;
 }
-html[data-theme="light"] #bookDetailsModal { --paper: #fffaf0; --paper-line: #e3d9c7; --star: #8a5a00; }
-html[data-theme] #bookDetailsModal[hidden] { display: none; }
-html[data-theme] #bookDetailsModal .book-details-modal {
+html[data-theme="light"] :is(#bookDetailsModal, #addBookModal) { --paper: #fffaf0; --paper-line: #e3d9c7; --star: #8a5a00; }
+html[data-theme] :is(#bookDetailsModal, #addBookModal)[hidden] { display: none; }
+html[data-theme] :is(#bookDetailsModal, #addBookModal) .book-details-modal {
   display: block;
   width: 100%;
   max-width: none;
@@ -40,14 +40,14 @@ html[data-theme] #bookDetailsModal .book-details-modal {
   animation: none;
   transform: none;
 }
-#bookDetailsModal .modal-body { display: block; max-height: none; padding: 0; overflow: visible; }
-#bookDetailsModal :is(button, a, input, textarea, .book-details-book):focus-visible { outline: 2px solid var(--room-ink); outline-offset: 3px; }
-#bookDetailsModal .book-details-icon { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+:is(#bookDetailsModal, #addBookModal) .modal-body { display: block; max-height: none; padding: 0; overflow: visible; }
+:is(#bookDetailsModal, #addBookModal) :is(button, a, input, textarea, .book-details-book):focus-visible { outline: 2px solid var(--room-ink); outline-offset: 3px; }
+:is(#bookDetailsModal, #addBookModal) .book-details-icon { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 
 /* The way back stays with you on a long page. */
-html[data-theme] #bookDetailsModal .modal-header { position: sticky; z-index: 5; top: 0; display: block; height: 0; min-height: 0; padding: 0; border: 0; background: none; pointer-events: none; }
-#bookDetailsModal .modal-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-html[data-theme] #bookDetailsModal .modal-close {
+html[data-theme] :is(#bookDetailsModal, #addBookModal) .modal-header { position: sticky; z-index: 5; top: 0; display: block; height: 0; min-height: 0; padding: 0; border: 0; background: none; pointer-events: none; }
+:is(#bookDetailsModal, #addBookModal) .modal-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html[data-theme] :is(#bookDetailsModal, #addBookModal) .modal-close {
   position: absolute;
   top: calc(6px + env(safe-area-inset-top));
   left: calc(var(--side) - 12px);
@@ -64,11 +64,11 @@ html[data-theme] #bookDetailsModal .modal-close {
   font: 500 15px/1 var(--font-sans);
   pointer-events: auto;
 }
-#bookDetailsModal .modal-close .home-icon { width: 20px; height: 20px; transform: rotate(90deg); }
+:is(#bookDetailsModal, #addBookModal) .modal-close .home-icon { width: 20px; height: 20px; transform: rotate(90deg); }
 
 /* The book on its shelf. */
-#bookDetailsModal .book-details-side { position: relative; }
-#bookDetailsModal .book-details-favorite {
+:is(#bookDetailsModal, #addBookModal) .book-details-side { position: relative; }
+:is(#bookDetailsModal, #addBookModal) .book-details-favorite {
   position: absolute;
   z-index: 3;
   top: calc(6px + env(safe-area-inset-top));
@@ -84,11 +84,11 @@ html[data-theme] #bookDetailsModal .modal-close {
   color: var(--room-ink);
   cursor: pointer;
 }
-#bookDetailsModal .book-details-favorite[aria-pressed="true"] .book-details-icon { fill: currentColor; }
-#bookDetailsModal .book-details-stage { position: relative; z-index: 1; display: flex; justify-content: center; padding-top: calc(68px + env(safe-area-inset-top)); margin-bottom: -10px; }
-#bookDetailsModal .book-details-stage::before { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 56% at 50% 58%, var(--room-glow), transparent); pointer-events: none; }
+:is(#bookDetailsModal, #addBookModal) .book-details-favorite[aria-pressed="true"] .book-details-icon { fill: currentColor; }
+:is(#bookDetailsModal, #addBookModal) .book-details-stage { position: relative; z-index: 1; display: flex; justify-content: center; padding-top: calc(68px + env(safe-area-inset-top)); margin-bottom: -10px; }
+:is(#bookDetailsModal, #addBookModal) .book-details-stage::before { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 56% at 50% 58%, var(--room-glow), transparent); pointer-events: none; }
 /* It can be turned: drag it, or focus it and use the arrow keys (it is a slider). */
-#bookDetailsModal .book-details-book {
+:is(#bookDetailsModal, #addBookModal) .book-details-book {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -102,23 +102,23 @@ html[data-theme] #bookDetailsModal .modal-close {
   user-select: none;
   -webkit-user-select: none;
 }
-#bookDetailsModal .book-details-book.is-turning { cursor: grabbing; }
-#bookDetailsModal .book-details-book:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 8px; }
+:is(#bookDetailsModal, #addBookModal) .book-details-book.is-turning { cursor: grabbing; }
+:is(#bookDetailsModal, #addBookModal) .book-details-book:focus-visible { outline: 2px solid var(--room-ink); outline-offset: 8px; }
 /* The book takes its cover's shape (--b3d-cover, set once the image loads) inside that box. */
-#bookDetailsModal .book-details-book .book-3d { --b3d-tilt: -3deg; width: min(var(--book-w), calc(var(--book-h) * var(--b3d-cover, 0.6667))); aspect-ratio: var(--b3d-cover, 0.6667); margin-inline: auto; }
-#bookDetailsModal .book-details-book .book-3d .book-3d-object { --b3d-h: calc(100cqw / var(--b3d-cover, 0.6667)); }
-#bookDetailsModal .book-cover img { object-fit: cover; }
+:is(#bookDetailsModal, #addBookModal) .book-details-book .book-3d { --b3d-tilt: -3deg; width: min(var(--book-w), calc(var(--book-h) * var(--b3d-cover, 0.6667))); aspect-ratio: var(--b3d-cover, 0.6667); margin-inline: auto; }
+:is(#bookDetailsModal, #addBookModal) .book-details-book .book-3d .book-3d-object { --b3d-h: calc(100cqw / var(--b3d-cover, 0.6667)); }
+:is(#bookDetailsModal, #addBookModal) .book-cover img { object-fit: cover; }
 /* The angle belongs to the reader, so the hover lift other books have is turned off here. */
-#bookDetailsModal .book-details-book .book-3d-object,
-#bookDetailsModal .book-details-book .book-3d:is(:hover, :focus-within) .book-3d-object {
+:is(#bookDetailsModal, #addBookModal) .book-details-book .book-3d-object,
+:is(#bookDetailsModal, #addBookModal) .book-details-book .book-3d:is(:hover, :focus-within) .book-3d-object {
   transform: rotateX(var(--b3d-tilt)) rotateY(var(--b3d-angle));
   transition-duration: 0.35s;
 }
-#bookDetailsModal .book-details-book.is-turning .book-3d-object { transition: none; }
+:is(#bookDetailsModal, #addBookModal) .book-details-book.is-turning .book-3d-object { transition: none; }
 
-#bookDetailsModal .book-details-shelf { position: relative; padding-top: 20px; color: var(--bar-ink); font: 600 14px/1 var(--font-sans); }
-#bookDetailsModal .book-details-shelf::before { content: ''; position: absolute; inset: 0 0 auto; height: 20px; background: var(--oak-top); clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%); }
-#bookDetailsModal .book-details-shelf span {
+:is(#bookDetailsModal, #addBookModal) .book-details-shelf { position: relative; padding-top: 20px; color: var(--bar-ink); font: 600 14px/1 var(--font-sans); }
+:is(#bookDetailsModal, #addBookModal) .book-details-shelf::before { content: ''; position: absolute; inset: 0 0 auto; height: 20px; background: var(--oak-top); clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%); }
+:is(#bookDetailsModal, #addBookModal) .book-details-shelf span {
   display: flex;
   align-items: center;
   min-height: 32px;
@@ -132,44 +132,44 @@ html[data-theme] #bookDetailsModal .modal-close {
 }
 
 /* Words on the wall. */
-#bookDetailsModal .book-details-words { padding: 24px var(--side) 0; }
-#bookDetailsModal .book-details-title { margin: 0; color: var(--room-ink); font: 500 30px/1.15 var(--font-serif); letter-spacing: -0.4px; text-wrap: balance; overflow-wrap: anywhere; }
-#bookDetailsModal .book-details-author { margin: 6px 0 0; color: var(--room-soft); font: 400 16px/1.45 var(--font-sans); overflow-wrap: anywhere; }
-#bookDetailsModal .book-details-rating { display: flex; align-items: center; margin: 6px 0 0 -12px; }
-#bookDetailsModal .star { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--room-soft); cursor: pointer; }
-#bookDetailsModal .star.filled { color: var(--star); }
-#bookDetailsModal .star.filled .book-details-icon { fill: currentColor; }
-#bookDetailsModal .book-details-rating-text { margin-left: 8px; color: var(--room-soft); font: 400 14px/1.3 var(--font-sans); }
-#bookDetailsModal .book-details-actions .home-link { font-size: 15px; }
+:is(#bookDetailsModal, #addBookModal) .book-details-words { padding: 24px var(--side) 0; }
+:is(#bookDetailsModal, #addBookModal) .book-details-title { margin: 0; color: var(--room-ink); font: 500 30px/1.15 var(--font-serif); letter-spacing: -0.4px; text-wrap: balance; overflow-wrap: anywhere; }
+:is(#bookDetailsModal, #addBookModal) .book-details-author { margin: 6px 0 0; color: var(--room-soft); font: 400 16px/1.45 var(--font-sans); overflow-wrap: anywhere; }
+:is(#bookDetailsModal, #addBookModal) .book-details-rating { display: flex; align-items: center; margin: 6px 0 0 -12px; }
+:is(#bookDetailsModal, #addBookModal) .star { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--room-soft); cursor: pointer; }
+:is(#bookDetailsModal, #addBookModal) .star.filled { color: var(--star); }
+:is(#bookDetailsModal, #addBookModal) .star.filled .book-details-icon { fill: currentColor; }
+:is(#bookDetailsModal, #addBookModal) .book-details-rating-text { margin-left: 8px; color: var(--room-soft); font: 400 14px/1.3 var(--font-sans); }
+:is(#bookDetailsModal, #addBookModal) .book-details-actions .home-link { font-size: 15px; }
 
 /* What you kept, and what is known about the book. */
-#bookDetailsModal .book-details-main { padding: 12px var(--side) calc(28px + env(safe-area-inset-bottom)); }
-#bookDetailsModal .book-details-section { padding-top: 26px; }
-#bookDetailsModal .book-details-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
-#bookDetailsModal h3 { margin: 0; color: var(--room-ink); font: 500 22px/1.3 var(--font-serif); }
-#bookDetailsModal .book-details-aside { color: var(--room-soft); font: 400 14px/1.4 var(--font-sans); }
-#bookDetailsModal .home-link { min-width: 44px; font-size: 15px; }
-#bookDetailsModal .book-details-section-head .home-link { text-align: right; }
-#bookDetailsModal a.home-link { display: flex; align-items: center; width: fit-content; }
+:is(#bookDetailsModal, #addBookModal) .book-details-main { padding: 12px var(--side) calc(28px + env(safe-area-inset-bottom)); }
+:is(#bookDetailsModal, #addBookModal) .book-details-section { padding-top: 26px; }
+:is(#bookDetailsModal, #addBookModal) .book-details-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+:is(#bookDetailsModal, #addBookModal) h3 { margin: 0; color: var(--room-ink); font: 500 22px/1.3 var(--font-serif); }
+:is(#bookDetailsModal, #addBookModal) .book-details-aside { color: var(--room-soft); font: 400 14px/1.4 var(--font-sans); }
+:is(#bookDetailsModal, #addBookModal) .home-link { min-width: 44px; font-size: 15px; }
+:is(#bookDetailsModal, #addBookModal) .book-details-section-head .home-link { text-align: right; }
+:is(#bookDetailsModal, #addBookModal) a.home-link { display: flex; align-items: center; width: fit-content; }
 
-#bookDetailsModal :is(.book-details-paper, .quote-list-item) { border: 0; border-radius: 3px; background: var(--paper); color: var(--paper-ink); box-shadow: 0 3px 8px var(--oak-shadow); }
-#bookDetailsModal .book-quotes-list { display: grid; gap: 12px; margin: 4px 0 0; }
-#bookDetailsModal .quote-list-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 4px 16px; min-width: 0; padding: 18px 18px 4px; }
-#bookDetailsModal .quote-list-text { grid-column: 1; margin: 0; padding: 0; border: 0; color: var(--paper-ink); font: 400 16px/1.5 var(--font-sans); white-space: pre-wrap; overflow-wrap: anywhere; }
-#bookDetailsModal blockquote.quote-list-text { font: italic 400 18px/1.45 var(--font-serif); }
-#bookDetailsModal .quote-list-page { grid-area: 1 / 2; color: var(--paper-soft); font: 600 13px/1.9 var(--font-sans); }
-#bookDetailsModal .quote-list-note { grid-column: 1 / -1; margin: 0; color: var(--paper-soft); font: 400 14px/1.5 var(--font-sans); white-space: pre-wrap; overflow-wrap: anywhere; }
-#bookDetailsModal .quote-list-actions { display: flex; grid-column: 1 / -1; align-self: end; justify-content: flex-start; gap: 12px; margin-left: -8px; }
-#bookDetailsModal :is(.quote-list-actions button, .book-details-cancel) { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--paper-soft); font: 500 14px/1 var(--font-sans); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-#bookDetailsModal :is(.quote-list-item, .book-details-paper) :is(button, input, textarea):focus-visible { outline-color: var(--paper-ink); outline-offset: 1px; }
-#bookDetailsModal .quote-empty-state { margin: 0; padding: 0; color: var(--room-soft); font: 400 15px/1.5 var(--font-sans); }
-#bookDetailsModal .book-details-add { width: 100%; min-height: 48px; margin-top: 14px; padding: 0 18px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--room-ink) 13%, transparent); color: var(--room-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; }
-#bookDetailsModal .book-details-add[hidden] { display: none; }
+:is(#bookDetailsModal, #addBookModal) :is(.book-details-paper, .quote-list-item) { border: 0; border-radius: 3px; background: var(--paper); color: var(--paper-ink); box-shadow: 0 3px 8px var(--oak-shadow); }
+:is(#bookDetailsModal, #addBookModal) .book-quotes-list { display: grid; gap: 12px; margin: 4px 0 0; }
+:is(#bookDetailsModal, #addBookModal) .quote-list-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 4px 16px; min-width: 0; padding: 18px 18px 4px; }
+:is(#bookDetailsModal, #addBookModal) .quote-list-text { grid-column: 1; margin: 0; padding: 0; border: 0; color: var(--paper-ink); font: 400 16px/1.5 var(--font-sans); white-space: pre-wrap; overflow-wrap: anywhere; }
+:is(#bookDetailsModal, #addBookModal) blockquote.quote-list-text { font: italic 400 18px/1.45 var(--font-serif); }
+:is(#bookDetailsModal, #addBookModal) .quote-list-page { grid-area: 1 / 2; color: var(--paper-soft); font: 600 13px/1.9 var(--font-sans); }
+:is(#bookDetailsModal, #addBookModal) .quote-list-note { grid-column: 1 / -1; margin: 0; color: var(--paper-soft); font: 400 14px/1.5 var(--font-sans); white-space: pre-wrap; overflow-wrap: anywhere; }
+:is(#bookDetailsModal, #addBookModal) .quote-list-actions { display: flex; grid-column: 1 / -1; align-self: end; justify-content: flex-start; gap: 12px; margin-left: -8px; }
+:is(#bookDetailsModal, #addBookModal) :is(.quote-list-actions button, .book-details-cancel) { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--paper-soft); font: 500 14px/1 var(--font-sans); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+:is(#bookDetailsModal, #addBookModal) :is(.quote-list-item, .book-details-paper) :is(button, input, textarea):focus-visible { outline-color: var(--paper-ink); outline-offset: 1px; }
+:is(#bookDetailsModal, #addBookModal) .quote-empty-state { margin: 0; padding: 0; color: var(--room-soft); font: 400 15px/1.5 var(--font-sans); }
+:is(#bookDetailsModal, #addBookModal) .book-details-add { width: 100%; min-height: 48px; margin-top: 14px; padding: 0 18px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--room-ink) 13%, transparent); color: var(--room-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; }
+:is(#bookDetailsModal, #addBookModal) .book-details-add[hidden] { display: none; }
 
-#bookDetailsModal .book-details-form { margin: 4px 0 12px; padding: 18px; }
-#bookDetailsModal .book-details-form[hidden] { display: none; }
-#bookDetailsModal .book-details-form label { display: block; color: var(--paper-soft); font: 500 14px/1.4 var(--font-sans); }
-html[data-theme] #bookDetailsModal .book-details-paper :is(input, textarea) {
+:is(#bookDetailsModal, #addBookModal) .book-details-form { margin: 4px 0 12px; padding: 18px; }
+:is(#bookDetailsModal, #addBookModal) .book-details-form[hidden] { display: none; }
+:is(#bookDetailsModal, #addBookModal) .book-details-form label { display: block; color: var(--paper-soft); font: 500 14px/1.4 var(--font-sans); }
+html[data-theme] :is(#bookDetailsModal, #addBookModal) .book-details-paper :is(input, textarea) {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -185,13 +185,13 @@ html[data-theme] #bookDetailsModal .book-details-paper :is(input, textarea) {
   resize: vertical;
 }
 html[data-theme] #bookDetailsModal #bookQuoteTextInput { font: italic 400 18px/1.45 var(--font-serif); }
-#bookDetailsModal .book-details-form-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 18px; margin-top: 14px; }
-#bookDetailsModal .book-details-form-actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
-#bookDetailsModal .book-details-save { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--paper-ink); color: var(--paper); font: 600 15px/1 var(--font-sans); cursor: pointer; }
-#bookDetailsModal .book-details-save[hidden] { display: none; }
+:is(#bookDetailsModal, #addBookModal) .book-details-form-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 18px; margin-top: 14px; }
+:is(#bookDetailsModal, #addBookModal) .book-details-form-actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+:is(#bookDetailsModal, #addBookModal) .book-details-save { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--paper-ink); color: var(--paper); font: 600 15px/1 var(--font-sans); cursor: pointer; }
+:is(#bookDetailsModal, #addBookModal) .book-details-save[hidden] { display: none; }
 
 /* A ruled page: the lines move with the words. */
-#bookDetailsModal .book-details-page { margin-top: 4px; padding: 12px 18px 16px; }
+:is(#bookDetailsModal, #addBookModal) .book-details-page { margin-top: 4px; padding: 12px 18px 16px; }
 html[data-theme] #bookDetailsModal #bookNotesTextarea {
   min-height: 84px;
   padding: 0;
@@ -202,61 +202,61 @@ html[data-theme] #bookDetailsModal #bookNotesTextarea {
 }
 @supports (field-sizing: content) { html[data-theme] #bookDetailsModal #bookNotesTextarea { resize: none; } }
 #bookDetailsModal #bookNotesTextarea::placeholder { color: var(--paper-soft); opacity: 1; }
-#bookDetailsModal .book-details-page .book-details-save { margin-top: 14px; }
+:is(#bookDetailsModal, #addBookModal) .book-details-page .book-details-save { margin-top: 14px; }
 
-#bookDetailsModal .book-details-desc-text { margin: 0 0 6px; color: var(--room-ink); font: 400 16px/1.6 var(--font-sans); white-space: pre-line; overflow-wrap: anywhere; }
-#bookDetailsModal .book-details-desc-text.is-folded { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
-#bookDetailsModal .book-details-facts { margin: 6px 0 0; }
-#bookDetailsModal .book-details-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--room-ink) 18%, transparent); font: 400 15px/1.4 var(--font-sans); }
-#bookDetailsModal .book-details-facts dt { flex: none; color: var(--room-soft); }
-#bookDetailsModal .book-details-facts dd { min-width: 0; margin: 0; color: var(--room-ink); text-align: right; overflow-wrap: anywhere; }
-#bookDetailsModal .book-details-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
-#bookDetailsModal .book-details-tags li { padding: 9px 14px; border-radius: 8px; background: color-mix(in srgb, var(--room-ink) 13%, transparent); color: var(--room-ink); font: 500 14px/1.3 var(--font-sans); overflow-wrap: anywhere; }
-#bookDetailsModal .book-details-footer { display: flex; justify-content: space-between; gap: 20px; margin: 28px 0 0; padding: 0; border: 0; background: none; }
-#bookDetailsModal .book-details-footer .home-link { color: var(--room-soft); font-weight: 400; text-align: left; }
+:is(#bookDetailsModal, #addBookModal) .book-details-desc-text { margin: 0 0 6px; color: var(--room-ink); font: 400 16px/1.6 var(--font-sans); white-space: pre-line; overflow-wrap: anywhere; }
+:is(#bookDetailsModal, #addBookModal) .book-details-desc-text.is-folded { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+:is(#bookDetailsModal, #addBookModal) .book-details-facts { margin: 6px 0 0; }
+:is(#bookDetailsModal, #addBookModal) .book-details-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--room-ink) 18%, transparent); font: 400 15px/1.4 var(--font-sans); }
+:is(#bookDetailsModal, #addBookModal) .book-details-facts dt { flex: none; color: var(--room-soft); }
+:is(#bookDetailsModal, #addBookModal) .book-details-facts dd { min-width: 0; margin: 0; color: var(--room-ink); text-align: right; overflow-wrap: anywhere; }
+:is(#bookDetailsModal, #addBookModal) .book-details-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+:is(#bookDetailsModal, #addBookModal) .book-details-tags li { padding: 9px 14px; border-radius: 8px; background: color-mix(in srgb, var(--room-ink) 13%, transparent); color: var(--room-ink); font: 500 14px/1.3 var(--font-sans); overflow-wrap: anywhere; }
+:is(#bookDetailsModal, #addBookModal) .book-details-footer { display: flex; justify-content: space-between; gap: 20px; margin: 28px 0 0; padding: 0; border: 0; background: none; }
+:is(#bookDetailsModal, #addBookModal) .book-details-footer .home-link { color: var(--room-soft); font-weight: 400; text-align: left; }
 
 @media (hover: hover) {
-  #bookDetailsModal :is(.book-details-add, .modal-close, .book-details-favorite):hover { background: color-mix(in srgb, var(--room-ink) 20%, var(--room-wall)); }
-  #bookDetailsModal .star:hover { color: var(--star); }
+  :is(#bookDetailsModal, #addBookModal) :is(.book-details-add, .modal-close, .book-details-favorite):hover { background: color-mix(in srgb, var(--room-ink) 20%, var(--room-wall)); }
+  :is(#bookDetailsModal, #addBookModal) .star:hover { color: var(--star); }
 }
 
 /* Short phones: a smaller book keeps the button near the first screen. */
-@media (max-width: 767px) and (max-height: 760px) { html[data-theme] #bookDetailsModal { --book-w: 140px; --book-h: 210px; } }
+@media (max-width: 767px) and (max-height: 760px) { html[data-theme] :is(#bookDetailsModal, #addBookModal) { --book-w: 140px; --book-h: 210px; } }
 
 /* Tablet: the same column, its words kept to a readable width. */
 @media (min-width: 768px) {
-  html[data-theme] #bookDetailsModal { --book-w: 214px; --book-h: 320px; --side: 40px; }
-  #bookDetailsModal :is(.book-details-words, .book-details-main) { max-width: 700px; margin-inline: auto; }
-  #bookDetailsModal .book-details-title { font-size: 40px; }
-  #bookDetailsModal h3 { font-size: 26px; }
-  #bookDetailsModal .book-details-heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 24px; }
-  #bookDetailsModal .book-details-heading > :first-child { min-width: 0; }
-  #bookDetailsModal .book-details-actions { display: flex; align-items: center; gap: 28px; margin-top: 22px; }
-  #bookDetailsModal .book-details-actions .home-btn { width: 240px; margin: 0; }
-  #bookDetailsModal .book-quotes-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-  #bookDetailsModal .quote-empty-state, #bookDetailsModal .quote-list-item:only-child { grid-column: 1 / -1; }
-  #bookDetailsModal .book-details-add { width: auto; }
+  html[data-theme] :is(#bookDetailsModal, #addBookModal) { --book-w: 214px; --book-h: 320px; --side: 40px; }
+  :is(#bookDetailsModal, #addBookModal) :is(.book-details-words, .book-details-main) { max-width: 700px; margin-inline: auto; }
+  :is(#bookDetailsModal, #addBookModal) .book-details-title { font-size: 40px; }
+  :is(#bookDetailsModal, #addBookModal) h3 { font-size: 26px; }
+  :is(#bookDetailsModal, #addBookModal) .book-details-heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 24px; }
+  :is(#bookDetailsModal, #addBookModal) .book-details-heading > :first-child { min-width: 0; }
+  :is(#bookDetailsModal, #addBookModal) .book-details-actions { display: flex; align-items: center; gap: 28px; margin-top: 22px; }
+  :is(#bookDetailsModal, #addBookModal) .book-details-actions .home-btn { width: 240px; margin: 0; }
+  :is(#bookDetailsModal, #addBookModal) .book-quotes-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  :is(#bookDetailsModal, #addBookModal) .quote-empty-state, :is(#bookDetailsModal, #addBookModal) .quote-list-item:only-child { grid-column: 1 / -1; }
+  :is(#bookDetailsModal, #addBookModal) .book-details-add { width: auto; }
 }
 
 /* Desktop: the book stays put on the left of an upright, and its papers scroll on the right. */
 @media (min-width: 1100px) {
-  html[data-theme] #bookDetailsModal { --book-h: clamp(220px, calc(100dvh - 500px), 380px); --book-w: calc(var(--book-h) * 0.6667); --side: 56px; }
-  #bookDetailsModal .modal-body { display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); }
-  #bookDetailsModal .book-details-side { position: sticky; top: 0; height: 100dvh; padding-right: 14px; overflow: hidden auto; scrollbar-width: none; }
-  #bookDetailsModal .book-details-side::after { content: ''; position: absolute; z-index: 4; inset: 0 0 0 auto; width: 14px; background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.08)), var(--bar-wood); }
-  #bookDetailsModal .book-details-favorite { top: 22px; right: calc(var(--side) + 3px); }
-  html[data-theme] #bookDetailsModal .modal-close { top: 22px; background: none; }
-  #bookDetailsModal .book-details-stage { padding-top: 84px; }
-  #bookDetailsModal .book-details-words { max-width: none; padding-bottom: 32px; }
-  #bookDetailsModal .book-details-main { width: 100%; max-width: 880px; margin: 0; padding: 14px 64px 40px; }
-  #bookDetailsModal .book-details-about { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 32px; }
-  #bookDetailsModal .book-details-facts { margin-top: -8px; }
+  html[data-theme] :is(#bookDetailsModal, #addBookModal) { --book-h: clamp(220px, calc(100dvh - 500px), 380px); --book-w: calc(var(--book-h) * 0.6667); --side: 56px; }
+  :is(#bookDetailsModal, #addBookModal) .modal-body { display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); }
+  :is(#bookDetailsModal, #addBookModal) .book-details-side { position: sticky; top: 0; height: 100dvh; padding-right: 14px; overflow: hidden auto; scrollbar-width: none; }
+  :is(#bookDetailsModal, #addBookModal) .book-details-side::after { content: ''; position: absolute; z-index: 4; inset: 0 0 0 auto; width: 14px; background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.08)), var(--bar-wood); }
+  :is(#bookDetailsModal, #addBookModal) .book-details-favorite { top: 22px; right: calc(var(--side) + 3px); }
+  html[data-theme] :is(#bookDetailsModal, #addBookModal) .modal-close { top: 22px; background: none; }
+  :is(#bookDetailsModal, #addBookModal) .book-details-stage { padding-top: 84px; }
+  :is(#bookDetailsModal, #addBookModal) .book-details-words { max-width: none; padding-bottom: 32px; }
+  :is(#bookDetailsModal, #addBookModal) .book-details-main { width: 100%; max-width: 880px; margin: 0; padding: 14px 64px 40px; }
+  :is(#bookDetailsModal, #addBookModal) .book-details-about { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 32px; }
+  :is(#bookDetailsModal, #addBookModal) .book-details-facts { margin-top: -8px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #bookDetailsModal .quote-list-item[data-new] { animation: quote-kept 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  :is(#bookDetailsModal, #addBookModal) .quote-list-item[data-new] { animation: quote-kept 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
   @keyframes quote-kept { from { opacity: 0; transform: translateY(-18px) rotate(-1deg); } }
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-theme] #bookDetailsModal, html[data-theme] #bookDetailsModal * { animation: none; transition: none; }
+  html[data-theme] :is(#bookDetailsModal, #addBookModal), html[data-theme] :is(#bookDetailsModal, #addBookModal) * { animation: none; transition: none; }
 }

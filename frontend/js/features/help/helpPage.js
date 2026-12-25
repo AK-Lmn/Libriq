@@ -18,8 +18,8 @@ export function createHelpPage({ storage, actions, documentRoot }) {
       ['Getting started', `
         <p>Your Library holds the books you want to read, the ones you are reading, and the ones you have put down. Begin with a single book.</p>
         <ol class="help-steps">
-          <li>${paragraph('Find a book', 'Open Search and enter a title, author, or ISBN. Check the edition and page count before adding it. If there is no useful match, use manual entry.')}</li>
-          <li>${paragraph('Make it yours', 'Add the book to your Library and choose a reading status. Start with Want to read, or choose Reading if you have already begun.')}</li>
+          <li>${paragraph('Find a book', 'Open Search and enter a title, author, or ISBN. Check the edition and page count before adding it. If there is no useful match, choose Add it by hand.')}</li>
+          <li>${paragraph('Make it yours', 'Pick the shelf it goes on. Start with Want to read, or choose Reading now if you have already begun.')}</li>
           <li>${paragraph('Return as you read', 'Open the book in your Library to update your current page and save a note. Small updates are enough; there is no reading schedule to keep.')}</li>
         </ol>
         <div class="help-shortcuts-guide">
@@ -57,7 +57,7 @@ export function createHelpPage({ storage, actions, documentRoot }) {
         ${question('How do I install LibriQ as an app?', 'For an app-like reading space, use your browser’s Install app or Add to Home Screen option, when available. Open LibriQ from its icon to use it in a standalone window.')}`],
       ['Search &amp; manual entry', `
         ${paragraph('Search for the edition you own', 'Try the full title or the author’s name. An ISBN can help narrow the results to a specific edition. Compare language, format, and page count; different editions may track progress differently.')}
-        ${paragraph('No match? Add it manually.', 'Choose manual entry and enter the title and author. Add an ISBN and total pages if you know them. Review the details before saving; you can correct a book’s information later from its Library entry.')}
+        ${paragraph('No match? Add it by hand.', 'Choose Add it by hand and enter the title and author. Add an ISBN and total pages if you know them. Review the details before saving; you can correct a book’s information later from its Library entry.')}
         <aside class="help-callout">${icon('info')}<div><strong>Check before adding again</strong><p>Look in your Library first. A different cover or edition may still be the same book you have already saved.</p></div></aside>`],
       ['Library management', `
         <p>Use a book’s status to describe where it sits in your reading life. You can change it whenever your plans change.</p>
@@ -111,7 +111,7 @@ export function createHelpPage({ storage, actions, documentRoot }) {
         ${question('Can I reduce motion?', 'Yes. Enable reduced motion in your device’s accessibility settings. LibriQ respects prefers-reduced-motion: animated transitions and spring movement are removed or made immediate. Reading and navigation remain available.', true)}
         ${question('Can I turn off the glass effect?', 'Use reduced transparency in your device’s accessibility settings where available. The solid-surface fallback replaces translucent cards with opaque surfaces and removes background blur while keeping the same text, contrast, and layout.', true)}
         <aside class="help-solid-preview"><strong>Solid surfaces · same quiet space</strong><p>No transparency. No backdrop blur. Guidance stays readable.</p></aside>
-        ${question('Why are search results not loading?', 'Check your connection, try a different title spelling or search by author or ISBN. Search uses Open Library and Google Books; either service may be temporarily unavailable. Use Manual Entry if there is no useful match. Cmd/Ctrl + K takes you to Search.')}
+        ${question('Why are search results not loading?', 'Check your connection, try a different title spelling or search by author or ISBN. Search uses Open Library and Google Books; either service may be temporarily unavailable. Choose Add it by hand if there is no useful match. Cmd/Ctrl + K takes you to Search.')}
         ${question('Is my Library a public profile?', 'No. LibriQ is your personal reading space, not a public profile or a shared shelf. Private notes and quotes remain part of your library data when included in a backup or sync.')}
         <details class="help-question"><summary>Sync readiness<span class="help-expand">${icon('plus')}</span></summary><dl class="help-readiness">${[
           ['Has device ID', syncReadiness.hasDeviceId ? 'Yes' : 'No'],

@@ -4,7 +4,7 @@
    picks the other set. Book details paints its own wall the same way. The values here are the room before any book is on the shelf. */
 @property --room-wall { syntax: '<color>'; inherits: true; initial-value: #2b3154; }
 @property --room-glow { syntax: '<color>'; inherits: true; initial-value: #56629b; }
-body, #bookDetailsModal {
+body, #bookDetailsModal, #addBookModal {
   --room-wall: var(--room-dark-wall, #2b3154);
   --room-glow: var(--room-dark-glow, #56629b);
   --room-ink: var(--room-dark-ink, #f6f0e4);
@@ -16,7 +16,7 @@ body, #bookDetailsModal {
   --oak-shadow: rgba(0, 0, 0, 0.32);
   transition: --room-wall 600ms var(--ease-out), --room-glow 600ms var(--ease-out);
 }
-[data-theme="light"] :is(body, #bookDetailsModal) {
+[data-theme="light"] :is(body, #bookDetailsModal, #addBookModal) {
   --room-wall: var(--room-light-wall, #d9def2);
   --room-glow: var(--room-light-glow, #f5f7ff);
   --room-ink: var(--room-light-ink, #1f2547);
@@ -364,6 +364,6 @@ html[data-theme] body #dashboardPage {
 @media (min-width: 769px) and (hover: hover) { .home-spine:hover { transform: translateY(-11px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  body, #bookDetailsModal { transition: none; }
+  body, #bookDetailsModal, #addBookModal { transition: none; }
   .home-book, .home-spine, .home-btn { transition: none; }
 }

@@ -46,11 +46,11 @@ try {
       const input = document.getElementById('searchInput');
       const wrap = input.closest('.search-input-wrap');
       const i = getComputedStyle(input), w = getComputedStyle(wrap);
-      return { inputOutline: i.outlineStyle, inputShadow: i.boxShadow, wrapShadow: w.boxShadow, wrapBorder: w.borderTopColor };
+      return { inputOutline: i.outlineStyle, inputShadow: i.boxShadow, wrapOutline: w.outlineStyle };
     });
     assert.equal(rings.inputOutline, 'none', `${theme}: no ring on the inner input`);
     assert.equal(rings.inputShadow, 'none', `${theme}: no glow on the inner input`);
-    assert.notEqual(rings.wrapShadow, 'none', `${theme}: the field wrapper carries the one ring`);
+    assert.equal(rings.wrapOutline, 'solid', `${theme}: the field wrapper carries the one ring`);
     assert.deepEqual(errors, []);
     await page.close();
   }

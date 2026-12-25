@@ -37,6 +37,8 @@ export async function withPhone(testName, flows) {
         const docs = net.web.map(([title, author], i) => ({ key: `/works/OL${i + 1}W`, title, author_name: [author], cover_i: 90 + i, first_publish_year: 2018, number_of_pages_median: 300 }));
         return request.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(isOpenLibrary ? { numFound: docs.length, docs } : { items: [], results: [], response: { docs: [] } }) });
       });
+      // The extra details the app asks for once it has found a book.
+      await page.route('https://openlibrary.org/works/**', request => request.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(request.request().url().includes('/editions') ? { entries: [] } : { description: 'A long way home, told by the one who was left behind.' }) }));
       await page.route('https://covers.openlibrary.org/**', request => {
         const color = COLORS[Number(/id\/(\d+)-/.exec(request.request().url())?.[1]) % COLORS.length] || COLORS[0];
         request.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*', 'cache-control': 'max-age=600' }, body: `<svg xmlns="http://www.w3.org/2000/svg" width="330" height="500"><rect width="100%" height="100%" fill="${color}"/><circle cx="165" cy="170" r="90" fill="#fff8"/><rect x="50" y="330" width="230" height="40" fill="#fffc"/></svg>` });

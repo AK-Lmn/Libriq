@@ -83,7 +83,7 @@ test('read-only star ratings are announced as text', async () => {
 
 test('scrollable regions are keyboard reachable', async () => {
   const html = await read('frontend/index.html');
-  for (const [id, label] of [['searchResults', 'Search results'], ['whatsNewBody', 'Release notes'], ['backupImportBody', 'Backup details']]) {
+  for (const [id, label] of [['whatsNewBody', 'Release notes'], ['backupImportBody', 'Backup details']]) {
     assert.match(html, new RegExp(`id="${id}" tabindex="0" role="region" aria-label="${label}"`));
   }
   assert.match(await read('frontend/js/features/help/helpPage.js'), /help-shortcuts-table-wrapper" tabindex="0" role="region" aria-label="Keyboard shortcuts"/);

@@ -57,9 +57,11 @@ Online results can be filtered by:
 
 These filters affect online results only; they do not change saved-library searching or sorting.
 
+Books you already have are listed first, under “On your shelves”, and open when you choose them. Choosing a new book asks which shelf it goes on: Want to read, Reading now (with your page) or Finished (with your stars). Going back returns you to the same results.
+
 ### Manual Book Entry
 
-Manual entry is available when a useful API match cannot be found. Title and author are required. Cover URL, page count, genre or category, description, published year, publisher, language, and reading status are optional. Manual books use reliable IDs, carry `source: "manual"`, and support the same details, rating, progress, favorite, removal, notes, statistics, backup, and sync behavior as API-added books.
+“Add it by hand” is at the foot of the search page, for books the search can't find. Title and author are required. The rarely used fields stay folded under “Cover, year and more”, and the cover writes itself as you type. Cover URL, page count, genre or category, description, published year, publisher, language, and reading status are optional. Manual books use reliable IDs, carry `source: "manual"`, and support the same details, rating, progress, favorite, removal, notes, statistics, backup, and sync behavior as API-added books.
 
 ## Personal Library
 

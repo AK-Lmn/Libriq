@@ -8,7 +8,7 @@ const SHELVES = { reading: 'Reading now', wishlist: 'Want to read', finished: 'F
 export const shelfName = status => SHELVES[status] || 'In your library';
 
 const svg = (box, path) => `<svg class="book-details-icon" viewBox="0 0 ${box} ${box}" aria-hidden="true"><path d="${path}"/></svg>`;
-const STAR = svg(20, 'M10 1.9l2.45 5.02 5.5.8-3.98 3.92.94 5.53L10 14.56l-4.91 2.61.94-5.53L2.05 7.72l5.5-.8z');
+export const STAR = svg(20, 'M10 1.9l2.45 5.02 5.5.8-3.98 3.92.94 5.53L10 14.56l-4.91 2.61.94-5.53L2.05 7.72l5.5-.8z');
 const HEART = svg(18, 'M9 15.75 3.75 11.25C2.62 10.12 1.5 8.85 1.5 7.12a4.12 4.12 0 0 1 7.5-2.4 4.12 4.12 0 0 1 7.5 2.4c0 1.73-1.12 3-2.25 4.13z');
 
 const count = value => Math.max(0, Math.floor(Number(value) || 0));

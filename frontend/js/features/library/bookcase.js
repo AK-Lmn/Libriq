@@ -334,7 +334,11 @@ export function createBookcase({ storage, actions = {} }) {
       },
       'update-progress': el => actions.updateProgress?.(el.dataset.bookId),
       'show-book-details': el => actions.showBookDetails?.(el.dataset.bookId),
-      'add-found': el => actions.addFound?.(state.found.books[Number(el.dataset.found)]),
+      'add-found': el => {
+        const at = [...el.parentElement.children].indexOf(el);
+        const from = el.closest('.shelf').querySelectorAll('.shelf-book .book-3d')[at]?.getBoundingClientRect();
+        actions.addFound?.(state.found.books[Number(el.dataset.found)], from);
+      },
       'open-manual-entry': () => actions.openManualEntry?.(),
       'open-search': () => actions.openSearch?.(),
       'import-goodreads': () => actions.openGoodreadsImport?.(),

@@ -127,7 +127,7 @@ async function inspect(page) {
       if (el.matches('input[placeholder], textarea[placeholder]')) check(el, getComputedStyle(el, '::placeholder').color, false, `${el.id} placeholder`);
     }
     const panel = modal.firstElementChild;
-    const smallTargets = [...modal.querySelectorAll('button, .status-option, .search-filter-check')].filter(shown).filter(el => el.getBoundingClientRect().height < 43).map(el => el.id || el.className);
+    const smallTargets = [...modal.querySelectorAll('button, .add-choice, .add-check')].filter(shown).filter(el => el.getBoundingClientRect().height < 43).map(el => el.id || el.className);
     const brokenImages = [...modal.querySelectorAll('img')].filter(shown).filter(el => !el.complete || !el.naturalWidth).map(el => el.src);
     return { modal: modal.id, contrast, smallTargets, brokenImages,
       overflow: document.documentElement.scrollWidth > innerWidth || panel.scrollWidth > panel.clientWidth,
@@ -174,12 +174,12 @@ try {
       await render(page, window, window === 'search' ? 'initial' : 'ready');
       await capture(page, `${window}-${variant}`, solid);
       if (window === 'manual') {
-        await page.locator('#manualStatusInput').selectOption('reading');
-        assert.ok(await page.locator('#manualCurrentPageGroup').isVisible());
-        assert.equal(await page.locator('#manualRatingGroup').isVisible(), false);
-        await page.locator('#manualStatusInput').selectOption('finished');
-        await page.locator('[data-action="set-manual-rating"][data-rating="4"]').click();
-        assert.equal(await page.locator('#manualRatingInput').inputValue(), '4');
+        await page.locator('input[name="status"][value="reading"]').check();
+        assert.ok(await page.locator('#pageProgressGroup').isVisible());
+        assert.equal(await page.locator('#ratingGroup').isVisible(), false);
+        await page.locator('input[name="status"][value="finished"]').check();
+        await page.locator('[data-action="set-add-rating"][data-rating="4"]').click();
+        assert.equal(await page.locator('#ratingInput').inputValue(), '4');
         await capture(page, `${window}-finished-${variant}`, solid);
       }
       if (window === 'add') {
@@ -208,7 +208,7 @@ try {
       await render(page, window, 'long');
       await capture(page, `${window}-long-${variant}`, solid);
       if (window === 'manual') {
-        await page.locator('#manualTagsInput').scrollIntoViewIfNeeded();
+        await page.locator('#tagsInput').scrollIntoViewIfNeeded();
         await capture(page, `${window}-long-fields-${variant}`, solid);
       }
     }
@@ -222,12 +222,12 @@ try {
     await page.locator('#manualTitleInput').fill('Hand-entered fixture');
     await page.locator('#manualAuthorInput').fill('Fixture author');
     await page.locator('#manualPageCountInput').fill('100');
-    await page.locator('#manualStatusInput').selectOption('reading');
-    await page.locator('#manualCurrentPageInput').fill('101');
+    await page.locator('input[name="status"][value="reading"]').check();
+    await page.locator('#currentPageInput').fill('101');
     await page.locator('#addBookForm button[type="submit"]').click();
     assert.equal(await page.locator('#addBookModal').evaluate(el => el.hidden), false);
     await capture(page, `manual-validation-${variant}`, solid);
-    await page.locator('#manualCurrentPageInput').fill('20');
+    await page.locator('#currentPageInput').fill('20');
     await page.locator('#addBookForm button[type="submit"]').click();
     assert.ok(await page.evaluate(() => dialogFixture.Storage.getBooks().some(b => b.source === 'manual' && b.currentPage === 20 && b.pageCount === 100)));
     await render(page, 'progress');
@@ -243,6 +243,7 @@ try {
     await page.waitForFunction(() => document.getElementById('addBookModal').contains(document.activeElement));
     await page.locator('input[name="status"][value="reading"]').check();
     await page.locator('#currentPageInput').fill('42');
+    await page.locator('[data-action="show-add-tags"]').click();
     await page.locator('#tagsInput').fill('Classics, Weekend reads');
     await page.locator('#addBookForm button[type="submit"]').click();
     assert.ok(await page.evaluate(() => dialogFixture.Storage.getBooks().some(b => b.currentPage === 42 && b.tags.includes('Classics'))));
@@ -250,9 +251,11 @@ try {
     await page.locator('#searchEmptyState [data-manual-entry]').click();
     await page.waitForSelector('#manualTitleInput');
     await page.waitForFunction(() => document.getElementById('addBookModal').contains(document.activeElement));
-    await page.locator('#addBookForm button[type="submit"]').focus();
+    await page.locator('[data-action="show-add-tags"]').focus(); // the last stop on the page
     await page.keyboard.press('Tab');
     assert.ok(await page.locator('#closeAddBook').evaluate(el => el === document.activeElement));
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#searchModal').evaluate(el => el.hidden || el.inert), false, 'back at the search');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.activeElement?.id === 'fixtureTrigger');
     await page.evaluate(() => {
@@ -269,15 +272,15 @@ try {
     await page.evaluate(() => {
       dialogFixture.Storage.saveBooks([fixtureBook]);
       dialogFixture.BookAPI.searchBooks = async () => [];
-      Navigation.goTo = route => { globalThis.fixtureRoute = route; };
       dialogFixture.Search.open();
     });
     await page.locator('#searchInput').fill('Attention');
     await page.waitForSelector('#searchResults .search-result-item');
     await page.locator('#searchInput').focus();
     await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
-    assert.equal(await page.evaluate(() => fixtureRoute), 'library');
+    await page.waitForSelector('#bookDetailsModal:not([hidden])');
     assert.ok(await page.locator('#searchModal').evaluate(el => el.hidden));
+    await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.activeElement?.id === 'fixtureTrigger');
     assert.deepEqual(errors, [], `${variant}: script errors`);
     assert.deepEqual(remoteRequests, [], `${variant}: no live providers/auth`);

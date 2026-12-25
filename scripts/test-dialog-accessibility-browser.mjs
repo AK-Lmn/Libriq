@@ -40,12 +40,12 @@ try {
     activeId: document.activeElement?.id,
     bodyOverflow: document.body.style.overflow,
     appInert: document.getElementById('app')?.inert,
-    modalLabel: document.getElementById('searchModal')?.getAttribute('aria-label'),
+    modalLabel: document.getElementById(document.getElementById('searchModal')?.getAttribute('aria-labelledby'))?.textContent,
   }));
   assert.equal(opened.activeId, 'searchInput');
   assert.equal(opened.bodyOverflow, 'hidden');
   assert.equal(opened.appInert, true);
-  assert.equal(opened.modalLabel, 'Search books');
+  assert.equal(opened.modalLabel, 'Add a book');
 
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.getElementById('searchModal')?.hasAttribute('hidden'));

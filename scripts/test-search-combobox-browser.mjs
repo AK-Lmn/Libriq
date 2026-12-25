@@ -54,8 +54,8 @@ try {
   const groups = await page.evaluate(id => [...document.getElementById(id).querySelectorAll('[role="group"]')]
     .map(g => document.getElementById(g.getAttribute('aria-labelledby'))?.textContent.trim()), listId);
   assert.equal(groups.length, 2);
-  assert.match(groups[0], /In Your Library/);
-  assert.match(groups[1], /From the web/);
+  assert.match(groups[0], /On your shelves/);
+  assert.match(groups[1], /New to you/);
 
   const options = await page.evaluate(() => [...document.querySelectorAll('#searchResultsList [role="option"]')].map(o => ({
     id: o.id, selected: o.getAttribute('aria-selected'), label: o.getAttribute('aria-label'),
@@ -94,12 +94,14 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#searchResultsList [role="option"]').length === 2);
   assert.equal(await attr('aria-activedescendant'), null);
 
-  // Enter on the local result opens the library.
+  // Enter on a book of yours opens it.
   await input.fill('Dune');
   await page.waitForFunction(() => document.querySelectorAll('#searchResultsList [role="option"]').length === 3);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  assert.equal(await page.evaluate(() => window.__route), 'library');
+  await page.waitForSelector('#bookDetailsModal:not([hidden])');
+  assert.equal(await page.locator('#bookDetailsModal .book-details-title').textContent(), 'Dune');
+  assert.equal(await page.locator('#searchModal').isVisible(), false);
   assert.equal(await attr('aria-expanded'), 'false', 'collapsed after closing');
   assert.equal(await attr('aria-activedescendant'), null);
 

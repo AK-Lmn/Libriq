@@ -234,7 +234,7 @@ export const Navigation = (() => {
         return { status: 'failed', books: [] };
       }
     },
-    addFound: book => Library.showAddModal(book),
+    addFound: (book, from) => Library.showAddModal(book, { back: 'Results', from }),
     importBackup: () => promptImportData(),
     showBookDetails: (bookId) => Library.showDetailsModal(bookId),
     updateProgress: (bookId) => Library.showProgressModal(bookId),

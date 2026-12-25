@@ -76,18 +76,18 @@ try {
   await page.locator('#manualTitleInput').fill('A Test Book');
   await page.locator('#manualAuthorInput').fill('Someone');
   await page.locator('#manualPageCountInput').fill('100');
-  await page.locator('#manualStatusInput').selectOption('reading');
-  await page.locator('#manualCurrentPageInput').fill('150');
+  await page.locator('#addBookModal .add-choice', { hasText: 'Reading now' }).click();
+  await page.locator('#currentPageInput').fill('150');
   await page.locator('#addBookForm button[type="submit"]').click();
-  const current = await fieldState(page, 'manualCurrentPageInput');
+  const current = await fieldState(page, 'currentPageInput');
   await page.screenshot({ path: 'artifacts/field-errors/manual-current-page.png' });
   assert.equal(current.invalid, 'true');
   assert.ok(current.descriptions.some(d => /cannot exceed page count/i.test(d)), JSON.stringify(current));
   assert.equal(current.focused, true);
   assert.equal(await page.evaluate(() => window.LibriqStorage.getBooks().some(b => b.title === 'A Test Book')), false, 'not saved');
 
-  await page.locator('#manualCurrentPageInput').fill('50');
-  assert.equal((await fieldState(page, 'manualCurrentPageInput')).invalid, null, 'cleared on edit');
+  await page.locator('#currentPageInput').fill('50');
+  assert.equal((await fieldState(page, 'currentPageInput')).invalid, null, 'cleared on edit');
   await page.locator('#addBookForm button[type="submit"]').click();
   await page.waitForFunction(() => window.LibriqStorage.getBooks().some(b => b.title === 'A Test Book'));
 
