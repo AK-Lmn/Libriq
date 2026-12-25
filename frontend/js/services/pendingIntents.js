@@ -47,6 +47,16 @@ export function savePendingBook(book, { storage = defaultStorage(), now = Date.n
   return true;
 }
 
+// The pick, left where it is. The sign-in page shows it until an account claims it.
+export function peekPendingBook({ storage = defaultStorage(), now = Date.now() } = {}) {
+  const book = peek(storage, PENDING_KEYS.BOOK, now);
+  return book?.title ? book : null;
+}
+
+export function dropPendingBook({ storage = defaultStorage() } = {}) {
+  try { storage?.removeItem(PENDING_KEYS.BOOK); } catch { /* ignore */ }
+}
+
 export function claimPendingBook({ storage = defaultStorage(), now = Date.now(), getBooks, isSameBook, addBook }) {
   const book = take(storage, PENDING_KEYS.BOOK, now);
   if (!book?.title) return { status: 'none' };

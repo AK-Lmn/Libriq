@@ -34,4 +34,3 @@
 .settings-copy { line-height: var(--leading-loose); margin-top: 0; }
 .account-avatar { border-radius: var(--radius-full); height: 40px; object-fit: cover; width: 40px; }
 .account-avatar--fallback { align-items: center; background: var(--bg-elevated); color: var(--text-secondary); display: flex; font-weight: var(--weight-bold); justify-content: center; }
-.session-card-stack--compact { margin: 0 auto; max-width: 420px; }

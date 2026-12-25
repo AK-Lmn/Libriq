@@ -21,13 +21,13 @@ test('very long passwords are refused before Firebase sees them', () => {
 });
 
 test('sign-up checks the password before creating the account and says 8 everywhere', async () => {
-  const nav = (await read('frontend/js/navigation.js')) + (await read('frontend/js/features/session/sessionPage.js'));
+  const nav = (await read('frontend/js/navigation.js')) + (await read('frontend/js/features/session/sessionPage.js')) + (await read('frontend/js/features/session/sessionView.js'));
   const submit = nav.slice(nav.indexOf("getElementById('emailAuthForm')?.addEventListener('submit'"));
   const check = submit.indexOf('newPasswordProblem(password)');
   assert.ok(check !== -1, 'submit handler validates the new password');
   assert.ok(check < submit.indexOf('createAccountWithEmail('), 'before the account is created');
   assert.doesNotMatch(nav, /6 characters/);
-  assert.match(nav, /Use at least \$\{MIN_PASSWORD_LENGTH\} characters\./);
+  assert.match(nav, /At least \$\{MIN_PASSWORD_LENGTH\} characters\./);
   assert.match(nav, /setAttribute\('minlength', String\(MIN_PASSWORD_LENGTH\)\)/);
   assert.ok(nav.includes("setAttribute('aria-describedby', 'sessionPasswordHelp')"), 'help text is announced in sign-up mode');
 });

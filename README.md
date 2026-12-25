@@ -43,11 +43,11 @@
 
 ## 📸 App Preview
 
-![Books standing spine out on the LibriQ 3D shelf, one pulled out to show its cover](docs/images/shelf.png)
+![The LibriQ library as a bookcase: books being read face out, the rest spine out on wooden shelves](docs/images/shelf.png)
 
 | Book details | Phone |
 | :---: | :---: |
-| ![A 3D book on its details page](docs/images/book-details.png) | ![The shelf on a phone](docs/images/shelf-phone.png) |
+| ![A 3D book standing on its shelf, with its notes beside it](docs/images/book-details.png) | ![The shelf on a phone](docs/images/shelf-phone.png) |
 
 The books in these screenshots are made up.
 

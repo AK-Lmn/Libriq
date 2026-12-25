@@ -35,7 +35,7 @@ try {
     window.LibriqNavigation.goTo('session');
   });
   await page.waitForSelector('#emailAuthForm');
-  await page.locator('#sessionSigninTab').click();
+  await page.locator('#sessionModeSwitch').click();
   await page.locator('#sessionEmailInput').fill('not-an-email');
   await page.locator('#sessionPasswordInput').fill('whatever123');
   await page.locator('#emailAuthSubmit').click();

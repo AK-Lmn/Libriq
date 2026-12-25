@@ -23,8 +23,8 @@ for (const [file, pattern] of REPEATS) {
 }
 
 test('the places that should say it still do', async () => {
-  assert.match(await read('frontend/index.html'), /Your books\. Your space\./);
+  assert.match(await read('frontend/index.html'), /no ads and no social feed/);
   assert.match(await read('frontend/js/features/settings/settingsPage.js'), /Privacy \/ Data/);
-  assert.match(await read('frontend/js/features/session/sessionPage.js'), /Your library stays private and under your control/);
+  assert.match(await read('frontend/js/features/session/sessionView.js'), /No ads, no feed, no public profile/);
   assert.match(await read('frontend/js/features/kindleImport/kindleImportPage.js'), /kindle-import-privacy/);
 });

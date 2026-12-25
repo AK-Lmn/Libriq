@@ -116,9 +116,9 @@ html[data-theme] :is(#bookDetailsModal, #addBookModal) .modal-close {
 }
 :is(#bookDetailsModal, #addBookModal) .book-details-book.is-turning .book-3d-object { transition: none; }
 
-:is(#bookDetailsModal, #addBookModal) .book-details-shelf { position: relative; padding-top: 20px; color: var(--bar-ink); font: 600 14px/1 var(--font-sans); }
-:is(#bookDetailsModal, #addBookModal) .book-details-shelf::before { content: ''; position: absolute; inset: 0 0 auto; height: 20px; background: var(--oak-top); clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%); }
-:is(#bookDetailsModal, #addBookModal) .book-details-shelf span {
+:is(:is(#bookDetailsModal, #addBookModal) .book-details-shelf, .session-shelf) { position: relative; padding-top: 20px; color: var(--bar-ink); font: 600 14px/1 var(--font-sans); }
+:is(:is(#bookDetailsModal, #addBookModal) .book-details-shelf, .session-shelf)::before { content: ''; position: absolute; inset: 0 0 auto; height: 20px; background: var(--oak-top); clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%); }
+:is(:is(#bookDetailsModal, #addBookModal) .book-details-shelf span, .session-shelf > div) {
   display: flex;
   align-items: center;
   min-height: 32px;

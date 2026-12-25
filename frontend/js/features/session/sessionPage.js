@@ -1,16 +1,14 @@
-import { BookAPI } from '../../api/index.js';
 import { Storage } from '../../storage.js';
 import { Utils } from '../../utils.js';
 import { LibriqFirebase } from '../../firebase-client.js';
 import { resolveAccountDisplayName } from '../../accountDisplayName.js';
-import { savePendingBook } from '../../services/pendingIntents.js';
-import { coverImgAttrs } from '../../shared/coverSize.js';
 import { initialAuthMode } from '../../shared/authMode.js';
 import { MIN_PASSWORD_LENGTH, newPasswordProblem } from '../../shared/passwordPolicy.js';
 import { showFieldErrors, clearFieldErrors } from '../../shared/fieldErrors.js';
-import { MIN_SEARCH_LENGTH } from '../../shared/searchQuery.js';
 import { STORAGE_KEYS } from '../../shared/storageKeys.js';
 import { Navigation } from '../../navigation.js';
+import { mountShelf, shelfNow } from './sessionShelf.js';
+import { authCopy, renderSession } from './sessionView.js';
 
 export function renderSessionChoicePage() {
   const main = document.getElementById('mainContent');
@@ -46,14 +44,6 @@ export function renderSessionChoicePage() {
   const accountName = getDisplayNameForAccount(firebase.user);
   const loading = !firebase.ready || firebase.restoringSession;
   const inAppBrowser = Boolean(sessionContext.isInAppBrowser);
-  const signInButtonLabel = hasUser ? `Continue as ${Utils.sanitize(accountName)}` : 'Continue with Google';
-  const signInButtonHelp = inAppBrowser
-    ? 'Google sign-in may not work inside this app browser.'
-    : 'Use your account for cloud backup and Account Sync.';
-  const browserHelp = inAppBrowser
-    ? 'Open LibriQ in Chrome or Safari to sign in with Google.'
-    : '';
-  const openInBrowserHref = 'https://libriq.app';
   const authUnavailable = !firebase.available || (typeof navigator !== 'undefined' && navigator.onLine === false);
   const offlineCheckDelayMs = 900;
   const offlineStabilityMs = 1400;
@@ -68,212 +58,25 @@ export function renderSessionChoicePage() {
   }
   const fallbackState = window.LibriqSessionFallback;
 
-  main.innerHTML = `
-    <div class="session-page">
-      <section class="session-hero">
-        <header class="session-masthead">
-          <a class="session-brand" href="./" aria-label="LibriQ home">
-            <span class="session-brand-mark">Q</span>
-            <span><strong>LibriQ</strong><small>Your reading life, in one place</small></span>
-          </a>
-          <span class="session-privacy"><i class="ph ph-lock-key" aria-hidden="true"></i> A private space for readers</span>
-        </header>
-        <div class="session-card-stack session-auth-panel">
-          <div class="session-auth-heading">
-            <span>Welcome to LibriQ</span>
-            <h2 id="sessionAuthTitle">${hasUser ? `Continue your library` : 'Welcome back, reader.'}</h2>
-            <p id="sessionAuthCopy">${hasUser ? 'Your account is ready on this device.' : 'Sign in to pick up where you left off.'}</p>
-          </div>
-          ${inAppBrowser ? `
-            <div class="session-inapp-notice" role="alert">
-              <div class="session-inapp-icon"><i class="ph ph-warning-circle" aria-hidden="true"></i></div>
-              <div class="session-inapp-body">
-                <strong>You’re in a social-app browser</strong>
-                <p>Google sign-in is blocked in some social apps. Use email below, or continue in your system browser.</p>
-                <a class="session-inapp-link" href="${openInBrowserHref}" target="_blank" rel="noopener noreferrer">
-                  <i class="ph ph-arrow-square-out" aria-hidden="true"></i> Open in Safari / Chrome
-                </a>
-              </div>
-            </div>
-          ` : ''}
-          ${loading ? `
-            <div class="session-loading-card" aria-live="polite">
-              <div class="session-loading-spinner"></div>
-              <div>
-                <div class="session-card-title">Checking your sign-in status</div>
-                <div class="session-card-body">Just a moment while LibriQ checks whether you are already signed in.</div>
-              </div>
-            </div>
-          ` : ''}
+  // A redraw (an account check finishing, say) keeps what you had typed and where you were.
+  const formBefore = document.getElementById('emailAuthForm');
+  const kept = formBefore && { mode: formBefore.dataset.authMode, email: document.getElementById('sessionEmailInput')?.value || '' };
+  const arriving = !main.querySelector('.session-room');
+  const { ring, front, picked } = shelfNow();
 
-          ${loading ? '' : hasUser ? `
-            <button class="session-card session-card-primary" id="googleContinueBtn" type="button">
-              <div class="session-card-icon"><i class="ph ph-user-circle" aria-hidden="true"></i></div>
-              <div class="session-card-content">
-                <div class="session-card-title">Continue as ${Utils.sanitize(accountName)}</div>
-                <div class="session-card-body">Your signed-in account is ready. Continue to your private library with existing backup and sync settings.</div>
-              </div>
-              <div class="session-card-action"><i class="ph ph-arrow-right" aria-hidden="true"></i></div>
-            </button>
-          ` : !firebase.available ? `
-            <div class="session-card session-card-unavailable">
-              <div class="session-card-icon"><i class="ph ph-warning-circle" aria-hidden="true"></i></div>
-              <div class="session-card-content">
-                <div class="session-card-title">Account sign-in unavailable</div>
-                <div class="session-card-body">LibriQ cannot reach account services right now.</div>
-                <button class="btn btn-secondary" id="sessionServiceRetryBtn" type="button">Retry account services</button>
-              </div>
-            </div>
-          ` : ''}
-
-          ${!loading && !hasUser && firebase.initialized && firebase.available ? `
-            <div class="session-auth-tabs" role="tablist" aria-label="Email account options">
-              <button class="session-auth-tab active" id="sessionSigninTab" role="tab" aria-controls="emailAuthForm" type="button" data-auth-mode="signin" aria-selected="true">Sign in with Email</button>
-              <button class="session-auth-tab" id="sessionSignupTab" role="tab" aria-controls="emailAuthForm" type="button" data-auth-mode="signup" aria-selected="false" tabindex="-1">Create account</button>
-            </div>
-            <form class="session-email-form" id="emailAuthForm" role="tabpanel" aria-labelledby="sessionSigninTab" novalidate>
-              <div class="session-reset-mode" id="sessionResetMode" hidden>
-                <label class="session-field-label" for="sessionResetEmailInput">Account email</label>
-                <input class="form-input" id="sessionResetEmailInput" type="email" placeholder="Email address" autocomplete="email" />
-                <button class="btn btn-primary" id="sessionResetSubmit" type="button">
-                  <i class="ph ph-envelope-simple" aria-hidden="true"></i>
-                  <span>Send reset email</span>
-                </button>
-                <button class="btn btn-secondary" id="sessionResetBackBtn" type="button">
-                  Back to sign in
-                </button>
-              </div>
-              <div class="session-signin-mode" id="sessionSigninMode">
-                <label class="session-field-label" for="sessionEmailInput">Email address</label>
-                <input class="form-input" id="sessionEmailInput" type="email" placeholder="Email address" autocomplete="email" required />
-                <label class="session-field-label" for="sessionPasswordInput">Password</label>
-                <input class="form-input" id="sessionPasswordInput" type="password" placeholder="Password" autocomplete="current-password" required />
-                <p class="session-field-help" id="sessionPasswordHelp" hidden>Use at least ${MIN_PASSWORD_LENGTH} characters.</p>
-                <button class="btn btn-primary" id="emailAuthSubmit" type="submit">
-                  <i class="ph ph-envelope-simple" aria-hidden="true"></i>
-                  <span>Sign in with Email</span>
-                </button>
-                <button class="session-link-btn" id="forgotPasswordLink" type="button">Forgot password?</button>
-              </div>
-              <p class="session-auth-error" id="sessionAuthError" role="alert" hidden></p>
-              <p class="session-auth-status" id="sessionAuthStatus" role="status" hidden></p>
-            </form>
-          ` : ''}
-
-          ${!loading && !hasUser && firebase.initialized && firebase.available ? `
-            <div class="session-provider-divider"><span>or continue with</span></div>
-            <button class="session-card session-google-card ${inAppBrowser ? 'session-card-disabled' : ''}" id="googleSignInBtn" type="button" ${inAppBrowser ? 'disabled aria-describedby="googleSignInHelp"' : ''}>
-              <div class="session-card-icon"><i class="ph ph-google-logo" aria-hidden="true"></i></div>
-              <div class="session-card-content">
-                <div class="session-card-title">${signInButtonLabel}</div>
-                <div class="session-card-body" id="googleSignInHelp">${Utils.sanitize(signInButtonHelp)}</div>
-              </div>
-              <div class="session-card-action"><i class="ph ph-arrow-right" aria-hidden="true"></i></div>
-            </button>
-          ` : ''}
-
-          ${browserHelp ? `
-            <div class="session-help-callout">
-              <div class="session-help-copy">${Utils.sanitize(browserHelp)}</div>
-              <a class="session-help-link" href="${openInBrowserHref}" target="_blank" rel="noopener noreferrer">Open in browser</a>
-            </div>
-          ` : ''}
-
-          ${hasUser ? `
-            <button class="session-link-btn" id="switchAccountBtn" type="button">
-              Use another account
-            </button>
-          ` : ''}
-
-          <p class="session-fineprint">
-            <i class="ph ph-lock-key" aria-hidden="true"></i> Sign in to save and sync across devices.
-          </p>
-          <p class="session-legal">By continuing, you agree to the <a href="./terms.html">Terms</a> and <span class="session-legal-tail"><a href="./privacy.html">Privacy Policy</a>.</span></p>
-        </div>
-        <div class="session-copy">
-          <span class="session-eyebrow"><i class="ph ph-book-open-text" aria-hidden="true"></i> A calmer way to track what you read</span>
-          <h1 class="session-title">Build a reading life worth remembering.</h1>
-          <p class="session-subtitle">
-            Stand your books on a 3D shelf, and keep your progress, notes, and quotes with them.
-          </p>
-
-          <div class="session-points">
-            <div class="session-point">
-              <i class="ph ph-lock-key" aria-hidden="true"></i>
-              <span>Your library stays private and under your control.</span>
-            </div>
-            <div class="session-point">
-              <i class="ph ph-download-simple" aria-hidden="true"></i>
-              <span>Bring in your Goodreads library and Kindle highlights, with a preview before anything is saved.</span>
-            </div>
-            ${inAppBrowser ? `
-            <div class="session-point session-point-warning">
-              <i class="ph ph-warning-circle" aria-hidden="true"></i>
-              <span>Google sign-in may not work inside this app browser.</span>
-            </div>` : ''}
-            <div class="session-point">
-              <i class="ph ph-cloud-check" aria-hidden="true"></i>
-              <span>Account Sync keeps your reading space available across signed-in devices.</span>
-            </div>
-          </div>
-
-          <div class="session-product-preview" aria-label="Preview of the LibriQ reading dashboard">
-            <div class="session-preview-topbar">
-              <span>A glimpse of your reading space</span>
-              <span class="session-preview-avatar">R</span>
-            </div>
-            <div class="session-preview-heading">Your reading rhythm</div>
-            <div class="session-preview-grid">
-              <div class="session-preview-book">
-                <span class="session-preview-cover"><i class="ph ph-book-open" aria-hidden="true"></i></span>
-                <span><small>Reading now</small><strong>Continue your current book</strong></span>
-              </div>
-              <div class="session-preview-stat"><strong>12</strong><span>books this year</span></div>
-              <div class="session-preview-stat"><strong>7</strong><span>day streak</span></div>
-            </div>
-            <div class="session-preview-progress"><span style="width: 68%"></span></div>
-          </div>
-
-          <div class="session-demo-showcase" id="sessionDemoShowcase" aria-label="Interactive preview: Search any book">
-            <div class="session-demo-header">
-              <span class="session-demo-badge"><i class="ph ph-sparkle" aria-hidden="true"></i> Live Book Search</span>
-              <span class="session-demo-subtitle">Try finding your current read</span>
-            </div>
-            <div class="session-demo-searchbar">
-              <i class="ph ph-magnifying-glass session-demo-search-icon" aria-hidden="true"></i>
-              <input type="text" id="sessionDemoInput" class="session-demo-input" aria-label="Search books by title or author" placeholder="Search a title or author…" autocomplete="off" />
-              <span class="session-demo-spinner" id="sessionDemoSpinner" hidden></span>
-            </div>
-            <div class="session-demo-tags">
-              <span class="session-demo-tag-label">Try:</span>
-              <button type="button" class="session-demo-tag" data-query="Project Hail Mary">Project Hail Mary</button>
-              <button type="button" class="session-demo-tag" data-query="Atomic Habits">Atomic Habits</button>
-              <button type="button" class="session-demo-tag" data-query="Dune">Dune</button>
-            </div>
-            <p class="session-demo-caption">Explore books here. An account is required to save them to your private library.</p>
-            <div class="session-demo-results" id="sessionDemoResults" aria-live="polite" hidden></div>
-          </div>
-        </div>
-      </section>
-      <div class="session-fallback-modal" id="sessionFallbackModal" role="dialog" aria-modal="true" aria-labelledby="sessionFallbackTitle" aria-describedby="sessionFallbackCopy" hidden>
-        <div class="session-fallback-card">
-          <button class="session-fallback-close" id="sessionFallbackClose" type="button" aria-label="Back to sign in" data-dialog-initial-focus><i class="ph ph-x" aria-hidden="true"></i></button>
-          <div class="session-card-icon"><i class="ph ph-wifi-slash" aria-hidden="true"></i></div>
-          <div>
-            <span class="session-eyebrow">Your reading space can wait</span>
-            <h2 class="session-fallback-title" id="sessionFallbackTitle">No internet connection</h2>
-            <p class="session-fallback-copy" id="sessionFallbackCopy">LibriQ needs internet to sign in and sync your library. An existing offline session can continue on this device; changes stay local until you reconnect.</p>
-          </div>
-          <div class="session-fallback-actions">
-            <button class="btn btn-primary" id="authRetryBtn" type="button"><i class="ph ph-arrow-clockwise" aria-hidden="true"></i> Retry</button>
-            <button class="btn btn-secondary" id="fallbackOfflineBtn" type="button"><i class="ph ph-house-simple" aria-hidden="true"></i> Continue offline</button>
-          </div>
-        </div>
-      </div>
-    </div>`;
+  main.innerHTML = renderSession({
+    form: !loading && !hasUser && Boolean(firebase.initialized && firebase.available),
+    accountName: !loading && hasUser ? accountName : '',
+    unavailable: !loading && !firebase.available,
+    inAppBrowser,
+    ring,
+    front,
+    picked,
+    utils: Utils,
+  });
 
   const fallbackModal = document.getElementById('sessionFallbackModal');
-  const sessionHero = main.querySelector('.session-hero');
+  const sessionRoom = main.querySelector('.session-room');
   const continueOffline = () => {
     hideFallback();
     Navigation.setSessionPreference('offline');
@@ -284,7 +87,7 @@ export function renderSessionChoicePage() {
     const modal = fallbackModal;
     if (!modal) return;
     Utils.hide(modal);
-    sessionHero?.removeAttribute('inert');
+    sessionRoom?.removeAttribute('inert');
     fallbackState.modalVisible = false;
     fallbackState.dismissAt = Date.now();
   };
@@ -292,12 +95,12 @@ export function renderSessionChoicePage() {
     const modal = fallbackModal;
     if (!modal?.isConnected) return;
     const serviceUnavailable = reason === 'service' || !firebase.available;
-    document.getElementById('sessionFallbackTitle').textContent = serviceUnavailable ? 'Account services unavailable' : 'Connection interrupted';
+    document.getElementById('sessionFallbackTitle').textContent = serviceUnavailable ? 'Sign in isn’t working right now' : 'No connection';
     document.getElementById('sessionFallbackCopy').textContent = serviceUnavailable
-      ? 'LibriQ cannot reach account services right now. Try again shortly. An existing offline session can stay on this device without syncing.'
-      : 'LibriQ needs internet to sign in and sync your library. An existing offline session can continue on this device; changes stay local until you reconnect.';
+      ? 'LibriQ can’t reach the account service. Try again in a moment. If you’ve used LibriQ on this device, your books here still open, and sync later.'
+      : 'LibriQ needs the internet to sign you in. If you’ve used it on this device, your books here still open, and sync when you’re back online.';
     Utils.show(modal);
-    sessionHero?.setAttribute('inert', '');
+    sessionRoom?.setAttribute('inert', '');
     fallbackState.modalVisible = true;
     fallbackState.dismissAt = 0;
   };
@@ -337,7 +140,8 @@ export function renderSessionChoicePage() {
     if (typeof navigator !== 'undefined' && navigator.onLine !== false) {
       clearFallbackTimer();
       hideFallback();
-      renderSessionChoicePage();
+      // Coming back from a password app must not wipe the form.
+      if (!document.getElementById('emailAuthForm')) renderSessionChoicePage();
       return;
     }
     scheduleFallback('recheck');
@@ -412,10 +216,6 @@ export function renderSessionChoicePage() {
   });
 
   document.getElementById('googleSignInBtn')?.addEventListener('click', async () => {
-    if (inAppBrowser) {
-      Utils.toast('Google sign-in may not work inside this app browser.', 'warning');
-      return;
-    }
     try {
       await LibriqFirebase.signInWithGoogle();
       Navigation.setSessionPreference('google');
@@ -437,19 +237,9 @@ export function renderSessionChoicePage() {
     }
   });
 
-  Utils.$$('.session-auth-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      clearAuthError();
-      Navigation.setEmailAuthMode?.(btn.dataset.authMode);
-    });
-    btn.addEventListener('keydown', event => {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-      event.preventDefault();
-      const tabs = Utils.$$('.session-auth-tab');
-      const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[tabs.length - 1] : tabs.find(tab => tab !== btn);
-      next?.click();
-      next?.focus();
-    });
+  document.getElementById('sessionModeSwitch')?.addEventListener('click', event => {
+    clearAuthError();
+    Navigation.setEmailAuthMode?.(event.currentTarget.dataset.authMode);
   });
 
   document.getElementById('forgotPasswordLink')?.addEventListener('click', () => {
@@ -498,7 +288,7 @@ export function renderSessionChoicePage() {
     } finally {
       submit?.removeAttribute('disabled');
       submit?.removeAttribute('aria-busy');
-      if (label) label.textContent = 'Send reset email';
+      if (label) label.textContent = 'Email me a link';
     }
   });
 
@@ -540,7 +330,7 @@ export function renderSessionChoicePage() {
     } finally {
       submit?.removeAttribute('disabled');
       form?.removeAttribute('aria-busy');
-      if (label) label.textContent = mode === 'signup' ? 'Create account' : 'Sign in with Email';
+      if (label) label.textContent = authCopy(mode).submit;
     }
   });
 
@@ -549,7 +339,7 @@ export function renderSessionChoicePage() {
   document.getElementById('fallbackOfflineBtn')?.addEventListener('click', continueOffline);
   document.getElementById('sessionFallbackClose')?.addEventListener('click', hideFallback);
   document.getElementById('sessionFallbackModal')?.addEventListener('dialog:close', () => {
-    sessionHero?.removeAttribute('inert');
+    sessionRoom?.removeAttribute('inert');
     fallbackState.modalVisible = false;
     fallbackState.dismissAt = Date.now();
   });
@@ -566,96 +356,15 @@ export function renderSessionChoicePage() {
     }
   });
 
-  if (document.getElementById('emailAuthForm')) Navigation.setEmailAuthMode?.(initialAuthMode({ inAppBrowser, storage: localStorage }));
-
-  // Interactive Live Book Search Preview handlers
-  const demoInput = document.getElementById('sessionDemoInput');
-  const demoSpinner = document.getElementById('sessionDemoSpinner');
-  const demoResults = document.getElementById('sessionDemoResults');
-  let demoDebounceTimer = null;
-
-  let demoBooks = [];
-  const triggerSignupForBook = (book) => {
-    const title = book?.title || '';
-    savePendingBook(book);
-    Navigation.setEmailAuthMode?.('signup');
-    const form = document.getElementById('emailAuthForm');
-    if (form) form.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-    document.getElementById('sessionEmailInput')?.focus();
-    Utils.toast?.(`Create an account and "${title}" will be in your library.`, 'info');
-  };
-
-  const executeDemoSearch = async (query) => {
-    const q = (query || '').trim();
-    if (!q || q.length < MIN_SEARCH_LENGTH) {
-      if (demoResults) {
-        demoResults.innerHTML = '';
-        demoResults.hidden = true;
-      }
-      return;
+  if (document.getElementById('emailAuthForm')) {
+    Navigation.setEmailAuthMode?.(initialAuthMode({ inAppBrowser, storage: localStorage }));
+    if (kept) {
+      Navigation.setEmailAuthMode?.(kept.mode);
+      document.getElementById('sessionEmailInput').value = kept.email;
     }
-    if (demoSpinner) demoSpinner.hidden = false;
-    try {
-      const results = await BookAPI.searchBooks(q);
-      if (demoSpinner) demoSpinner.hidden = true;
-      if (!demoResults) return;
-      if (!results || results.length === 0) {
-        demoResults.innerHTML = `<div class="session-demo-empty">No books found for "${Utils.sanitize(q)}". Try another title!</div>`;
-        demoResults.hidden = false;
-        return;
-      }
-      const topBooks = results.slice(0, 3);
-      demoBooks = topBooks;
-      demoResults.innerHTML = topBooks.map((b, index) => {
-        const cover = b.coverUrl
-          ? `<img ${coverImgAttrs(b.coverUrl, 'cover-sm', Utils.sanitize)} loading="lazy" class="session-demo-book-cover" alt="" data-fallback-src="./assets/icons/icon-192.png" />`
-          : `<div class="session-demo-book-cover-placeholder"><i class="ph ph-book" aria-hidden="true"></i></div>`;
-        return `
-          <div class="session-demo-book-card" data-title="${Utils.sanitize(b.title)}" data-index="${index}">
-            ${cover}
-            <div class="session-demo-book-info">
-              <div class="session-demo-book-title">${Utils.sanitize(b.title)}</div>
-              <div class="session-demo-book-author">${Utils.sanitize(b.author || 'Unknown')}</div>
-              <div class="session-demo-book-meta">${b.year ? Utils.sanitize(b.year) : ''}${b.pageCount ? ` • ${Utils.sanitize(b.pageCount)} pages` : ''}</div>
-            </div>
-            <button type="button" class="btn btn-sm btn-primary session-demo-save-btn" data-title="${Utils.sanitize(b.title)}" data-index="${index}">
-              <i class="ph ph-plus" aria-hidden="true"></i> Save
-            </button>
-          </div>
-        `;
-      }).join('');
-      demoResults.hidden = false;
+  }
 
-      demoResults.querySelectorAll('.session-demo-save-btn, .session-demo-book-card').forEach(el => {
-        el.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const book = demoBooks[Number(el.dataset.index)];
-          if (book?.title) triggerSignupForBook(book);
-        });
-      });
-    } catch (err) {
-      if (demoSpinner) demoSpinner.hidden = true;
-      if (demoResults) {
-        demoResults.innerHTML = '<div class="session-demo-empty" role="alert">Book search is unavailable right now. Try another search in a moment.</div>';
-        demoResults.hidden = false;
-      }
-      console.warn('[Libriq] Demo search error:', err);
-    }
-  };
-
-  demoInput?.addEventListener('input', (e) => {
-    if (demoDebounceTimer) clearTimeout(demoDebounceTimer);
-    const val = e.target.value;
-    demoDebounceTimer = setTimeout(() => executeDemoSearch(val), 350);
-  });
-
-  Utils.$$('.session-demo-tag').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const q = btn.dataset.query;
-      if (demoInput) demoInput.value = q;
-      executeDemoSearch(q);
-    });
-  });
+  mountShelf(main.querySelector('.session-page'), { arriving });
 
   fallbackState.reconcile = reconcileFallback;
   fallbackState.schedule = scheduleFallback;

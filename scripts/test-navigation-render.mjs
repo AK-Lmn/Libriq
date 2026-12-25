@@ -511,10 +511,10 @@ if (!main.innerHTML.includes('session-page')) {
   throw new Error('confirmed signed-out state should render the sign-in screen');
 }
 nav.goTo('session');
-if (!String(main.innerHTML || '').includes('Forgot password?')) {
+if (!String(main.innerHTML || '').includes('Forgot your password?')) {
   throw new Error('forgot password link should be visible in sign-in mode');
 }
-if (!String(main.innerHTML || '').includes('session-signin-mode')) {
+if (!String(main.innerHTML || '').includes('id="sessionSigninMode"')) {
   throw new Error('forgot password should live inside the sign-in panel');
 }
 nav.setEmailAuthMode?.('signup');

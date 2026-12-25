@@ -182,22 +182,24 @@
 
     <main id="mainContent" class="main-content" tabindex="-1">
       <div class="session-page session-page--boot">
-        <section class="session-boot-card" aria-labelledby="sessionBootTitle" aria-busy="true">
-          <a class="session-brand" href="./" aria-label="LibriQ home">
-            <span class="session-brand-mark">Q</span><strong>LibriQ</strong>
-          </a>
-          <div class="session-boot-art" aria-hidden="true"><i class="ph ph-book-open-text" aria-hidden="true"></i></div>
-          <span class="session-eyebrow">Your reading space</span>
-          <h2 id="sessionBootTitle">A moment between chapters.</h2>
-          <p>Checking your account before loading your private library.</p>
-          <div class="session-loading-card" role="status" aria-live="polite">
-            <div class="session-loading-spinner" aria-hidden="true"></div>
-            <div>
-              <div class="session-card-title">Opening LibriQ</div>
-              <div class="session-card-body">Your saved reading space will be here shortly.</div>
-            </div>
+        <section class="session-boot" aria-labelledby="sessionBootTitle" aria-busy="true">
+          <p class="session-top"><span class="session-name">LibriQ</span></p>
+          <div class="session-now">
+            <div class="home-stage" aria-hidden="true"><div class="home-book" data-place="front" style="--o:0"><div class="book-3d" data-fluid="true" style="--b3d-r:0.12;--b3d-read:0;--b3d-from:#2b2f6b;--b3d-to:#1b1e45">
+      <div class="b3d-shadow" aria-hidden="true"></div>
+      <div class="book-3d-object">
+        <div class="b3d-face b3d-front"><div class="book-cover cover-xl">
+        <div class="book-cover-placeholder" style="--cover-from:#2b2f6b;--cover-to:#1b1e45"><span class="cover-initial" aria-hidden="true">C</span><span class="cover-title">Circe</span><span class="cover-author">Madeline Miller</span></div>
+      </div></div>
+        <div class="b3d-face b3d-back" aria-hidden="true"></div>
+        <div class="b3d-face b3d-spine" aria-hidden="true"></div>
+        <div class="b3d-face b3d-pages" aria-hidden="true"></div>
+        <div class="b3d-face b3d-top" aria-hidden="true"></div>
+        <div class="b3d-face b3d-bottom" aria-hidden="true"></div>
+      </div>
+  </div></div></div>
+            <div class="session-shelf"><div><span id="sessionBootTitle" role="status">Opening LibriQ</span></div></div>
           </div>
-          <p class="session-fineprint"><i class="ph ph-lock-key" aria-hidden="true"></i> Your books. Your space.</p>
         </section>
       </div>
       <!-- Static copy for readers and crawlers without JavaScript. The app
@@ -430,15 +432,12 @@
 
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
   <aside class="install-prompt" id="installPrompt" aria-label="Install LibriQ" hidden>
-    <div class="install-prompt-icon"><i class="ph ph-download-simple" aria-hidden="true"></i></div>
     <div class="install-prompt-copy">
       <strong>Install LibriQ</strong>
-      <span>Add it to your device for a focused, app-like reading space.</span>
+      <span>It opens on its own, like an app.</span>
     </div>
-    <button class="btn btn-primary btn-sm" id="installPromptAction" type="button">Install</button>
-    <button class="install-prompt-dismiss" id="installPromptDismiss" type="button" aria-label="Dismiss install suggestion">
-      <i class="ph ph-x" aria-hidden="true"></i>
-    </button>
+    <button id="installPromptAction" type="button">Install</button>
+    <button class="install-prompt-dismiss" id="installPromptDismiss" type="button" aria-label="Not now"><span class="home-icon home-icon--close" aria-hidden="true"></span></button>
   </aside>
 
   <script src="js/config.js"></script>

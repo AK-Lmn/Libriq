@@ -69,9 +69,8 @@ test('every cover <img> goes through coverImgAttrs, and error fallbacks clear sr
   has(utils, "img.removeAttribute('srcset');\n    img.src = img.dataset.fallbackSrc;");
   // The Library's covers come from Utils.buildCover (above), so they use coverImgAttrs too.
   has(await read('frontend/js/features/library/bookcaseView.js'), "Utils.buildCover(book, 'cover-md'");
-  const nav = (await read('frontend/js/navigation.js')) + (await read('frontend/js/features/session/sessionPage.js'));
-  has(nav, "<img ${coverImgAttrs(b.coverUrl, 'cover-sm', Utils.sanitize)} loading=\"lazy\"");
-  has(nav, 'data-fallback-src="./assets/icons/icon-192.png"');
+  // So does the signed-out page.
+  has(await read('frontend/js/features/session/sessionView.js'), "utils.buildCover(book, 'cover-xl', { threeD: true })");
 });
 
 test('runWhenIdleAfterLoad waits for load, then for idle time', async () => {

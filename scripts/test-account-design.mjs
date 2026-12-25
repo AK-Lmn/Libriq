@@ -108,6 +108,8 @@ try {
         window.fixtureRender = createPage({ storage, utils: { ...Utils, toast: call('toast') }, actions, constants: { VERSION: '4.7.0' } });
         window.fixtureRender();
       }, { feature, theme, state, longName: variant === 'narrow' });
+      // Ask for each font: a page only fetches the ones it draws with.
+      await page.evaluate(() => Promise.all(['Inter', 'Lora', 'IBM Plex Mono'].map(font => document.fonts.load(`14px "${font}"`))));
       await page.evaluate(() => document.fonts.ready);
       await page.waitForLoadState('networkidle');
       const rootSelector = `#${feature}Page`;

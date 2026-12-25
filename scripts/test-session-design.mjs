@@ -105,13 +105,13 @@ async function render(page, target, theme) {
       document.getElementById('sessionResetEmailInput').value = target === 'reset-invalid' ? 'invalid' : 'reader@example.test';
       document.getElementById('sessionResetSubmit').click();
     }
-    if (target.startsWith('discovery-')) document.querySelector('.session-demo-tag').click();
+    if (target.startsWith('discovery-')) { const input = document.getElementById('sessionDemoInput'); input.value = 'hail mary'; input.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(resolve => setTimeout(resolve, 450)); };
     if (target === 'backup-found') {
       // The existing opposing predicates make this callout dormant. Render only
       // its production markup; never read, restore, or dismiss a real backup.
       const card = document.createElement('div');
       card.id = 'newDeviceCloudPrompt'; card.className = 'session-backup-callout'; card.innerHTML = backupMarkup;
-      document.querySelector('.session-hero').replaceWith(card);
+      document.querySelector('.session-room').replaceWith(card);
     }
     if (target === 'install') {
       const { initInstallPrompt } = await import('./js/installPrompt.js');
@@ -214,23 +214,24 @@ try {
       assert.equal(result.signedInSuppressed, true, `${name}: existing account gate preserved`);
       assert.equal(result.restoringSuppressed, true, `${name}: restoring gate preserved`);
       if (solid || noBackdrop) {
-        for (const surface of await page.locator('.session-auth-panel, .session-boot-card, .session-backup-callout').all()) {
+        for (const surface of await page.locator('.session-backup-callout').all()) {
           assert.equal(await surface.evaluate(el => Number(getComputedStyle(el).backgroundColor.match(/[\d.]+/g)?.[3] ?? 1)), 1, `${name}: opaque fallback`);
           assert.equal(await surface.evaluate(el => getComputedStyle(el).backdropFilter), 'none', `${name}: no fallback blur`);
         }
       }
       if (target === 'signup') {
         assert.equal(await page.locator('#emailAuthForm').getAttribute('data-auth-mode'), 'signup', `${name}: first visit opens on Create account`);
-        assert.equal(await page.locator('#sessionAuthTitle').textContent(), 'Make room for your next chapter.');
+        assert.equal(await page.locator('#sessionAuthTitle').textContent(), 'A shelf for every book you read');
       }
       if (target === 'signin') {
         assert.equal(await page.locator('#emailAuthForm').getAttribute('data-auth-mode'), 'signin');
-        if (width < 768) assert.ok((await page.locator('.session-auth-panel').boundingBox()).y < (await page.locator('.session-copy').boundingBox()).y, `${name}: email before showcase`);
-        assert.equal(await page.evaluate(() => Boolean(document.querySelector('.session-auth-panel').compareDocumentPosition(document.querySelector('.session-demo-showcase')) & Node.DOCUMENT_POSITION_FOLLOWING)), true, `${name}: auth precedes showcase in keyboard order`);
-        await page.locator('#sessionSigninTab').focus(); await page.keyboard.press('ArrowRight');
+        assert.equal(await page.locator('#sessionAuthTitle').textContent(), 'Welcome back');
+        assert.equal(await page.evaluate(() => Boolean(document.querySelector('.session-door').compareDocumentPosition(document.querySelector('.session-finds')) & Node.DOCUMENT_POSITION_FOLLOWING)), true, `${name}: the form comes before the search in keyboard order`);
+        await page.locator('#sessionModeSwitch').focus(); await page.keyboard.press('Enter');
         assert.equal(await page.locator('#emailAuthForm').getAttribute('data-auth-mode'), 'signup');
-        assert.ok(await page.locator('#sessionSignupTab').evaluate(el => el === document.activeElement));
-        await page.keyboard.press('Home');
+        assert.equal(await page.locator('#sessionModeSwitch').textContent(), 'Sign in');
+        assert.ok(await page.locator('#sessionModeSwitch').evaluate(el => el === document.activeElement));
+        await page.keyboard.press('Enter');
         assert.equal(await page.locator('#emailAuthForm').getAttribute('data-auth-mode'), 'signin');
         await page.locator('#sessionEmailInput').fill('reader@example.test');
         await page.locator('#forgotPasswordLink').click();
@@ -241,7 +242,7 @@ try {
       }
       if (target === 'embedded') {
         assert.equal(await page.locator('#emailAuthForm').getAttribute('data-auth-mode'), 'signup');
-        assert.equal(await page.locator('#googleSignInBtn').isDisabled(), true);
+        assert.equal(await page.locator('#googleSignInBtn').count(), 0, `${name}: no Google button that can't work`);
         assert.ok(await page.locator('.session-inapp-link').isVisible());
         assert.equal(result.calls.includes('google'), false);
       }
@@ -264,7 +265,7 @@ try {
       if (target === 'reset-sent') { assert.ok(await page.locator('#sessionAuthStatus').isVisible()); assert.deepEqual(result.calls, ['reset']); }
       if (['network-fallback', 'service-fallback'].includes(target)) {
         assert.ok(await page.locator('#sessionFallbackModal').isVisible());
-        assert.match(await page.locator('#sessionFallbackTitle').textContent(), target === 'service-fallback' ? /Account services/ : /Connection/);
+        assert.match(await page.locator('#sessionFallbackTitle').textContent(), target === 'service-fallback' ? /isn’t working/ : /No connection/);
         assert.ok(await page.locator('#sessionFallbackClose').evaluate(el => el === document.activeElement), `${name}: safe dismissal focused`);
         await page.keyboard.press('Shift+Tab');
         assert.ok(await page.locator('#fallbackOfflineBtn').evaluate(el => el === document.activeElement));
@@ -272,7 +273,7 @@ try {
         assert.ok(await page.locator('#sessionFallbackClose').evaluate(el => el === document.activeElement));
         await page.keyboard.press('Escape');
         assert.ok(await page.locator('#sessionFallbackModal').isHidden());
-        assert.equal(await page.locator('.session-hero').evaluate(el => el.inert), false);
+        assert.equal(await page.locator('.session-room').evaluate(el => el.inert), false);
         assert.equal(await page.locator('body').evaluate(el => el.style.overflow), '');
         if (target === 'network-fallback') {
           await page.waitForFunction(() => document.activeElement === document.getElementById('emailAuthSubmit'));
@@ -297,13 +298,14 @@ try {
       }
       if (target === 'discovery-results') {
         await page.locator('.session-demo-save-btn').click();
-        assert.equal(await page.locator('#emailAuthForm').getAttribute('data-auth-mode'), 'signup');
-        assert.ok(await page.locator('#sessionEmailInput').evaluate(el => el === document.activeElement));
+        assert.equal(await page.locator('#emailAuthForm').getAttribute('data-auth-mode'), 'signin', `${name}: a returning reader still signs in`);
+        assert.equal(await page.locator('#sessionAuthTitle').textContent(), 'Keep Project Hail Mary on your shelf');
+        assert.ok(await page.locator('#sessionAuthTitle').evaluate(el => el === document.activeElement));
         assert.equal(await page.evaluate(() => sessionDesignFixture.Navigation.currentPage), 'session');
       }
-      if (target === 'discovery-empty') assert.match(await page.locator('#sessionDemoResults').textContent(), /No books found/);
-      if (target === 'discovery-error') assert.match(await page.locator('#sessionDemoResults').textContent(), /unavailable/);
-      if (target === 'discovery-loading') assert.ok(await page.locator('#sessionDemoSpinner').isVisible());
+      if (target === 'discovery-empty') assert.match(await page.locator('#sessionDemoStatus').textContent(), /Nothing found/);
+      if (target === 'discovery-error') assert.match(await page.locator('#sessionDemoStatus').textContent(), /isn’t working/);
+      if (target === 'discovery-loading') assert.match(await page.locator('#sessionDemoStatus').textContent(), /Looking/);
       if (target === 'existing-account') {
         assert.match(await page.locator('#googleContinueBtn').textContent(), /Continue as/);
         await page.locator('#switchAccountBtn').click();

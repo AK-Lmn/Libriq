@@ -1,5 +1,5 @@
 // A book picked in the landing page's Live Book Search is still there after
-// sign-up. Signed out, the visitor searches, presses Save, creates an account
+// sign-up. Signed out, the visitor searches, presses Pick, creates an account
 // with the real form, and finds the book on Want to Read.
 //
 // Runs in the app's test mode (localhost only): sign-up goes through the same
@@ -27,11 +27,32 @@ try {
       BookAPI.searchBooks = async () => [{ id: 'ol-phm', title: 'Project Hail Mary', author: 'Andy Weir', pageCount: 496, source: 'openlibrary' }];
     });
 
-    // Search and save from the demo, signed out.
+    // Search and pick from the demo, signed out.
     await page.locator('#sessionDemoInput').fill('Hail Mary');
     await page.locator('.session-demo-save-btn').first().click();
     assert.ok(await page.evaluate(() => localStorage.getItem('libriq_pending_demo_book')), `${width}: the pick is remembered`);
-    assert.equal(await page.evaluate(() => document.activeElement?.id), 'sessionEmailInput', `${width}: sign-up form is focused`);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'sessionAuthTitle', `${width}: the heading that names the book is read next`);
+
+    assert.equal(await page.locator('#sessionAuthTitle').textContent(), 'Keep Project Hail Mary on your shelf');
+    assert.equal(await page.locator('#emailAuthForm').getAttribute('data-auth-mode'), 'signup', `${width}: a first visit is on Create account`);
+    const front = () => page.locator('#sessionStage .home-book[data-place="front"]');
+    const wall = () => page.evaluate(() => document.body.style.getPropertyValue('--room-dark-wall'));
+    const wallNow = await wall();
+    // Another book comes forward and takes the wall; a second press puts it back.
+    await page.locator('#sessionStage .home-book[aria-label^="Circe"]').click();
+    assert.equal(await front().getAttribute('aria-label'), 'Circe by Madeline Miller');
+    assert.equal(await front().getAttribute('aria-pressed'), 'true');
+    assert.notEqual(await wall(), wallNow);
+    await front().click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('libriq_pending_demo_book')), null, `${width}: put back`);
+    assert.equal(await page.locator('#sessionShelfName').textContent(), 'Pick your next book');
+    await page.locator('.session-demo-save-btn').first().click();
+    assert.equal(await page.locator('#sessionShelfName').textContent(), 'Want to read');
+
+    // Going to a password app and back keeps what was typed.
+    await page.locator('#sessionEmailInput').fill('typed@example.test');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    assert.equal(await page.locator('#sessionEmailInput').inputValue(), 'typed@example.test');
 
     // Create the account with the real form.
     await page.locator('#sessionEmailInput').fill(`demo-${width}@example.test`);

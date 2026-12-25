@@ -10,7 +10,9 @@ import { LibriqCloudBackup } from './cloudBackup.js';
 import { Router } from './app/router.js';
 import { Motion, motionAllowed } from './motion.js';
 import { initSidebarSearch, resetSidebarSearch } from './sidebarSearch.js';
-import { paintRoom } from './features/dashboard/homeRoom.js';
+import { clearStatusBar, paintRoom } from './features/dashboard/homeRoom.js';
+import { authCopy, renderBoot } from './features/session/sessionView.js';
+import { peekPendingBook } from './services/pendingIntents.js';
 import { createDashboardPage } from './features/dashboard/dashboardPage.js';
 import { createLibraryPage, shelfReadyMessage } from './features/library/libraryPage.js';
 import { createHelpPage } from './features/help/helpPage.js';
@@ -189,7 +191,6 @@ export const Navigation = (() => {
     const copy = document.getElementById('sessionAuthCopy');
     const passwordHelp = document.getElementById('sessionPasswordHelp');
     form?.setAttribute('data-auth-mode', nextMode);
-    form?.setAttribute('aria-labelledby', nextMode === 'signup' ? 'sessionSignupTab' : 'sessionSigninTab');
     password?.setAttribute('autocomplete', nextMode === 'signup' ? 'new-password' : 'current-password');
     if (nextMode === 'signup') {
       password?.setAttribute('minlength', String(MIN_PASSWORD_LENGTH));
@@ -198,22 +199,24 @@ export const Navigation = (() => {
       password?.removeAttribute('minlength');
       password?.removeAttribute('aria-describedby');
     }
-    if (title) title.textContent = nextMode === 'signup' ? 'Make room for your next chapter.' : nextMode === 'reset' ? 'Find your way back.' : 'Welcome back, reader.';
-    if (copy) copy.textContent = nextMode === 'signup' ? 'Create a private space for your books, notes, and reading progress.' : nextMode === 'reset' ? 'We’ll send a reset link to your account email.' : 'Sign in to pick up where you left off.';
+    const words = authCopy(nextMode, peekPendingBook());
+    if (title) title.textContent = words.title;
+    if (copy) copy.textContent = words.copy;
     if (passwordHelp) passwordHelp.hidden = nextMode !== 'signup';
     if (submit) {
       const label = submit.querySelector('span');
-      if (label) label.textContent = nextMode === 'signup' ? 'Create account' : 'Sign in with Email';
+      if (label) label.textContent = words.submit;
     }
     if (signinMode) signinMode.hidden = nextMode === 'reset';
     if (resetMode) resetMode.hidden = nextMode !== 'reset';
     if (forgot) forgot.hidden = nextMode !== 'signin';
-    Utils.$$('.session-auth-tab').forEach(btn => {
-      const active = btn.dataset.authMode === nextMode || (nextMode === 'reset' && btn.dataset.authMode === 'signin');
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-selected', active ? 'true' : 'false');
-      btn.tabIndex = active ? 0 : -1;
-    });
+    const google = document.getElementById('sessionGoogle');
+    if (google) google.hidden = nextMode === 'reset';
+    const other = document.getElementById('sessionModeSwitch');
+    if (other) {
+      other.dataset.authMode = nextMode === 'signup' ? 'signin' : 'signup';
+      other.textContent = nextMode === 'signup' ? 'Sign in' : 'Create account';
+    }
     return nextMode;
   }
 
@@ -518,6 +521,8 @@ export const Navigation = (() => {
     root: () => getMainContentRoot('router'),
     initialRoute: _currentPage,
     beforeNavigate: ({ name }) => {
+      const signedOut = page => page === 'boot' || page === 'session';
+      if (signedOut(_currentPage) && !signedOut(name)) clearStatusBar(document);
       _currentPage = name;
       applyAuthShellStateForPage(name);
       applyNavigationChrome(name);
@@ -533,7 +538,8 @@ export const Navigation = (() => {
       markActive('.mobile-bottom-item', tab => Boolean(tab) && (tab === name || Boolean(tabs[tab]?.includes(name))));
     },
     afterNavigate: ({ name, previousRoute, root }) => {
-      if (name !== 'dashboard') paintRoom();
+      // Home and the signed-out page paint their own walls.
+      if (name !== 'dashboard' && name !== 'session') paintRoom();
       LibriqCloudBackup.refresh();
       if (root) root.scrollTop = 0;
       window.dispatchEvent(new CustomEvent('libriq:page-changed', { detail: { page: name } }));
@@ -933,30 +939,11 @@ function renderBootPage() {
   const staticBoot = main.querySelector(':scope > .session-page--boot');
   if (staticBoot) {
     [...main.children].forEach(child => { if (child !== staticBoot) child.remove(); });
-    const status = staticBoot.querySelector('.session-card-title');
-    if (status && restoring) status.textContent = 'Restoring your session';
+    const status = staticBoot.querySelector('#sessionBootTitle');
+    if (status && restoring) status.textContent = 'Opening your library';
     return;
   }
-  main.innerHTML = `
-    <div class="session-page session-page--boot">
-      <section class="session-boot-card" aria-labelledby="sessionBootTitle" aria-busy="true">
-        <a class="session-brand" href="./" aria-label="LibriQ home">
-          <span class="session-brand-mark">Q</span><strong>LibriQ</strong>
-        </a>
-        <div class="session-boot-art" aria-hidden="true"><i class="ph ph-book-open-text" aria-hidden="true"></i></div>
-        <span class="session-eyebrow">Your reading space</span>
-        <h1 id="sessionBootTitle">A moment between chapters.</h1>
-        <p>Checking your account before loading your private library.</p>
-        <div class="session-loading-card" role="status" aria-live="polite">
-          <div class="session-loading-spinner" aria-hidden="true"></div>
-          <div>
-            <div class="session-card-title">${LibriqFirebase.getState().restoringSession ? 'Restoring your session' : 'Opening LibriQ'}</div>
-            <div class="session-card-body">Your saved reading space will be here shortly.</div>
-          </div>
-        </div>
-        <p class="session-fineprint"><i class="ph ph-lock-key" aria-hidden="true"></i> Your books. Your space.</p>
-      </section>
-    </div>`;
+  main.innerHTML = renderBoot(Utils, restoring ? 'Opening your library' : undefined);
 }
 
 function routeAfterAuthReady() {

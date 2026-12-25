@@ -19,7 +19,7 @@ export function bookLine(book) {
 }
 
 // One search result: a book on its own piece of shelf.
-export function renderResult(book, { utils, own = false }) {
+export function renderResult(book, { utils, own = false, button = '<button class="add-quiet" type="button" data-add-book>Add</button>' }) {
   const esc = utils.sanitize;
   const line = own ? shelfName(book.status) : bookLine(book);
   return `
@@ -29,7 +29,7 @@ export function renderResult(book, { utils, own = false }) {
       <p class="search-result-author">${esc(book.author || 'Unknown author')}</p>
       ${line ? `<p class="add-result-line">${esc(line)}</p>` : ''}
     </div>
-    ${own ? icon('chevron') : '<button class="add-quiet" type="button" data-add-book>Add</button>'}
+    ${own ? icon('chevron') : button}
     <div class="add-ledge" aria-hidden="true"></div>`;
 }
 
