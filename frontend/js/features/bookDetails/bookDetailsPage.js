@@ -1,6 +1,21 @@
 import { confirmAction as presentConfirmation } from '../../components/ui/confirmation.js';
 import { TURN_REST, bindBookTurn, turnValueText } from '../../shared/book3dTurn.js';
 
+// Covers are rarely exactly 2:3. Give the book the cover's own shape, so no title is trimmed.
+// Kept within book shapes: a square image (white margins around the art) is cropped at the sides.
+function fitCoverShape(control) {
+  const book3d = control?.querySelector?.('.book-3d');
+  const image = book3d?.querySelector?.('img');
+  if (!image) return;
+  const apply = () => {
+    if (!image.naturalWidth || !image.naturalHeight) return;
+    const ratio = Math.min(0.75, Math.max(0.55, image.naturalWidth / image.naturalHeight));
+    book3d.style.setProperty('--b3d-cover', String(Number(ratio.toFixed(4))));
+  };
+  if (image.complete) apply();
+  image.addEventListener?.('load', apply);
+}
+
 export function createBookDetailsPage({
   storage,
   utils,
@@ -308,7 +323,9 @@ export function createBookDetailsPage({
     const shelvesInput = body.querySelector('#bookShelvesInput');
     const saveShelvesBtn = body.querySelector('#saveBookShelvesBtn');
     const ratingControl = body.querySelector('#bookDetailsRating');
-    bindBookTurn(body.querySelector('#bookDetailsBook'), book);
+    const turnControl = body.querySelector('#bookDetailsBook');
+    bindBookTurn(turnControl, book);
+    fitCoverShape(turnControl);
     let editingQuoteId = null;
 
     function syncNotesMeta(updatedAt) {

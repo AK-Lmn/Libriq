@@ -51,6 +51,8 @@ const server = http.createServer(async (req, res) => {
   try {
     const pathname = new URL(req.url, 'http://localhost').pathname;
     if (pathname === '/') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(fixture); return; }
+    // A cover that is taller than the usual 2:3, like many real paperbacks.
+    if (pathname === '/tall-cover.svg') { res.writeHead(200, { 'content-type': 'image/svg+xml' }); res.end('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="500"><rect width="300" height="500" fill="#b33"/></svg>'); return; }
     const file = path.resolve(root, `.${pathname}`);
     if (!file.startsWith(`${root}${path.sep}`)) throw new Error('Invalid fixture path');
     res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
@@ -146,11 +148,27 @@ try {
   assert.equal(await slider.evaluate(el => el.classList.contains('is-turning')), false);
   await slider.screenshot({ path: path.join(output, 'spine.png') });
 
+  // A cover that is not 2:3 is shown whole: the book takes the cover's shape inside the same box.
+  await show({ ...reading(300, 150), coverUrl: 'tall-cover.svg' });
+  const front = await page.locator('#bookDetailsBook .book-3d').evaluate(el => el.offsetWidth / el.offsetHeight);
+  assert.ok(Math.abs(front - 0.6) < 0.01, `the book takes the cover's 3:5 shape, got ${front}`);
+  assert.deepEqual(await slider.evaluate(el => [el.offsetWidth, el.offsetHeight]), [184, 276]);
+
   // Light theme and a phone: the details page still fits.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
   await show(reading(480, 200));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll at 390px');
+  // On a phone the pinned actions stay compact, and every one is still a thumb-sized target.
+  const bar = await page.locator('#bookDetailsFooter').evaluate(el => ({ height: el.offsetHeight, buttons: [...el.querySelectorAll('.btn')].map(b => ({ h: b.offsetHeight, clipped: b.scrollWidth > b.clientWidth })) }));
+  assert.ok(bar.height <= 160, `the action bar takes at most two short rows, got ${bar.height}px`);
+  assert.ok(bar.buttons.every(b => b.h >= 44 && !b.clipped), JSON.stringify(bar.buttons));
+  await page.locator('#bookDetailsFooter').screenshot({ path: path.join(output, 'phone-actions.png') });
+  // A finished book has three actions: they share one row (none is stretched across it).
+  await show({ ...base, status: 'finished', pageCount: 300 });
+  const oneRow = await page.locator('#bookDetailsFooter').evaluate(el => ({ height: el.offsetHeight }));
+  assert.ok(oneRow.height <= 90, `three actions sit in one row (bar ${oneRow.height}px)`);
+  await show(reading(480, 200));
   await page.locator('#bookDetailsModal .book-details-hero').screenshot({ path: path.join(output, 'phone-light.png') });
 
   // Reduced motion: turning has no animation.
