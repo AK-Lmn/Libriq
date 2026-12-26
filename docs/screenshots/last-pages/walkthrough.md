@@ -27,3 +27,7 @@ Pop-ups and messages are paper too. On a phone the pop-ups come up from the bott
 The books are bigger, and their titles stand under the shelf.
 
 ![](share-few-books.png)
+
+The image is painted in the reader's own room: the same wall, light or dark, and the same oak.
+
+![](share-room.png)

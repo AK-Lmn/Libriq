@@ -1,6 +1,7 @@
 // A "year in books" shelf image, drawn on a canvas so it can be shared or saved. CSS 3D cannot
 // be exported, so the canvas imitates it: each book is its cover plus a page edge as thick as
-// the book, standing on a plank. Covers must be CORS-readable or the canvas cannot be
+// the book, standing on an oak shelf. The wall and the wood are the ones in the reader's own
+// room right now, light or dark. Covers must be CORS-readable or the canvas cannot be
 // exported: Open Library allows that; Google Books and Internet Archive covers are fetched
 // through our own /api/cover; anything else is drawn as LibriQ's generated cover.
 import { bookDepthRatio } from './book3d.js';
@@ -14,14 +15,27 @@ const TOP = 300;
 const BOTTOM = 1240;
 const PAD_X = 72;
 const GAP = 28;
-const PLANK = 18;
-const HEADROOM = 40;
+const SINK = 8; // the books stand this far in from the front of the shelf
+const BACK = 14; // and this much of its top shows behind them
+const PLANK = SINK + 26; // from the books' feet to the bottom of the shelf
+const HEADROOM = 32;
 const MAX_ROW = 520;
 const CAPTION = 150; // room under a lone shelf for its books' titles
 const EDGE = 0.5; // drawn page edge, as a share of the 3D book's depth
 const DEFAULT_RATIO = 2 / 3; // cover width over height, when there is no image to measure
 const MIN_RATIO = 0.5;
 const MAX_RATIO = 1.1;
+
+// The room as it is before any book is on the shelf (dashboard.css and sidebar.css).
+const ROOM = {
+  wall: ['--room-wall', '#2b3154'], glow: ['--room-glow', '#56629b'], ink: ['--room-ink', '#f6f0e4'], soft: ['--room-soft', '#c9cfe6'],
+  oak: ['--oak-top', '#a9774b'], shadow: ['--oak-shadow', 'rgba(0, 0, 0, 0.32)'],
+  lit: ['--bar-lit', '#7a4e2d'], wood: ['--bar-wood', '#59361d'], edge: ['--bar-edge', '#b98556'], grain: ['--bar-grain', 'rgba(63, 37, 18, 0.3)'],
+};
+export function readRoom(doc) {
+  const style = doc?.body && doc.defaultView?.getComputedStyle?.(doc.body);
+  return Object.fromEntries(Object.entries(ROOM).map(([key, [name, fallback]]) => [key, style?.getPropertyValue(name).trim() || fallback]));
+}
 
 export function exportCoverSrc(value) {
   let url;
@@ -130,7 +144,7 @@ function drawCoverImage(ctx, img, x, y, w, h) {
 
 function drawBook(ctx, p, img) {
   const { x, y, w, h, depth, book } = p;
-  // Contact shadow on the plank.
+  // Contact shadow on the shelf.
   ctx.save();
   ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
   ctx.filter = 'blur(6px)';
@@ -184,69 +198,88 @@ function drawBook(ctx, p, img) {
 }
 
 // The title and author under a book, on a shelf with only a few.
-function drawCaption(ctx, p, plankY, alone) {
+function drawCaption(ctx, p, plankY, alone, room) {
   const width = alone ? SHELF_IMAGE_SIZE.width - 2 * PAD_X : p.w + p.depth;
   const x = p.x + (p.w + p.depth) / 2;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#f5f1e8';
+  ctx.fillStyle = room.ink;
   ctx.font = '500 32px Lora, Georgia, serif';
   const lines = wrap(ctx, p.book.title, width, 2);
   lines.forEach((line, i) => ctx.fillText(line, x, plankY + PLANK + 58 + i * 38));
   if (!p.book.author) return;
-  ctx.fillStyle = '#b8c0d4';
+  ctx.fillStyle = room.soft;
   ctx.font = '500 24px Inter, system-ui, sans-serif';
   ctx.fillText(wrap(ctx, p.book.author, width, 1)[0] || '', x, plankY + PLANK + 58 + lines.length * 38);
 }
 
-function drawPlank(ctx, plankY, width) {
-  const g = ctx.createLinearGradient(0, plankY, 0, plankY + PLANK);
-  g.addColorStop(0, '#4a3b2f');
-  g.addColorStop(1, '#2a211a');
-  ctx.fillStyle = g;
-  ctx.fillRect(48, plankY, width - 96, PLANK);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-  ctx.fillRect(48, plankY, width - 96, 2);
-  const shadow = ctx.createLinearGradient(0, plankY + PLANK, 0, plankY + PLANK + 26);
-  shadow.addColorStop(0, 'rgba(0, 0, 0, 0.45)');
+// An oak shelf from wall to wall, as in the Library: the top the books stand on, then the front.
+function drawShelf(ctx, feet, width, room) {
+  const front = feet + SINK;
+  const bottom = feet + PLANK;
+  const shadow = ctx.createLinearGradient(0, bottom, 0, bottom + 30);
+  shadow.addColorStop(0, room.shadow);
   shadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = shadow;
-  ctx.fillRect(48, plankY + PLANK, width - 96, 26);
+  ctx.fillRect(0, bottom, width, 30);
+  ctx.fillStyle = room.oak;
+  ctx.beginPath();
+  ctx.moveTo(30, feet - BACK);
+  ctx.lineTo(width - 30, feet - BACK);
+  ctx.lineTo(width, front);
+  ctx.lineTo(0, front);
+  ctx.closePath();
+  ctx.fill();
+  const wood = ctx.createLinearGradient(0, front, 0, bottom);
+  wood.addColorStop(0, room.lit);
+  wood.addColorStop(1, room.wood);
+  ctx.fillStyle = wood;
+  ctx.fillRect(0, front, width, bottom - front);
+  ctx.fillStyle = room.grain;
+  ctx.fillRect(width * 0.12, front + 9, width * 0.38, 2);
+  ctx.fillRect(width * 0.52, front + 18, width * 0.4, 2);
+  ctx.fillStyle = room.edge;
+  ctx.fillRect(0, front, width, 2);
 }
 
 // Draws the whole image. The images option maps a book to its loaded cover (or nothing).
-export function drawShelfImage(ctx, layout, { images = new Map(), year, count, pages }) {
+export function drawShelfImage(ctx, layout, { images = new Map(), year, count, pages, room = readRoom() }) {
   const { width, height } = SHELF_IMAGE_SIZE;
-  const bg = ctx.createLinearGradient(0, 0, 0, height);
-  bg.addColorStop(0, '#0b0f1a');
-  bg.addColorStop(1, '#161c2e');
-  ctx.fillStyle = bg;
+  ctx.fillStyle = room.wall;
   ctx.fillRect(0, 0, width, height);
+  // Lamplight on the wall, fading out before the edges.
+  const glow = ctx.createRadialGradient(width * 0.6, 380, 0, width * 0.6, 380, 900);
+  glow.addColorStop(0, room.glow);
+  glow.addColorStop(1, room.wall);
+  ctx.globalAlpha = 0.6;
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalAlpha = 1;
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#f5f1e8';
+  ctx.fillStyle = room.ink;
   ctx.font = '500 76px Lora, Georgia, serif';
   ctx.fillText(`My ${year} in books`, width / 2, 160);
-  ctx.fillStyle = '#b8c0d4';
+  ctx.fillStyle = room.soft;
   ctx.font = '500 34px Inter, system-ui, sans-serif';
   const stats = [`${count} book${count === 1 ? '' : 's'}`];
   if (pages > 0) stats.push(`${pages.toLocaleString('en-US')} pages`);
   ctx.fillText(stats.join(' · '), width / 2, 222);
 
   for (const row of layout.rows) {
-    drawPlank(ctx, row.plankY, width);
+    drawShelf(ctx, row.plankY, width, room);
     for (const p of row.books) drawBook(ctx, p, images.get(p.book) || null);
-    if (layout.captions) row.books.forEach(p => drawCaption(ctx, p, row.plankY, row.books.length === 1));
+    if (layout.captions) row.books.forEach(p => drawCaption(ctx, p, row.plankY, row.books.length === 1, room));
   }
   if (layout.more) {
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#b8c0d4';
+    ctx.fillStyle = room.soft;
     ctx.font = '500 28px Inter, system-ui, sans-serif';
-    ctx.fillText(`+ ${layout.more} more`, width - PAD_X, layout.bottom + 56);
+    ctx.fillText(`+ ${layout.more} more`, width - PAD_X, height - 48);
   }
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#8a94a6';
+  ctx.fillStyle = room.soft;
   ctx.font = '600 28px Inter, system-ui, sans-serif';
   ctx.fillText('libriq.app', width / 2, height - 48);
 }
@@ -274,6 +307,6 @@ export async function renderShelfImage(books, { year, pages = 0, doc = globalThi
   const canvas = doc.createElement('canvas');
   canvas.width = SHELF_IMAGE_SIZE.width;
   canvas.height = SHELF_IMAGE_SIZE.height;
-  drawShelfImage(canvas.getContext('2d'), layout, { images, year, count: (books || []).length, pages });
+  drawShelfImage(canvas.getContext('2d'), layout, { images, year, count: (books || []).length, pages, room: readRoom(doc) });
   return canvas;
 }

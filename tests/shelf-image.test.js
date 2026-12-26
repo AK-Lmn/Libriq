@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { SHELF_IMAGE_SIZE, exportCoverSrc, layoutShelfImage, shelfImageFileName } from '../frontend/js/shared/shelfImage.js';
+import { SHELF_IMAGE_SIZE, exportCoverSrc, layoutShelfImage, readRoom, shelfImageFileName } from '../frontend/js/shared/shelfImage.js';
 import { buildYearlyRecap } from '../frontend/js/features/statistics/statisticsCalculations.js';
 
 const read = file => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -60,6 +60,13 @@ test('past 24 books the image shows the first 24 and counts the rest', () => {
   assert.equal(layoutShelfImage([]).rows.length, 0);
 });
 
+test('the image is painted in the colours of the reader\'s room', () => {
+  const styles = { '--room-wall': ' rgb(1, 2, 3)', '--room-ink': '#111111' };
+  const room = readRoom({ body: {}, defaultView: { getComputedStyle: () => ({ getPropertyValue: name => styles[name] || '' }) } });
+  assert.deepEqual([room.wall, room.ink, room.oak], ['rgb(1, 2, 3)', '#111111', '#a9774b']);
+  assert.equal(readRoom(undefined).wall, '#2b3154', 'and the plain room without a page');
+});
+
 test('the file is named for the year', () => {
   assert.equal(shelfImageFileName(2026), 'libriq-2026-shelf.png');
 });
@@ -91,7 +98,7 @@ test('a cover is drawn whole, not trimmed to a fixed shape', async () => {
   const ctx = new Proxy({}, {
     get: (target, key) => {
       if (key === 'drawImage') return (...args) => drawn.push(args);
-      if (key === 'createLinearGradient') return () => gradient;
+      if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => gradient;
       if (key === 'measureText') return () => ({ width: 10 });
       return key in target ? target[key] : () => {};
     },
