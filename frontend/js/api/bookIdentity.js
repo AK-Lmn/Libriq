@@ -138,15 +138,22 @@ export function buildMatchCandidates(book = {}) {
   };
 }
 
+const workId = candidates => (String(candidates.sourceIds.openlibrary || '').match(/ol\d+w$/) || [''])[0];
+const areDifferentWorks = (a, b) => Boolean(workId(a) && workId(b) && workId(a) !== workId(b));
+
 export function isSameBook(left, right) {
   const a = buildMatchCandidates(left || {});
   const b = buildMatchCandidates(right || {});
 
-  const isbnMatch = a.isbns.find(isbn => b.isbns.includes(isbn));
-  if (isbnMatch) return true;
+  // Open Library lists a boxed set's ISBN under every book in the set, so between two of its
+  // works only the title and author can say they are the same.
+  if (!areDifferentWorks(a, b)) {
+    const isbnMatch = a.isbns.find(isbn => b.isbns.includes(isbn));
+    if (isbnMatch) return true;
 
-  const sourcePairs = a.sourceIdList.filter(entry => b.sourceIds[entry.source] && b.sourceIds[entry.source] === entry.id);
-  if (sourcePairs.length > 0) return true;
+    const sourcePairs = a.sourceIdList.filter(entry => b.sourceIds[entry.source] && b.sourceIds[entry.source] === entry.id);
+    if (sourcePairs.length > 0) return true;
+  }
 
   if (a.title && b.title && a.title === b.title) {
     if (a.author && b.author) return a.author === b.author;
