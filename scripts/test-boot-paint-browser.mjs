@@ -29,6 +29,8 @@ try {
   // Hold Firebase so the app stays on the boot screen after it starts.
   await page.route('**/vendor/firebase-*.js', () => {});
   await page.addInitScript(() => {
+    // First-time visitors go straight to the sign-in page (test-first-visit-browser.mjs).
+    localStorage.setItem('libriq_returning_reader', '1');
     window.__bootTitleInserts = 0;
     window.__shift = 0;
     const seen = new WeakSet();

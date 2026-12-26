@@ -1,3 +1,4 @@
+import { isReturningReader } from './shared/authMode.js';
 import { runWhenIdleAfterLoad } from './shared/afterLoad.js';
 import { Storage } from './storage.js';
 import { deleteAccountOnServer } from './services/serverAccountDelete.js';
@@ -68,6 +69,8 @@ const PENDING_KINDS = ['activity', 'profile', 'goals', 'streak'];
 const AUTH_SIGN_OUT_GRACE_MS = 2500;
 let activityOnlineListenerAttached = false;
 let authNullTimer = null;
+// True while a first-time visitor already has the sign-in page and the SDK is still on its way.
+let signedOutEarly = false;
 let profileSyncHydrating = false;
 let goalsSyncHydrating = false;
 let streakSyncHydrating = false;
@@ -268,9 +271,17 @@ async function ensureInitialized() {
   init();
 }
 
+function isFirstVisit() {
+  try {
+    return !isReturningReader(localStorage) && !localStorage.getItem(STORAGE_KEYS.SESSION_PREF);
+  } catch {
+    return false; // storage blocked: let Firebase say
+  }
+}
+
 function init() {
   prepareRuntime();
-  if (state.initialized || authListener || app || initRetryTimer) return state;
+  if ((state.initialized && !signedOutEarly) || authListener || app || initRetryTimer) return state;
 
   if (TEST_MODE) {
     app = { name: 'libriq-test-app' };
@@ -337,12 +348,21 @@ function init() {
   }
 
   if (!firebaseSdkReady) {
-    state.available = true;
-    state.ready = false;
-    state.restoringSession = true;
+    if (signedOutEarly) return state;
+    // Nobody has signed in on this device, so there is no session to restore and no
+    // reason to keep a first-time visitor waiting for the SDK.
+    signedOutEarly = isFirstVisit();
+    if (signedOutEarly) {
+      setState({ available: true, initialized: true, ready: true, user: null, restoringSession: false, signedOutConfirmed: true });
+    } else {
+      state.available = true;
+      state.ready = false;
+      state.restoringSession = true;
+    }
     loadFirebaseSdk()
       .then(() => init())
       .catch((err) => {
+        signedOutEarly = false;
         console.warn('[Libriq] Firebase SDK load failed:', err);
         setState({ available: false, initialized: true, ready: true, user: null, restoringSession: false, signedOutConfirmed: true, error: err });
       });
@@ -363,11 +383,15 @@ function init() {
     }
     state.available = true;
     state.initialized = true;
-    state.ready = false;
+    if (!signedOutEarly) state.ready = false;
     state.error = null;
 
   if (!authListener) {
     authListener = onAuthStateChanged(auth, (user) => {
+      const alreadyShown = signedOutEarly && !user;
+      signedOutEarly = false;
+      // The sign-in page is up and right. Announcing it again would redraw it under someone typing.
+      if (alreadyShown) return;
       const nextUser = user?.uid ? {
         uid: user.uid,
         displayName: user.displayName || '',
