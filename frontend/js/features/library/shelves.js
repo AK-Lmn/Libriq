@@ -2,6 +2,7 @@
 // Pure functions; bookcaseView.js draws the shelves.
 import { Utils } from '../../utils.js';
 import { knownCoverColor } from '../../shared/coverColor.js';
+import { finishedYear } from '../../shared/finishedDate.js';
 import { colorOrder } from '../../shared/roomColor.js';
 import { customShelves, sortLibraryBooks } from './libraryDesign.js';
 
@@ -13,7 +14,6 @@ export const SHELF_SORTS = [
 export const SHELF_SHOWS = [['spines', 'Spines'], ['covers', 'Covers']];
 
 const tagsOf = book => (Array.isArray(book.tags) ? book.tags : []).map(tag => String(tag || '').trim()).filter(Boolean);
-const finishedYear = book => (book.dateFinished && new Date(book.dateFinished).getFullYear()) || null;
 
 export function sortShelf(books, sort, colorOf = knownCoverColor) {
   if (sort !== 'color') return sortLibraryBooks(books, sort, Utils);

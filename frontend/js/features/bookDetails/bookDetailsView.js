@@ -1,5 +1,6 @@
 // Draws Book details: the book on its shelf, and your quotes and notes kept beside it.
 // Markup only; bookDetailsPage.js listens.
+import { genreNames, languageName } from '../../shared/bookWords.js';
 import { TURN_REST, turnValueText } from '../../shared/book3dTurn.js';
 
 const FOLD_AT = 420; // characters of description before it is folded
@@ -26,13 +27,14 @@ export function progressLine(book) {
 }
 
 export function bookFacts(book, utils, sources = []) {
-  const genres = (book.genres?.length ? book.genres : book.subjects || []).slice(0, 3);
+  const named = genreNames(book.genres);
+  const genres = (named.length ? named : genreNames(book.subjects)).slice(0, 3);
   const day = value => value && utils.formatDate(value);
   return [
     ['Published', [book.publishYear, book.publisher].filter(Boolean).join(', ')],
     ['Pages', count(book.pageCount) && count(book.pageCount).toLocaleString('en-US')],
     ['Genre', genres.join(', ')],
-    ['Language', book.language],
+    ['Language', languageName(book.language)],
     ['Added', day(book.dateAdded)],
     ['Started', day(book.dateStarted)],
     ['Finished', day(book.dateFinished)],

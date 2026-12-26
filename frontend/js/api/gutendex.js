@@ -1,5 +1,6 @@
 import * as BookIdentity from './bookIdentity.js';
 import { NormalizeBook } from './normalizeBook.js';
+import { languageName } from '../shared/bookWords.js';
 import { fetchJson, isNetworkFailure } from '../shared/fetchClient.js';
 
 export const GutendexAPI = (() => {
@@ -95,7 +96,7 @@ export const GutendexAPI = (() => {
       subjectPlaces: [],
       subjectPeople: [],
       subjectTimes: [],
-      language: Array.isArray(item.languages) ? item.languages[0] || 'English' : 'English',
+      language: languageName(item.languages?.[0]) || 'English',
       openLibraryId: null,
       openLibraryWorkKey: null,
       openLibraryEditionKey: null,

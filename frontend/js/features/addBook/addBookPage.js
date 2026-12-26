@@ -5,6 +5,7 @@ import { knownCoverColor, readCoverColor } from '../../shared/coverColor.js';
 import { fitCoverShape } from '../../shared/coverShape.js';
 import { clearFieldErrors, showFieldErrors } from '../../shared/fieldErrors.js';
 import { coverStatusBar, paintWalls, uncoverStatusBar, wallColor } from '../../shared/roomPaint.js';
+import { watchScroll } from '../../shared/scrolledBar.js';
 import { playArrival } from '../bookDetails/bookDetailsMotion.js';
 import { safeLink, shelfName } from '../bookDetails/bookDetailsView.js';
 import { clampPage, saveLabel } from '../dashboard/homeView.js';
@@ -22,6 +23,7 @@ export function createAddBookPage({ utils, actions = {}, documentRoot } = {}) {
 
   let shown = null; // { kind, book, onAdded, onClosed, onSaved }
   let boundModal = null;
+  let markScrolled = null;
   let settling = 0;
 
   function paint(book) {
@@ -64,6 +66,7 @@ export function createAddBookPage({ utils, actions = {}, documentRoot } = {}) {
     paint(book);
     utils.show(el, { initialFocus: focus });
     el.scrollTop = 0;
+    markScrolled();
     if (moves()) playArrival(el, from, doc);
   }
 
@@ -192,6 +195,7 @@ export function createAddBookPage({ utils, actions = {}, documentRoot } = {}) {
   function bind(el) {
     if (boundModal === el) return;
     boundModal = el;
+    markScrolled = watchScroll(el);
     doc.getElementById('closeAddBook').addEventListener('click', close);
     el.addEventListener('dialog:close', event => { if (event.target === el) leave(); });
     el.addEventListener('click', event => {

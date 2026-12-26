@@ -33,6 +33,7 @@ function createHarness(initialBook) {
   const footer = createElement('bookDetailsFooter');
   const close = createElement('closeBookDetails');
   modal.hidden = true;
+  modal.classList = { toggle() {} };
   modal.querySelector = selector => {
     if (selector === '#bookDetailsFooter') return footer;
     if (selector === '.book-details-modal') return modal;

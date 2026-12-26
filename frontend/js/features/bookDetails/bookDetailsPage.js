@@ -4,6 +4,7 @@ import { bindBookTurn } from '../../shared/book3dTurn.js';
 import { knownCoverColor, readCoverColor } from '../../shared/coverColor.js';
 import { fitCoverShape } from '../../shared/coverShape.js';
 import { coverStatusBar, paintWalls, uncoverStatusBar, wallColor } from '../../shared/roomPaint.js';
+import { watchScroll } from '../../shared/scrolledBar.js';
 import { playOpening } from './bookDetailsMotion.js';
 import { quoteCount, ratingLabel, renderDescription, renderDetails, renderQuotes, renderTags, safeLink, tagsLabel } from './bookDetailsView.js';
 
@@ -28,6 +29,7 @@ export function createBookDetailsPage({
   // What is on screen: the book's id, and a way to keep a note that was typed but not saved.
   let shown = null;
   let boundModal = null;
+  let markScrolled = null;
 
   const getModal = () => doc.getElementById('bookDetailsModal');
   const isOpen = modal => Boolean(modal) && !modal.hasAttribute('hidden');
@@ -91,6 +93,7 @@ export function createBookDetailsPage({
 
     if (boundModal !== modal) {
       boundModal = modal;
+      markScrolled = watchScroll(modal);
       back?.addEventListener('click', close);
       modal.addEventListener('dialog:close', event => { if (event.target === modal) leave(); });
     }
@@ -106,6 +109,7 @@ export function createBookDetailsPage({
     utils.show(modal);
     if (opening) {
       modal.scrollTop = 0;
+      markScrolled();
       if (motionAllowed(doc.defaultView)) playOpening(modal, book.id, doc);
     }
     if (!book.description) lookUpDescription();

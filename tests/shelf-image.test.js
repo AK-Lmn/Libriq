@@ -77,7 +77,7 @@ test('the recap lists the year\'s finished books, oldest first', () => {
     { id: 'a', title: 'A', status: 'finished', dateFinished: '2026-02-01' },
     { id: 'x', title: 'X', status: 'finished', dateFinished: '2025-12-30' },
     { id: 'r', title: 'R', status: 'reading' },
-  ], 2026, { finishedStatus: 'finished', monthLabels: Array(12).fill('m') });
+  ], 2026, { monthLabels: Array(12).fill('m') });
   assert.deepEqual(recap.finishedBooks.map(book => book.id), ['a', 'b']);
 });
 

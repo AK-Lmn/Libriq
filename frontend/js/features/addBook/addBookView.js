@@ -1,5 +1,6 @@
 // Draws adding a book: the results on their shelves, the book you chose, a book added by hand,
 // editing a book you have, and changing your page. Markup and form rules only; addBookPage.js and search.js listen.
+import { genreNames, languageName } from '../../shared/bookWords.js';
 import { clampPage, saveLabel } from '../dashboard/homeView.js';
 import { STAR, safeLink, shelfName } from '../bookDetails/bookDetailsView.js';
 
@@ -227,7 +228,8 @@ const dayToDate = (day, now) => (day === localDay(now) ? now : new Date(`${day}T
 export function editValues(book) {
   const status = BY_HAND.includes(book.status) ? book.status : 'wishlist';
   const words = value => String(value ?? '').trim();
-  const genres = book.genres?.length ? book.genres : (book.subjects || []).slice(0, 3); // what the page behind shows
+  const named = genreNames(book.genres);
+  const genres = named.length ? named : genreNames(book.subjects).slice(0, 3); // what the page behind shows
   return {
     status,
     title: words(book.title),
@@ -237,7 +239,7 @@ export function editValues(book) {
     publishYear: words(book.publishYear),
     genres: genres.join(', '),
     publisher: words(book.publisher),
-    language: words(book.language),
+    language: words(languageName(book.language)),
     description: plain(book.description),
     // Finishing moved the page to the end, so a book that goes back to reading starts over.
     currentPage: String(status === 'finished' ? 0 : count(book.currentPage)),

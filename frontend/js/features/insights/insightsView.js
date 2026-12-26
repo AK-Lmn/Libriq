@@ -31,9 +31,9 @@ function bestOf({ highestRatedBooks, longestBook }) {
 
 export function insightsModel({ books = [], stats, goals, streak, year, now = new Date() }) {
   const thisYear = now.getFullYear();
-  const years = getRecapYears(books, thisYear, LIBRIQ.STATUS.FINISHED);
+  const years = getRecapYears(books, thisYear);
   const shown = years.includes(year) ? year : thisYear;
-  const recap = buildYearlyRecap(books, shown, { finishedStatus: LIBRIQ.STATUS.FINISHED, monthLabels: LIBRIQ.MONTHS });
+  const recap = buildYearlyRecap(books, shown, { monthLabels: LIBRIQ.MONTHS });
   const yearly = Math.max(0, Number(goals?.yearly) || 0);
   const finished = recap.finishedCount;
   const due = Math.round(yearly * (now.getMonth() + 1) / 12);

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createArrangement, groupShelves, matchBooks, sortShelf } from '../frontend/js/features/library/shelves.js';
+import { buildYearlyRecap, getRecapYears } from '../frontend/js/features/statistics/statisticsCalculations.js';
 import { colorOrder } from '../frontend/js/shared/roomColor.js';
 
 const now = new Date('2026-12-26T12:00:00');
@@ -20,22 +21,24 @@ const books = [
 test('one shelf for each status, then favorites, set aside and your own shelves', () => {
   const shelves = groupShelves(books, { by: 'status', now });
   assert.deepEqual(names(shelves), ['Reading now', 'Want to read', 'Finished in 2026', 'Finished earlier', 'Favorites', 'Set aside', 'Holiday']);
-  assert.deepEqual(ids(shelves[3]).sort(), ['f24', 'fx'], 'an undated book is still on a shelf');
+  assert.deepEqual(ids(shelves[2]).sort(), ['f26', 'fx'], 'no finish date: the year Insights counts it in');
+  assert.deepEqual(ids(shelves[3]), ['f24']);
   assert.deepEqual(ids(shelves[6]).sort(), ['f24', 'w']);
   assert.equal(new Set(shelves.map(s => s.key)).size, shelves.length, 'every shelf has its own key');
 });
 
 test('the three main shelves are always there; the others only when they hold a book', () => {
   assert.deepEqual(names(groupShelves([], { now })), ['Reading now', 'Want to read', 'Finished']);
-  assert.deepEqual(names(groupShelves([books[4]], { now })), ['Reading now', 'Want to read', 'Finished'], 'nothing finished this year: one plain shelf');
+  assert.deepEqual(names(groupShelves([books[3]], { now })), ['Reading now', 'Want to read', 'Finished', 'Holiday'], 'nothing finished this year: one plain shelf');
   assert.deepEqual(names(groupShelves([books[2]], { now })), ['Reading now', 'Want to read', 'Finished in 2026']);
 });
 
 test('one shelf for each year you finished books in, newest first', () => {
   const shelves = groupShelves(books, { by: 'year', now });
-  assert.deepEqual(names(shelves), ['Finished in 2026', 'Finished in 2024', 'Finished, no date', 'Not finished yet']);
-  assert.deepEqual(ids(shelves[3]).sort(), ['d', 'r', 'w']);
-  assert.deepEqual(names(groupShelves([book('x', 'finished', { dateFinished: 'nonsense' })], { by: 'year', now })), ['Finished, no date']);
+  assert.deepEqual(names(shelves), ['Finished in 2026', 'Finished in 2024', 'Not finished yet']);
+  assert.deepEqual(ids(shelves[0]).sort(), ['f26', 'fx']);
+  assert.deepEqual(ids(shelves[2]).sort(), ['d', 'r', 'w']);
+  assert.deepEqual(names(groupShelves([book('x', 'finished', { dateFinished: 'nonsense', dateAdded: null })], { by: 'year', now })), ['Finished, no date']);
 });
 
 test('one shelf for each author, fullest first, unknown authors last', () => {
@@ -96,4 +99,16 @@ test('the arrangement is remembered, and a damaged or blocked store falls back t
   const blocked = createArrangement({ getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } });
   blocked.set({ show: 'covers' });
   assert.equal(blocked.get().show, 'covers', 'still works for this visit');
+});
+
+test('Library and Insights count the same books in the same year', () => {
+  const newYearsEve = new Date(2025, 11, 31, 23, 30).toISOString(); // the reader's own evening, whatever the time zone
+  const morning = new Date(2026, 0, 1, 0, 30).toISOString();
+  const list = [...books, book('eve', 'finished', { dateFinished: newYearsEve }), book('morning', 'finished', { dateFinished: morning })];
+  const shelves = groupShelves(list, { by: 'year', now });
+  for (const year of getRecapYears(list, 2026)) {
+    const recap = buildYearlyRecap(list, year, { monthLabels: [] });
+    assert.deepEqual(ids(shelves.find(shelf => shelf.key === `year:${year}`)).sort(), recap.finishedBooks.map(b => b.id).sort(), String(year));
+  }
+  assert.ok(ids(shelves.find(shelf => shelf.key === 'year:2025')).includes('eve'));
 });

@@ -8,6 +8,8 @@ import {
 } from './data.js';
 
 import { markReturningReader } from './shared/authMode.js';
+import { genreNames } from './shared/bookWords.js';
+import { finishedDate } from './shared/finishedDate.js';
 import { STORAGE_KEYS } from './shared/storageKeys.js';
 
 export const Storage = (() => {
@@ -343,23 +345,6 @@ export const Storage = (() => {
     return getBooks().filter(b => b.status === status);
   }
 
-  function _getEffectiveFinishedDate(book) {
-    if (!book || book.status !== LIBRIQ.STATUS.FINISHED) return null;
-    const candidates = [
-      book.dateFinished,
-      book.completedAt,
-      book.finishedAt,
-      book.updatedAt,
-      book.createdAt,
-      book.dateAdded,
-    ];
-    for (const value of candidates) {
-      const time = new Date(value || 0).getTime();
-      if (Number.isFinite(time) && time > 0) return new Date(time).toISOString();
-    }
-    return null;
-  }
-
   function toggleFavorite(id) {
     const book = getBookById(id);
     if (!book) return null;
@@ -660,7 +645,7 @@ export const Storage = (() => {
     const thisYear = new Date().getFullYear();
     const finishedBooks = books.filter(b => b.status === LIBRIQ.STATUS.FINISHED);
     const finishedBooksWithDates = finishedBooks
-      .map(book => ({ book, finishedDate: _getEffectiveFinishedDate(book) }))
+      .map(book => ({ book, finishedDate: finishedDate(book) }))
       .filter(entry => entry.finishedDate);
 
     const total     = books.length;
@@ -689,7 +674,7 @@ export const Storage = (() => {
 
     const genreMap = {};
     books.forEach(b => {
-      (b.genres || []).forEach(g => { genreMap[g] = (genreMap[g] || 0) + 1; });
+      genreNames(b.genres).forEach(g => { genreMap[g] = (genreMap[g] || 0) + 1; });
     });
     const topGenres = Object.entries(genreMap)
       .sort((a, b) => b[1] - a[1])

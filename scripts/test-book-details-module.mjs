@@ -29,6 +29,7 @@ const body = element('bookDetailsBody');
 const footer = element('bookDetailsFooter');
 const closeButton = element('closeBookDetails');
 modal.hidden = true;
+modal.classList = { toggle() {} };
 modal.querySelector = selector => {
   if (selector === '#bookDetailsFooter') return footer;
   if (selector === '.book-details-modal') return modal;

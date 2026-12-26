@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { createRecommendationsPage } from '../frontend/js/features/recommendations/recommendationsPage.js';
+import { createDiscoverDom } from './discover-page-fixture.mjs';
 
-const listeners = new Map();
-let bindings = 0;
-const main = { innerHTML: '', addEventListener(type, handler) { bindings++; listeners.set(type, handler); } };
-const nodes = new Map(['subjectDiscoveryRoot', 'discoverStatus'].map(id => [id, { innerHTML: '', textContent: '', attributes: {}, setAttribute(key, value) { this.attributes[key] = value; } }]));
+const { main, root, status, documentRoot } = createDiscoverDom();
 const saved = { id: 'saved', title: 'Saved <Book>', author: 'Known Author', status: 'wishlist', rating: 5, isFavorite: true, genres: ['Fantasy'], dateAdded: '2026-01-01T00:00:00Z' };
 const pick = { id: 'new', title: 'New <Book>', author: 'New Author', coverUrl: 'https://covers.example/new.png', sources: ['openlibrary'], sourceBadges: ['Open Library'], firstPublishYear: 2020, olid: 'OL1W', isbn: '9780000000001' };
 let books = [saved];
@@ -14,6 +12,7 @@ let failClassics = false;
 let subjectLoader = async () => failSubjects ? Promise.reject(new Error('unavailable')) : [pick, saved, { ...pick }];
 let subjectCalls = 0;
 let classicCalls = 0;
+let classicsWait = null;
 const calls = [];
 const sanitize = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const render = createRecommendationsPage({
@@ -23,17 +22,17 @@ const render = createRecommendationsPage({
     isSameBook: (left, right) => left.id === right.id || left.olid && left.olid === right.olid,
     buildSourceBadgeData: book => ({ sourceBadges: book.sourceBadges || [], sources: book.sources || [] }),
     searchBySubject: (...args) => { subjectCalls++; assert.deepEqual(args[1], { limit: 12 }); return subjectLoader(args[0]); },
-    searchCuratedClassics: async options => { classicCalls++; assert.deepEqual(options, { limit: 12, topic: 'classics' }); if (failClassics) throw new Error('unavailable'); return [{ id: 'classic', title: 'A Free Classic', author: 'Classic Author', gutenbergId: 1, sources: ['gutendex'], sourceBadges: ['Project Gutenberg'] }]; },
+    searchCuratedClassics: async options => { classicCalls++; await classicsWait; assert.deepEqual(options, { limit: 12, topic: 'classics' }); if (failClassics) throw new Error('unavailable'); return [{ id: 'classic', title: 'A Free Classic', author: 'Classic Author', gutenbergId: 1, sources: ['gutendex'], sourceBadges: ['Project Gutenberg'] }]; },
   },
   utils: { sanitize, formatDisplayName: value => String(value), buildCover: book => '<div class="book-cover">' + sanitize(book.title) + '</div>' },
   constants: { STATUS: { READING: 'reading', WISHLIST: 'wishlist', FINISHED: 'finished' } },
   actions: { isOnline: () => online, openSearch: () => calls.push(['search']), navigate: page => calls.push(['navigate', page]) },
-  documentRoot: { getElementById: id => id === 'mainContent' ? main : nodes.get(id) || null },
+  documentRoot,
 });
-const click = (action, extra = {}) => listeners.get('click')({ target: { closest: () => ({ dataset: { action, ...extra } }) } });
+const clicked = () => main.listeners.find(([type]) => type === 'click')[1];
+const click = (action, extra = {}) => clicked()({ target: { closest: () => ({ dataset: { action, ...extra } }) } });
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 const pending = render();
-const root = nodes.get('subjectDiscoveryRoot');
 assert.match(main.innerHTML, /id="recommendationsPage"/);
 assert.match(main.innerHTML, /<h1 class="shelf-title">Discover<\/h1>/);
 assert.match(main.innerHTML, /data-subject="fantasy"/, 'the shelf is up before its books');
@@ -43,7 +42,7 @@ await pending;
 assert.equal(subjectCalls, 1);
 assert.equal(classicCalls, 1);
 assert.equal(root.attributes['aria-busy'], 'false');
-assert.equal(nodes.get('discoverStatus').textContent, '2 shelves of books found');
+assert.equal(status.textContent, '2 shelves of books found');
 assert.match(root.innerHTML, /New &lt;Book&gt;/);
 assert.match(root.innerHTML, /Free on Project Gutenberg[\s\S]*A Free Classic/);
 assert.equal((root.innerHTML.match(/data-book-id="new"/g) || []).length, 1, 'a book stands once');
@@ -66,12 +65,12 @@ click('refresh-recommendations');
 await flush();
 assert.equal(subjectCalls, 2);
 assert.equal(classicCalls, 2);
-assert.equal(bindings, 1);
+assert.equal(main.listeners.length, 1);
 assert.match(root.innerHTML, /data-action="show-others" data-subject="fantasy"/);
 assert.match(root.innerHTML, /Number 5/);
 assert.doesNotMatch(root.innerHTML, /Number 6/);
 const row = { innerHTML: '', scrollLeft: 40 };
-const showOthers = () => listeners.get('click')({ target: { closest: () => ({ dataset: { action: 'show-others', subject: 'fantasy' }, closest: () => ({ querySelector: () => row }) }) } });
+const showOthers = () => clicked()({ target: { closest: () => ({ dataset: { action: 'show-others', subject: 'fantasy' }, closest: () => ({ querySelector: () => row }) }) } });
 showOthers();
 assert.match(row.innerHTML, /Number 6[\s\S]*Number 7/);
 assert.doesNotMatch(row.innerHTML, /Number 5/);
@@ -79,6 +78,21 @@ assert.equal(row.scrollLeft, 0);
 showOthers();
 assert.match(row.innerHTML, /Number 0/);
 subjectLoader = async () => { if (failSubjects) throw new Error('unavailable'); return [pick]; };
+
+// One slow book site does not hold back the others.
+let releaseClassics;
+classicsWait = new Promise(resolve => { releaseClassics = resolve; });
+const slow = render();
+await flush();
+assert.match(root.innerHTML, /New &lt;Book&gt;/, 'the shelf that is ready shows its books');
+assert.match(root.innerHTML, /Free on Project Gutenberg[\s\S]*discover-gap/, 'the slow shelf still waits');
+assert.equal(root.attributes['aria-busy'], 'true');
+releaseClassics();
+await slow;
+assert.match(root.innerHTML, /A Free Classic/);
+assert.equal(root.attributes['aria-busy'], 'false');
+classicsWait = null;
+subjectCalls = 2;
 
 online = false;
 await render();
@@ -111,5 +125,5 @@ assert.match(main.innerHTML, /Some good places to start/);
 assert.match(root.innerHTML, /For fiction[\s\S]*For fantasy[\s\S]*For romance/);
 assert.doesNotMatch(main.innerHTML, /Waiting on your shelf/);
 assert.doesNotMatch(root.innerHTML, /data-book-id="new"/);
-assert.equal(bindings, 1);
+assert.equal(main.listeners.length, 1);
 console.log('Discover page tests passed (shelves, providers, show others, refresh, errors, offline, stale replies, new reader).');

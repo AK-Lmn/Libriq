@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { buildYearlyRecap, getRecapYears, rankRatedBooks } from '../frontend/js/features/statistics/statisticsCalculations.js';
 
 const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const options = { finishedStatus: 'finished', monthLabels };
+const options = { monthLabels };
+// The last second of one year and the first of the next, on the reader's own clock.
+const yearEnds = new Date(2025, 11, 31, 23, 59, 59).toISOString();
+const yearStarts = new Date(2026, 0, 1).toISOString();
 const books = [
-  { id: 'top', status: 'finished', dateFinished: '2025-12-31T23:59:59Z', pageCount: 300, rating: 5, genres: ['Fantasy'], tags: ['Owned'] },
+  { id: 'top', status: 'finished', dateFinished: yearEnds, pageCount: 300, rating: 5, genres: ['Fantasy'], tags: ['Owned'] },
   { id: 'second', status: 'finished', dateFinished: '2025-06-15T12:00:00Z', pageCount: '200', rating: 4, genres: ['Fantasy'], tags: ['Owned'] },
-  { id: 'fallback', status: 'finished', updatedAt: '2025-01-02T00:00:00Z', pageCount: 100, rating: 3 },
-  { id: 'boundary', status: 'finished', dateFinished: '2026-01-01T00:00:00Z', pageCount: 500, rating: 5 },
+  { id: 'fallback', status: 'finished', updatedAt: '2025-01-02T12:00:00Z', pageCount: 100, rating: 3 },
+  { id: 'boundary', status: 'finished', dateFinished: yearStarts, pageCount: 500, rating: 5 },
   { id: 'reading', status: 'reading', dateFinished: '2025-08-01T00:00:00Z', pageCount: 900, rating: 5 },
 ];
 
@@ -34,7 +37,7 @@ assert.equal(empty.longestBook, null);
 assert.equal(empty.topBucket, null);
 
 assert.equal(buildYearlyRecap(books, 2026, options).finishedCount, 1);
-assert.deepEqual(getRecapYears(books, 2027, 'finished'), [2027, 2026, 2025]);
+assert.deepEqual(getRecapYears(books, 2027), [2027, 2026, 2025]);
 assert.deepEqual(rankRatedBooks(books).map(book => book.id), ['top', 'boundary', 'reading', 'second', 'fallback']);
 
 // The top rating wins whatever order the library stores the books in. The list

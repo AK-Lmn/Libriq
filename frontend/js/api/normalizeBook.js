@@ -1,4 +1,5 @@
 import * as Identity from './bookIdentity.js';
+import { genreNames, languageName } from '../shared/bookWords.js';
 
 export const NormalizeBook = (() => {
   const OL_COVER = 'https://covers.openlibrary.org/b/id';
@@ -102,8 +103,8 @@ export const NormalizeBook = (() => {
       publisher:     v.publisher || null,
       description,
       shortDescription,
-      genres:        Array.isArray(v.categories) ? v.categories.slice(0, 5) : [],
-      language:      v.language || null,
+      genres:        genreNames(v.categories).slice(0, 5),
+      language:      languageName(v.language),
       openLibraryId: null,
       internetArchiveId: null,
       internetArchiveIds: [],
@@ -224,19 +225,13 @@ export const NormalizeBook = (() => {
   }
 
   function _cleanSubjects(subjects) {
-    if (!Array.isArray(subjects)) return [];
-    return subjects
-      .filter(s => typeof s === 'string' && s.length < 40)
-      .slice(0, 5);
+    return genreNames(subjects).filter(name => name.length < 40).slice(0, 5);
   }
 
-  function _olLanguage(lang) {
-    const first = _firstOf(lang);
-    if (!first) return null;
-    const map = { eng: 'English', fre: 'French', spa: 'Spanish',
-                  deu: 'German', ita: 'Italian', por: 'Portuguese',
-                  jpn: 'Japanese', zho: 'Chinese', kor: 'Korean' };
-    return map[first] || first;
+  // Open Library lists the language of every translation, in no order. Only a single one says
+  // which language this book is in.
+  function _olLanguage(languages) {
+    return Array.isArray(languages) && languages.length === 1 ? languageName(languages[0]) : null;
   }
 
   function _gbYear(dateStr) {

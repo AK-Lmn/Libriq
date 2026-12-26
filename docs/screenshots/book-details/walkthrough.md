@@ -34,3 +34,9 @@ Only what you change is saved. Moving a book to another shelf here also puts its
 A book you are reading can be set aside. It keeps its page and the day you started, and its main button becomes Pick it up again.
 
 ![](phone-set-aside.png)
+
+## Scrolling, and shelves that fill one at a time
+
+![On a phone: Discover with its first shelf filled while the next still waits, and a book's page scrolled under its bar](phone-scrolled-and-discover.png)
+
+On phones and tablets a book's page now slides under a bar as wide as the screen. The way back used to sit in a small box that covered part of the title. On Discover each shelf shows its books as soon as its own book site answers; here Project Gutenberg never does.

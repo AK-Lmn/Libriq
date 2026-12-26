@@ -1,3 +1,4 @@
+import { genreNames } from '../shared/bookWords.js';
 import { NormalizeBook } from './normalizeBook.js';
 import { fetchJson, isNetworkFailure } from '../shared/fetchClient.js';
 import { MIN_SEARCH_LENGTH } from '../shared/searchQuery.js';
@@ -270,7 +271,7 @@ export const OpenLibraryAPI = (() => {
         : [];
     const authorRecords = Array.isArray(payload.authorRecords) ? payload.authorRecords : [];
 
-    const subjects = _uniqueStrings([
+    const subjects = genreNames([
       ...(Array.isArray(next.subjects) ? next.subjects : []),
       ...(Array.isArray(workRecord.subjects) ? workRecord.subjects : []),
       ...(Array.isArray(workRecord.subject_places) ? workRecord.subject_places : []),

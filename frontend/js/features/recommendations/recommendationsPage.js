@@ -43,27 +43,38 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
 
   async function findBooks(books, version, main) {
     say('Looking for books');
-    const results = await Promise.allSettled(shelves.map(async ({ subjectKey }) => (subjectKey === CLASSICS.subjectKey
-      ? bookApi.searchCuratedClassics({ limit: ON_SHELF * 2, topic: 'classics' })
-      : bookApi.searchBySubject(subjectKey, { limit: ON_SHELF * 2 }))));
-    if (version !== renderVersion || (typeof main.querySelector === 'function' && !main.querySelector('#recommendationsPage'))) return;
+    const root = pageDocument.getElementById('subjectDiscoveryRoot');
+    const current = () => version === renderVersion && (typeof main.querySelector !== 'function' || main.querySelector('#recommendationsPage'));
     // A book stands on one shelf only, and never when you already have it.
     const placed = [...books];
-    results.forEach((result, index) => {
-      const found = result.status === 'fulfilled' && Array.isArray(result.value) ? result.value : [];
-      shelves[index].books = found.filter(book => {
+    // Each shelf fills as its own answer comes, so a slow book site holds back only its own.
+    await Promise.all(shelves.map(async shelf => {
+      const found = await searchFor(shelf);
+      if (!current()) return;
+      shelf.books = found.filter(book => {
         if (!book || placed.some(other => bookApi.isSameBook(other, book))) return false;
         placed.push(book);
         return true;
       });
-    });
+      const section = [...(root?.children || [])].find(el => el.dataset.subject === shelf.subjectKey);
+      if (!section) return;
+      if (shelf.books.length) section.outerHTML = renderShelf(shelf);
+      else section.remove();
+    }));
+    if (!root || !current()) return;
     shelves = shelves.filter(shelf => shelf.books.length);
-    const root = pageDocument.getElementById('subjectDiscoveryRoot');
-    if (!root) return;
-    root.innerHTML = shelves.length ? shelves.map(renderShelf).join('')
-      : renderMessage('No new books right now', 'The book sites did not answer. Try again in a moment, or search for a book.', '<button class="home-btn" type="button" data-action="refresh-recommendations">Try again</button>');
-    root.setAttribute?.('aria-busy', 'false');
+    if (!shelves.length) root.innerHTML = renderMessage('No new books right now', 'The book sites did not answer. Try again in a moment, or search for a book.', '<button class="home-btn" type="button" data-action="refresh-recommendations">Try again</button>');
+    root.setAttribute('aria-busy', 'false');
     say(shelves.length ? `${shelves.length} ${shelves.length === 1 ? 'shelf' : 'shelves'} of books found` : 'No new books right now');
+  }
+
+  async function searchFor({ subjectKey }) {
+    try {
+      const found = await (subjectKey === CLASSICS.subjectKey
+        ? bookApi.searchCuratedClassics({ limit: ON_SHELF * 2, topic: 'classics' })
+        : bookApi.searchBySubject(subjectKey, { limit: ON_SHELF * 2 }));
+      return Array.isArray(found) ? found : [];
+    } catch { return []; }
   }
 
   function say(words) {

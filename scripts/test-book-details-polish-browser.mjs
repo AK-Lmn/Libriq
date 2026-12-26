@@ -47,6 +47,20 @@ try {
     assert.ok(await inView('#bookDetailsPrimaryBtn'), `${theme}: the main button is on the first screen`);
     await modal.evaluate(el => { el.scrollTop = el.scrollHeight; });
     assert.ok(await inView('#bookDetailsModal .modal-close'), `${theme}: the way back stays in reach`);
+    // On a phone the page slides under a bar as wide as the screen, never under a box over the words.
+    if (width < 1100) {
+      const bar = () => modal.locator('.modal-header').evaluate(el => {
+        const style = getComputedStyle(el, '::before');
+        return { opacity: style.opacity, width: parseFloat(style.width), height: parseFloat(style.height), box: getComputedStyle(el.querySelector('.modal-close')).backgroundColor };
+      });
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('#bookDetailsModal .modal-header'), '::before').opacity === '1');
+      const under = await bar();
+      assert.ok(under.width >= width - 20 && under.height >= 50, `the bar is as wide as the page: ${JSON.stringify(under)}`);
+      assert.equal(under.box, 'rgba(0, 0, 0, 0)', 'no box of its own');
+      await page.screenshot({ path: `artifacts/ux/details-${theme}-${width}-scrolled.png` });
+      await modal.evaluate(el => { el.scrollTop = 0; });
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('#bookDetailsModal .modal-header'), '::before').opacity === '0');
+    }
     await modal.evaluate(el => { el.scrollTop = 0; });
 
     // Starred here, the page fills in its own stars and keeps a note you are writing.

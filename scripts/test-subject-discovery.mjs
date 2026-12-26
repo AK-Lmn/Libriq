@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { createDiscoverDom } from './discover-page-fixture.mjs';
 import { createRecommendationsPage } from '../frontend/js/features/recommendations/recommendationsPage.js';
 
 const repoRoot = process.cwd();
@@ -52,8 +53,7 @@ const selectedRails = context._buildSubjectDiscoveryState([
 assert.ok(selectedRails.includes('mystery'));
 assert.ok(selectedRails.includes('science fiction'));
 
-const main = { innerHTML: '', addEventListener() {} };
-const nodes = new Map(['subjectDiscoveryRoot', 'gutenbergDiscoveryRoot', 'discoverFilters', 'discoverPickCount'].map(id => [id, { innerHTML: '', setAttribute() {} }]));
+const { root, documentRoot } = createDiscoverDom();
 const saved = { id: 'beta', title: 'Beta', author: 'Author', genres: ['Fiction'], isFavorite: true };
 const render = createRecommendationsPage({
   storage: { getBooks: () => [saved], getBookById: () => null },
@@ -68,10 +68,10 @@ const render = createRecommendationsPage({
     searchCuratedClassics: async () => [],
   },
   actions: { isOnline: () => true },
-  documentRoot: { getElementById: id => id === 'mainContent' ? main : nodes.get(id) || null },
+  documentRoot,
 });
 await render();
-const filtered = nodes.get('subjectDiscoveryRoot').innerHTML;
+const filtered = root.innerHTML;
 assert.equal((filtered.match(/data-action="open-recommendation"/g) || []).length, 1);
 assert.match(filtered, /Alpha/);
 assert.doesNotMatch(filtered, /Beta/);

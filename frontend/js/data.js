@@ -54,7 +54,7 @@ export function createBook(data) {
     subjectPeople: data.subjectPeople || [],
     subjectPlaces: data.subjectPlaces || [],
     subjectTimes: data.subjectTimes || [],
-    language:     data.language     || 'English',
+    language:     data.language === null ? null : data.language || 'English', // null: looked up, not known
     firstPublishYear: toInt(data.firstPublishYear, { min: -9999, max: 9999, fallback: null }) || null,
     editionCount: toInt(data.editionCount, { min: 0, fallback: null }) || null,
     coverId:      data.coverId      || null,

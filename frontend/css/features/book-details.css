@@ -13,6 +13,7 @@ html[data-theme] :is(#bookDetailsModal, #addBookModal) {
   display: block;
   padding: 0;
   overflow: hidden auto;
+  scroll-padding-top: calc(64px + env(safe-area-inset-top)); /* a field you tab to stays below the bar */
   scrollbar-color: var(--room-soft) var(--room-wall);
   background: var(--room-wall);
   backdrop-filter: none;
@@ -44,8 +45,19 @@ html[data-theme] :is(#bookDetailsModal, #addBookModal) .book-details-modal {
 :is(#bookDetailsModal, #addBookModal) :is(button, a, input, textarea, .book-details-book):focus-visible { outline: 2px solid var(--room-ink); outline-offset: 3px; }
 :is(#bookDetailsModal, #addBookModal) .book-details-icon { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 
-/* The way back stays with you on a long page. */
+/* The way back stays with you on a long page, on a bar the page slides under. */
 html[data-theme] :is(#bookDetailsModal, #addBookModal) .modal-header { position: sticky; z-index: 5; top: 0; display: block; height: 0; min-height: 0; padding: 0; border: 0; background: none; pointer-events: none; }
+:is(#bookDetailsModal, #addBookModal) .modal-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(56px + env(safe-area-inset-top));
+  background: var(--room-wall);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--room-ink) 16%, transparent);
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+:is(#bookDetailsModal, #addBookModal).is-scrolled .modal-header::before { opacity: 1; }
 :is(#bookDetailsModal, #addBookModal) .modal-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 html[data-theme] :is(#bookDetailsModal, #addBookModal) .modal-close {
   position: absolute;
@@ -59,7 +71,7 @@ html[data-theme] :is(#bookDetailsModal, #addBookModal) .modal-close {
   padding: 0 14px 0 8px;
   border: 0;
   border-radius: 10px;
-  background: var(--room-wall);
+  background: none;
   color: var(--room-ink);
   font: 500 15px/1 var(--font-sans);
   pointer-events: auto;
@@ -249,7 +261,8 @@ html[data-theme] #bookDetailsModal #bookNotesTextarea {
   :is(#bookDetailsModal, #addBookModal) .book-details-side { position: sticky; top: 0; height: 100dvh; padding-right: 14px; overflow: hidden auto; scrollbar-width: none; }
   :is(#bookDetailsModal, #addBookModal) .book-details-side::after { content: ''; position: absolute; z-index: 4; inset: 0 0 0 auto; width: 14px; background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.08)), var(--bar-wood); }
   :is(#bookDetailsModal, #addBookModal) .book-details-favorite { top: 22px; right: calc(var(--side) + 3px); }
-  html[data-theme] :is(#bookDetailsModal, #addBookModal) .modal-close { top: 22px; background: none; }
+  html[data-theme] :is(#bookDetailsModal, #addBookModal) .modal-close { top: 22px; }
+  :is(#bookDetailsModal, #addBookModal) .modal-header::before { display: none; }
   :is(#bookDetailsModal, #addBookModal) .book-details-stage { padding-top: 84px; }
   :is(#bookDetailsModal, #addBookModal) .book-details-words { max-width: none; padding-bottom: 32px; }
   :is(#bookDetailsModal, #addBookModal) .book-details-main { width: 100%; max-width: 880px; margin: 0; padding: 14px 64px 40px; }

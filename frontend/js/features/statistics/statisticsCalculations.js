@@ -1,25 +1,11 @@
-function getEffectiveFinishedDate(book, finishedStatus) {
-  if (!book || book.status !== finishedStatus) return null;
-  const candidates = [
-    book.dateFinished,
-    book.completedAt,
-    book.finishedAt,
-    book.updatedAt,
-    book.createdAt,
-    book.dateAdded,
-  ];
-  for (const value of candidates) {
-    const time = new Date(value || 0).getTime();
-    if (Number.isFinite(time) && time > 0) return new Date(time).toISOString();
-  }
-  return null;
-}
+import { genreNames } from '../../shared/bookWords.js';
+import { finishedDate as finishedDateOf, finishedYear } from '../../shared/finishedDate.js';
 
-export function getRecapYears(books, currentYear, finishedStatus) {
+export function getRecapYears(books, currentYear) {
   const years = new Set([currentYear]);
   (books || []).forEach(book => {
-    const year = Number.parseInt(String(getEffectiveFinishedDate(book, finishedStatus) || '').slice(0, 4), 10);
-    if (!Number.isNaN(year)) years.add(year);
+    const year = finishedYear(book);
+    if (year) years.add(year);
   });
   return Array.from(years).sort((a, b) => b - a);
 }
@@ -32,13 +18,10 @@ export function rankRatedBooks(books) {
     .map(entry => entry.book);
 }
 
-export function buildYearlyRecap(books, year, { finishedStatus, monthLabels }) {
+export function buildYearlyRecap(books, year, { monthLabels }) {
   const finishedEntries = (books || [])
-    .map(book => ({ book, finishedDate: getEffectiveFinishedDate(book, finishedStatus) }))
-    .filter(({ finishedDate }) => {
-      const finishedYear = Number.parseInt(String(finishedDate || '').slice(0, 4), 10);
-      return Number.isInteger(finishedYear) && finishedYear === year;
-    });
+    .filter(book => finishedYear(book) === year)
+    .map(book => ({ book, finishedDate: finishedDateOf(book) }));
   const finishedBooks = finishedEntries.map(entry => entry.book);
   const finishedCount = finishedBooks.length;
   const missingFinishDates = finishedBooks.filter(book => !book.dateFinished && !book.completedAt && !book.finishedAt).length;
@@ -71,7 +54,7 @@ export function buildYearlyRecap(books, year, { finishedStatus, monthLabels }) {
   const byRating = ratedBooks
     .slice()
     .sort((a, b) => (b.rating || 0) - (a.rating || 0)
-      || new Date(getEffectiveFinishedDate(b, finishedStatus) || 0) - new Date(getEffectiveFinishedDate(a, finishedStatus) || 0));
+      || new Date(finishedDateOf(b)) - new Date(finishedDateOf(a)));
   const highestRatedBooks = byRating
     .filter(book => book.rating === byRating[0]?.rating)
     .slice(0, 5);
@@ -79,7 +62,7 @@ export function buildYearlyRecap(books, year, { finishedStatus, monthLabels }) {
   const genreCounts = new Map();
   const shelfCounts = new Map();
   finishedBooks.forEach(book => {
-    (Array.isArray(book.genres) ? book.genres : []).forEach(genre => incrementCount(genreCounts, genre));
+    genreNames(book.genres).forEach(genre => incrementCount(genreCounts, genre));
     (Array.isArray(book.tags) ? book.tags : []).forEach(tag => incrementCount(shelfCounts, tag));
   });
 
