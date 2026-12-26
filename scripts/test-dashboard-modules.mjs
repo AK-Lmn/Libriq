@@ -52,7 +52,7 @@ globalThis.Storage = {
     finishedThisYear: books.filter(book => book.status === 'finished').length,
     totalPagesRead: 220,
     avgRating: 4,
-    topGenres: books.length ? [['Fiction', books.length]] : [],
+    readGenres: books.length ? [['Fiction', books.length]] : [],
     monthlyPages: Array(12).fill(0),
   }),
   getStreak: () => ({ current: 3, longest: 5 }),

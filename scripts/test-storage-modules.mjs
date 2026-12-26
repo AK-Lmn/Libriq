@@ -136,6 +136,10 @@ assert.deepEqual(accountStorage.getBooks(), [accountBook]);
 assert.equal(accountStore.getItem('libriq:local:profile'), null);
 assert.notEqual(accountStore.getItem('libriq:users:account-a:profile'), null);
 
+accountStorage.saveBooks([{ ...accountBook, genres: ['Memoir'] }, { id: 'waiting', title: 'Waiting', author: 'Reader', status: 'wishlist', genres: ['Fantasy'] }]);
+assert.deepEqual(accountStorage.getStats().readGenres, [['Memoir', 1]], 'a book you have not read is not what you read most');
+assert.equal(accountStorage.getStats().topGenres.length, 2);
+accountStorage.saveBooks([accountBook]);
 accountStorage.setActiveAccountUid('account-b');
 assert.deepEqual(accountStorage.getBooks(), []);
 accountStorage.addBook({ id: 'account-b-book', title: 'B', author: 'Reader' });

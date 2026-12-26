@@ -663,6 +663,7 @@ export const Storage = (() => {
       : null;
 
     const topGenres = countGenres(books).slice(0, 5);
+    const readGenres = countGenres(finishedBooks).slice(0, 5);
 
     const monthlyData = Array(12).fill(0);
     finishedBooksWithDates.forEach(({ finishedDate }) => {
@@ -673,7 +674,7 @@ export const Storage = (() => {
     return {
       total, reading, finished, wishlist, favorites,
       finishedThisYear, totalPages, avgRating, ratedCount: rated.length,
-      topGenres, monthlyData, pagesByMonth,
+      topGenres, readGenres, monthlyData, pagesByMonth,
     };
   }
 

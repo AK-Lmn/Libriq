@@ -43,7 +43,7 @@ export function homeWall({ total = 0, stats, goals, streak, activity, onboarding
   ];
   if (!onboarding?.dismissed && total < 3 && steps.some(step => !step.done)) return { kind: 'steps', steps };
   if (!total) return null;
-  const genres = (stats?.topGenres || []).map(([name]) => name).filter(Boolean).slice(0, 3);
+  const genres = (stats?.readGenres || []).map(([name]) => name).filter(Boolean).slice(0, 3);
   return {
     kind: 'facts',
     goal: { finished: count(stats?.finishedThisYear), yearly: count(goals?.yearly) },

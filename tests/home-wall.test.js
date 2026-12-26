@@ -5,7 +5,7 @@ import { homeWall, renderWall } from '../frontend/js/features/dashboard/homeWall
 const at = minutes => new Date(Date.now() - minutes * 60000).toISOString();
 const full = {
   total: 16,
-  stats: { finishedThisYear: 18, topGenres: [['Fantasy', 6], ['Fiction', 4], ['Classics', 2], ['Memoir', 1]] },
+  stats: { finishedThisYear: 18, readGenres: [['Fantasy', 6], ['Fiction', 4], ['Classics', 2], ['Memoir', 1]] },
   goals: { yearly: 24 },
   streak: { current: 12, longest: 20 },
   onboarding: { dismissed: false, goalSet: true, imported: false },
@@ -37,14 +37,14 @@ test('lately lists the last three things about books, one line per book in a row
 });
 
 test('a reached goal, a first streak day and a missing goal read naturally', () => {
-  assert.match(words(renderWall(homeWall({ ...full, stats: { finishedThisYear: 25, topGenres: [] } }))), /25 of 24 .*You reached it/);
+  assert.match(words(renderWall(homeWall({ ...full, stats: { finishedThisYear: 25, readGenres: [] } }))), /25 of 24 .*You reached it/);
   assert.match(words(renderWall(homeWall({ ...full, streak: { current: 1, longest: 1 } }))), /1 day(?!s)/);
   assert.match(words(renderWall(homeWall({ ...full, streak: { current: 0, longest: 0 } }))), /Update your page today to start one/);
   assert.doesNotMatch(renderWall(homeWall({ ...full, goals: {}, streak: null, activity: null, stats: {} })), /NaN|undefined|null|Infinity/);
 });
 
 test('what is unknown is left out instead of shown empty', () => {
-  const html = renderWall(homeWall({ ...full, activity: [], stats: { finishedThisYear: 0, topGenres: [] } }));
+  const html = renderWall(homeWall({ ...full, activity: [], stats: { finishedThisYear: 0, readGenres: [] } }));
   assert.doesNotMatch(html, /Lately|You read most/);
 });
 
@@ -74,6 +74,6 @@ test('the steps leave once hidden, all done, or the shelf has three books', () =
 });
 
 test('titles and genres are escaped', () => {
-  const html = renderWall(homeWall({ ...full, stats: { finishedThisYear: 1, topGenres: [['<img src=x>', 1]] }, activity: [{ type: 'book_finished', timestamp: at(1), bookTitle: '<script>x</script>' }] }));
+  const html = renderWall(homeWall({ ...full, stats: { finishedThisYear: 1, readGenres: [['<img src=x>', 1]] }, activity: [{ type: 'book_finished', timestamp: at(1), bookTitle: '<script>x</script>' }] }));
   assert.doesNotMatch(html, /<img|<script/);
 });
