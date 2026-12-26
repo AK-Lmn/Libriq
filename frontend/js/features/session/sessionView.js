@@ -179,7 +179,7 @@ export function renderBoot(utils, status = 'Opening LibriQ') {
       <section class="session-boot" aria-labelledby="sessionBootTitle" aria-busy="true">
         <p class="session-top"><span class="session-name">LibriQ</span></p>
         <div class="session-now">
-          <div class="home-stage" aria-hidden="true"><div class="home-book" data-place="front" style="--o:0">${utils.buildCover(SHOWCASE[0], 'cover-xl', { threeD: true })}</div></div>
+          <div class="home-stage" aria-hidden="true"><i class="boot-mark"></i><div class="home-book" data-place="front" style="--o:0">${utils.buildCover(SHOWCASE[0], 'cover-xl', { threeD: true })}</div></div>
           <div class="session-shelf"><div><span id="sessionBootTitle" role="status">${status}</span></div></div>
         </div>
       </section>

@@ -2,6 +2,7 @@
 // starts; books travel from where they stood before, and the old view leaves as a ghost.
 // A redraw in the middle simply shows the end.
 import { motionAllowed } from '../../motion.js';
+import { dust, settle } from '../../shared/bookWeight.js';
 import { dressSpine, posed, spinePose, STANDING, turned } from '../dashboard/homeMotion.js';
 
 const OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
@@ -234,6 +235,8 @@ function flyHome({ page, before, run, extras, id, from }) {
     run(copy, [{ ...STANDING, easing: OUT }, { translate: '0px -14px', scale: '1 1', offset: 0.2, easing: IN_OUT }, posed(pose)], 0, 620);
     run(copy.querySelector('.book-3d-object'), [REST, turned(90)], 60, 480, IN_OUT);
     run(target.el, [{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)', easing: 'ease-in' }, { transform: 'translateY(0)' }], 620, 800, 'ease-out');
+    settle({ item: target.el.closest('li'), at: 620, run });
+    dust({ box: target.el.getBoundingClientRect(), at: 620, run, extras, host: page });
   }
   run(copy.querySelector('.b3d-shadow'), [{ opacity: 1 }, { opacity: 0 }], 0, 160);
   run(flight, [{ opacity: 1 }, { opacity: 0 }], 620, 621);

@@ -1,5 +1,6 @@
-// The four moments on Home that move: a book comes off the shelf, pages turn when you save,
-// a finished book drops into the shelf, a new book lands. Playwright reports
+// What moves on Home: the app opens, a book comes off the shelf, pages turn when you save, a
+// finished book takes a bow and goes into the shelf, a new book flies in or lands, the wall takes a
+// new colour, and the front book follows the mouse. Playwright reports
 // navigator.webdriver, which switches motion off by design, so that flag is hidden here.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -53,9 +54,9 @@ const front = page => page.evaluate(() => document.querySelector('.home-book[dat
 
 // Holds the scene at a moment, so a check never races the clock.
 const at = (page, ms) => page.evaluate(ms => {
-  document.querySelector('#dashboardPage').getAnimations({ subtree: true }).filter(a => a.id === 'home').forEach(a => { a.pause(); a.currentTime = ms; });
+  document.getAnimations().filter(a => a.id === 'home').forEach(a => { a.pause(); a.currentTime = ms; });
 }, ms);
-const finish = page => page.evaluate(() => document.querySelector('#dashboardPage').getAnimations({ subtree: true }).filter(a => a.id === 'home').forEach(a => a.finish()));
+const finish = page => page.evaluate(() => document.getAnimations().filter(a => a.id === 'home').forEach(a => a.finish()));
 async function frames(page, name, times) {
   if (!FRAMES) return;
   mkdirSync(FRAMES, { recursive: true });
@@ -160,20 +161,209 @@ async function saveAPage(size) {
 
 async function finishABook(size) {
   const { context, page, errors } = await open(size);
+  await page.evaluate(() => { const S = window.LibriqStorage; S.saveGoals({ ...S.getGoals(), yearly: 20 }); S.getBooks().filter(b => b.status === 'finished').forEach(b => S.updateBook(b.id, { dateFinished: new Date().toISOString() })); window.LibriqNavigation.renderCurrentPage(); });
   const id = await front(page);
+  const wall = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--room-wall'));
   await page.locator('[data-action="edit-page"]').click();
   await page.locator('[data-action="finish-book"]').click();
   assert.equal(await scene(page), 'shelve');
   assert.equal(await page.locator('.home-flight').count(), 1);
   assert.notEqual(await front(page), id, 'the next book steps up');
-  await at(page, 640);
+  assert.match(await page.locator('#homeSaid').textContent(), /^You finished Current Read\. 400 pages\. Your 7th book this year\.$/);
+  const wallNow = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--room-wall'));
+  assert.equal(await wallNow(), wall, 'the wall is still this book’s');
+  await at(page, 1200);
+  assert.equal(await page.locator('.finish-band').count(), 3);
+  assert.equal(await page.locator('#toastContainer').evaluate(el => getComputedStyle(el).opacity), '0', 'no message over the shelf');
+  assert.equal(await page.locator('#homePanel').evaluate(el => getComputedStyle(el).opacity), '0', 'the next book waits its turn');
+  const goalFact = () => page.evaluate(() => [...document.querySelectorAll('.home-fact--goal .home-fact-value')].filter(el => getComputedStyle(el).opacity === '1').map(el => el.textContent));
+  assert.deepEqual(await goalFact(), ['6 of 20']);
+  await at(page, 2100 + 620);
   const [flying, place] = [await box(page, '.home-flight .b3d-spine'), await box(page, `.home-spine[data-book-id="${id}"]`)];
   near(flying, place, 12, 'it lands in its place on the shelf');
-  await frames(page, `finish-${page.viewportSize().width}`, [0, 120, 240, 360, 480, 600, 720, 900]);
+  await frames(page, `finish-${page.viewportSize().width}`, [0, 300, 700, 1200, 2050, 2300, 2500, 2650, 2760, 2900, 3100, 3400]);
+  await at(page, 3400);
+  assert.deepEqual(await goalFact(), ['7 of 20'], 'the goal counts it');
   await finish(page);
   await settled(page);
+  assert.equal(await page.locator('.finish-band, .finish-words, .finish-light, .finish-mark, .book-dust').count(), 0, 'nothing is left behind');
+  await page.waitForFunction(was => { const now = getComputedStyle(document.body).getPropertyValue('--room-wall'); return now !== was && !document.body.style.getPropertyValue('--room-wall') && !document.querySelector('.room-lamp'); }, wall);
   assert.equal(await page.locator('.home-flight').count(), 0);
   assert.equal(await page.evaluate(() => document.activeElement?.dataset?.action), 'edit-page');
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+// A tap during the bow sends the book on its way, and doesn't press what can't be seen yet.
+async function skipTheBow(size) {
+  const { context, page, errors } = await open({ ...size, books: [{ title: 'Third Read', author: 'D. Writer', status: 'reading', pageCount: 200, currentPage: 20, coverUrl: cover(2) }, ...BOOKS] });
+  await page.locator('[data-action="edit-page"]').click();
+  await page.locator('#homePageInput').fill('400');
+  await page.keyboard.press('Enter');
+  assert.equal(await scene(page), 'shelve', 'the last page finishes the book');
+  // Swiping can't bring another book forward behind the words either.
+  const standing = await front(page);
+  await page.evaluate(() => {
+    const stage = document.querySelector('#homeStage');
+    [['pointerdown', 200], ['pointermove', 120], ['pointerup', 120]].forEach(([type, clientX]) => stage.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', clientX, clientY: 200, bubbles: true })));
+  });
+  assert.equal(await front(page), standing);
+  assert.equal(await scene(page), 'shelve');
+  await page.keyboard.press('Enter'); // the button behind the words has the focus
+  assert.equal(await page.locator('#homePageForm').count(), 0);
+  const time = await page.evaluate(() => document.querySelector('.home-flight .book-3d').getAnimations().find(a => a.id === 'home').currentTime);
+  assert.ok(time >= 2090, `it goes straight to the shelf (${time})`);
+  await settled(page);
+  await page.waitForFunction(() => !document.body.style.getPropertyValue('--room-wall'));
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#homePageForm').count(), 1, 'then the button works');
+  // Leaving in the middle leaves nothing behind either.
+  await page.locator('[data-action="finish-book"]').click();
+  await page.evaluate(() => window.LibriqNavigation.goTo('library'));
+  await page.waitForTimeout(100);
+  assert.deepEqual(await page.evaluate(() => [document.body.style.getPropertyValue('--room-wall'), document.querySelectorAll('.home-flight, .room-lamp').length]), ['', 0]);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+// While a book is out its neighbours lean into the gap; putting it back knocks them upright.
+async function weight(size) {
+  const { context, page, errors, ids } = await open(size);
+  const id = ids[8];
+  const leans = () => page.evaluate(id => { const li = document.querySelector(`.home-spine[data-book-id="${id}"]`).closest('li'); return [li.previousElementSibling, li.nextElementSibling].map(el => parseFloat(getComputedStyle(el).rotate) || 0); }, id);
+  await page.locator(`.home-spine[data-book-id="${id}"]`).scrollIntoViewIfNeeded();
+  assert.deepEqual(await leans(), [0, 0]);
+  await page.locator(`.home-spine[data-book-id="${id}"]`).click();
+  await finish(page);
+  await settled(page);
+  assert.deepEqual(await leans(), [9, -4]);
+  await page.locator('[data-action="put-back"]').click();
+  await at(page, 300);
+  assert.deepEqual(await leans(), [9, -4], 'they stay until it is back');
+  await at(page, 700);
+  const [left, right] = await leans();
+  assert.ok(left < 0 && right > 0, `then they are pushed aside (${[left, right]})`);
+  assert.ok(await page.locator('.book-dust i').count() > 0);
+  await finish(page);
+  await settled(page);
+  assert.deepEqual(await leans(), [0, 0]);
+  assert.equal(await page.locator('.book-dust').count(), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+async function wallSpreads(size) {
+  const { context, page, errors } = await open(size);
+  const wall = () => page.evaluate(() => getComputedStyle(document.querySelector('.main-content')).backgroundColor);
+  const was = await wall();
+  const statusBar = () => page.evaluate(() => document.querySelector('meta[name="theme-color"]').content);
+  const barWas = await statusBar();
+  await page.evaluate(() => document.querySelector('.home-book[data-place="side"]').click());
+  await page.locator('.room-lamp').waitFor({ state: 'attached' });
+  assert.equal(await wall(), was, 'the old colour stays until the new one has covered it');
+  assert.equal(await statusBar(), barWas, 'and so does the phone’s status bar');
+  assert.equal(await page.evaluate(() => document.body.getAnimations().length), 0, 'nothing eases on <body>: that restyles the whole page every frame');
+  const [book, light] = await page.evaluate(() => { const c = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); const stage = document.querySelector('#homeStage').getBoundingClientRect(); return [{ x: stage.left + stage.width * (innerWidth >= 1100 ? 0.18 : 0.5), y: stage.bottom - stage.height * 0.45 }, c(document.querySelector('.room-lamp i').getBoundingClientRect())]; });
+  near(book, light, 3, 'it comes from the front book');
+  await page.waitForFunction(() => !document.querySelector('.room-lamp'));
+  const now = await wall();
+  assert.notEqual(now, was);
+  assert.notEqual(await statusBar(), barWas);
+  // At its largest the disc is the plain wall colour in every corner, so taking it away shows nothing.
+  await page.evaluate(() => document.querySelector('.home-book[data-place="side"]').click());
+  await page.locator('.room-lamp').waitFor({ state: 'attached' });
+  const covers = await page.evaluate(() => {
+    const disc = document.querySelector('.room-lamp i');
+    disc.getAnimations().forEach(a => { a.pause(); a.currentTime = 780; });
+    const r = disc.getBoundingClientRect(); const solid = (r.width / 2) * 0.78;
+    const m = document.querySelector('.main-content').getBoundingClientRect();
+    return [[m.left, 0], [m.right, 0], [m.left, innerHeight], [m.right, innerHeight]].every(([x, y]) => Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) <= solid + 1);
+  });
+  assert.ok(covers);
+  // A redraw in the middle takes the disc with it; the wall must not be left behind.
+  await page.evaluate(() => window.LibriqNavigation.renderCurrentPage());
+  assert.equal(await page.evaluate(() => document.body.style.getPropertyValue('--room-wall')), '');
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+async function followsTheMouse() {
+  const { context, page, errors } = await open({ width: 1440, height: 900 });
+  const turn = () => page.evaluate(() => document.querySelector('.home-book[data-place="front"] .book-3d-object').style.transform);
+  const book = await box(page, '.home-book[data-place="front"]');
+  await page.mouse.move(book.x + 100, book.y - 40, { steps: 4 });
+  await page.waitForTimeout(700);
+  const right = await turn();
+  assert.match(right, /rotateY/);
+  assert.equal(await page.waitForTimeout(100).then(turn), right, 'and holds still when the mouse does');
+  await page.mouse.move(book.x - 100, book.y + 60, { steps: 4 });
+  await page.waitForTimeout(700);
+  const angle = t => Number(/rotateY\((-?[\d.]+)/.exec(t)[1]);
+  assert.ok(angle(right) > angle(await turn()) + 10, 'it turns to the side you are on');
+  await page.mouse.move(1400, 880, { steps: 4 });
+  await page.waitForFunction(() => !document.querySelector('.home-book[data-place="front"] .book-3d-object').style.transform);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+// Added to Want to read from its page: the book flies on from there.
+async function fliesIn(size) {
+  const { context, page, errors } = await open(size);
+  await page.evaluate(() => window.Library.showAddModal({ title: 'Fresh Find', author: 'New', pageCount: 320, coverUrl: 'https://covers.openlibrary.org/b/id/2-L.jpg' }));
+  await page.locator('#addBookSubmit').waitFor();
+  await page.waitForTimeout(900);
+  const from = await box(page, '#addBookModal .book-3d');
+  await page.locator('#addBookSubmit').click();
+  assert.equal(await scene(page), 'shelve');
+  await at(page, 0);
+  const start = await box(page, '.home-flight .book-3d');
+  near(from, start, 3, 'it sets off from where it was');
+  assert.ok(Math.abs(from.w - start.w) < 3 && Math.abs(from.h - start.h) < 4, `and at that size (${JSON.stringify([from, start])})`);
+  await at(page, 620);
+  const id = await page.evaluate(() => window.LibriqStorage.getBooks().find(b => b.title === 'Fresh Find').id);
+  near(await box(page, '.home-flight .b3d-spine'), await box(page, `.home-spine[data-book-id="${id}"]`), 14, 'it lands in its place');
+  await frames(page, `fly-${page.viewportSize().width}`, [0, 80, 200, 320, 440, 560, 640, 760, 1000]);
+  await finish(page);
+  await settled(page);
+  assert.equal(await page.locator('.home-flight, .home-veil').count(), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+// The q from the boot screen goes to the bar and the books slide in. A tap ends it at once.
+async function opens(size = {}) {
+  const { context, page, errors } = await open(size);
+  const boot = async () => page.evaluate(() => {
+    const { LibriqNavigation: nav } = window;
+    document.body.classList.add('app-booting');
+    nav.goTo('boot');
+    document.body.classList.add('app-booting');
+    document.querySelector('.boot-mark').getAnimations().forEach(a => a.finish());
+    const r = document.querySelector('.boot-mark').getBoundingClientRect();
+    const shelf = () => document.querySelector('.home-stage').getBoundingClientRect().bottom;
+    const was = shelf();
+    nav.goTo('dashboard');
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, shelf: [was, shelf()] };
+  });
+  const q = await boot();
+  assert.ok(q.w > 80, 'the q stands on the shelf');
+  assert.ok(Math.abs(q.shelf[0] - q.shelf[1]) < 1.5, `it is the same shelf Home has (${q.shelf})`);
+  assert.equal(await scene(page), 'open');
+  await at(page, 0);
+  near(await box(page, '.home-mark i'), q, 3, 'Home takes it over where it stood');
+  await frames(page, `start-${page.viewportSize().width}`, [0, 150, 300, 420, 519, 640, 800, 1000]);
+  await at(page, 519);
+  near(await box(page, '.home-mark i'), await page.evaluate(() => { const r = [...document.querySelectorAll('.logo-mark')].find(el => el.getClientRects().length).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }), 4, 'and it becomes the logo');
+  await finish(page);
+  await settled(page);
+  assert.equal(await page.locator('.home-mark').count(), 0);
+  await page.evaluate(() => window.LibriqNavigation.goTo('library'));
+  await page.evaluate(() => window.LibriqNavigation.goTo('dashboard'));
+  assert.equal(await scene(page), '', 'only when the app opens');
+  await boot();
+  await page.evaluate(() => document.querySelector('#homePanel .home-btn').click());
+  assert.equal(await scene(page), '', 'a tap ends it');
+  assert.equal(await page.locator('#homePageForm').count(), 1, 'and still counts');
   assert.deepEqual(errors, []);
   await context.close();
 }
@@ -220,7 +410,7 @@ try {
   baseUrl = await waitForServer(server, { testName });
   browser = await chromium.launch({ headless: true });
   const desktop = { width: 1440, height: 900 };
-  const jobs = [openABook, saveAPage, finishABook, addTheFirst].flatMap(job => [() => job(), () => job(desktop)]).concat(lessMotion, smallPhone, ...[100, 108, 110, 112, 114, 116].map(height => () => longTitle(height)), () => saveAPage({ width: 320, height: 640 }));
+  const jobs = [openABook, saveAPage, finishABook, skipTheBow, weight, wallSpreads, fliesIn, opens, addTheFirst].flatMap(job => [() => job(), () => job(desktop)]).concat(lessMotion, followsTheMouse, smallPhone, ...[100, 108, 110, 112, 114, 116].map(height => () => longTitle(height)), () => saveAPage({ width: 320, height: 640 }));
   const failures = [];
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (jobs.length) { const job = jobs.shift(); await job().catch(error => failures.push(error)); }

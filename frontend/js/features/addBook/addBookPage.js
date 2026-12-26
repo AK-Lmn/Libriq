@@ -158,6 +158,14 @@ export function createAddBookPage({ utils, actions = {}, documentRoot } = {}) {
     showFieldErrors(problems.map(([id, message]) => [doc.getElementById(id), { message }]));
   }
 
+  // Home lets the book fly on from here to its shelf.
+  function tellWhereFrom() {
+    const box = find('.book-3d')?.getBoundingClientRect();
+    if (!moves() || !box?.width || box.bottom < 0 || box.top > win.innerHeight) return;
+    const { left, top, width, height } = box;
+    win.dispatchEvent(new win.CustomEvent('libriq:book:leaving-dialog', { detail: { left, top, width, height, wall: wallColor(modal(), doc) } }));
+  }
+
   function saveBook(form) {
     const { kind, book, onAdded, onSaved } = shown;
     const byHand = kind === 'hand';
@@ -175,6 +183,7 @@ export function createAddBookPage({ utils, actions = {}, documentRoot } = {}) {
     if (problems.length) { pointAt(problems); return; }
     const saved = actions.addBook?.(byHand ? fields : { ...book, ...fields }, { byHand });
     if (!saved) return; // storage has said why
+    tellWhereFrom();
     close();
     onAdded?.();
     actions.added?.(saved);

@@ -7,8 +7,10 @@ import { fitCoverShape } from '../../shared/coverShape.js';
 import { finishLine } from '../../shared/finishEstimate.js';
 import { spineColors } from '../../shared/roomColor.js';
 import { paintWalls, setStatusBar, wallColor } from '../../shared/roomPaint.js';
-import { clearScene, playScene, startScene, stopScene } from './homeMotion.js';
-import { clampPage, homeModel, placeOf, renderPanel, renderPulled, renderStage, ringOffset, saveLabel, stepFront } from './homeView.js';
+import { holdWall, keepWall, settleWall, spread, wallIsHeld } from '../../shared/roomLamp.js';
+import { mountTilt } from './bookTilt.js';
+import { BOW, clearScene, playScene, skipScene, startScene, stopScene, takeMark, today } from './homeMotion.js';
+import { clampPage, homeModel, finishedWords, placeOf, renderPanel, renderPulled, renderStage, ringOffset, saveLabel, stepFront } from './homeView.js';
 
 const SWIPE = 40; // px before a drag counts as a swipe
 const NEW_ROOM = [74, 86, 143]; // the wall when there is no book to take a colour from
@@ -16,11 +18,11 @@ const NEW_ROOM = [74, 86, 143]; // the wall when there is no book to take a colo
 // Kept outside the markup, so a redraw (a sync finishing, say) keeps the book you swiped to
 // and the page you were typing.
 // `pulledId` is a book you took off the shelf, `arrivingId` one that was just added.
-export const homeState = { frontId: null, edit: null, pulledId: null, arrivingId: null };
+export const homeState = { frontId: null, edit: null, pulledId: null, arrivingId: null, arrivingFrom: null };
 
 // Coming to Home fresh, not a redraw of it.
 export function resetHome() {
-  Object.assign(homeState, { edit: null, pulledId: null, arrivingId: null });
+  Object.assign(homeState, { edit: null, pulledId: null, arrivingId: null, arrivingFrom: null });
   clearScene();
 }
 
@@ -38,6 +40,7 @@ export function paintRoom(doc = document, after = () => {}, book = model().front
 
 // The phone's own status bar is part of the wall too, for as long as the page is a room.
 export function tintStatusBar(doc) {
+  if (wallIsHeld()) return; // it changes with the wall
   setStatusBar(doc, wallColor(doc.body, doc));
 }
 
@@ -98,6 +101,20 @@ export function mountHome(root, actions = {}) {
 
   const paint = () => paintRoom(doc, () => { if (live) tintStatusBar(doc); });
 
+  const barFollows = () => { if (doc.querySelector?.('#dashboardPage')) tintStatusBar(doc); };
+  // The new colour comes from the front book.
+  const lightFrom = delay => {
+    const box = root.querySelector('#homeStage')?.getBoundingClientRect(); // Home may have been drawn again
+    if (!box) return settleWall();
+    const wide = win.matchMedia?.('(min-width: 1100px)').matches;
+    spread(root, { x: box.left + box.width * (wide ? 0.18 : 0.5), y: box.bottom - box.height * 0.45 }, delay);
+  };
+  const relight = delay => {
+    holdWall(doc, barFollows);
+    paint();
+    lightFrom(delay);
+  };
+
   const showPanel = () => {
     const { front, pulled } = model();
     if (front) panel.innerHTML = pulled ? renderPulled(pulled) : renderPanel(front, homeState.edit, finishLine(front, Storage.getActivityLog?.()));
@@ -119,13 +136,13 @@ export function mountHome(root, actions = {}) {
       el.style.setProperty('--o', offset);
     });
     showPanel();
-    paint();
+    relight(60);
     page.querySelector('#homeSaid').textContent = `${front.title}, page ${Number(front.currentPage) || 0}`;
   };
 
   // Taking a book off the shelf and putting it back swap who stands on the stage. Only the
   // stage and the words change, so the shelf stays scrolled where it was.
-  const restage = () => {
+  const restage = delay => {
     const leaving = [...stage.querySelectorAll('.home-book')];
     const now = model();
     page.dataset.state = now.state;
@@ -133,14 +150,14 @@ export function mountHome(root, actions = {}) {
     page.querySelectorAll('.home-spine[data-book-id]').forEach(el => { el.toggleAttribute('data-out', el.dataset.bookId === now.pulled?.id); });
     stage.querySelectorAll('.home-book').forEach(fitCoverShape);
     showPanel();
-    paint();
+    relight(delay);
     return leaving;
   };
 
   const pullBook = id => {
     homeState.edit = null;
     homeState.pulledId = id;
-    const leaving = restage();
+    const leaving = restage(320);
     const { pulled } = model();
     if (!pulled) return;
     page.querySelector('#homeSaid').textContent = `${pulled.title}, off the shelf`;
@@ -167,7 +184,7 @@ export function mountHome(root, actions = {}) {
     if (!pulled) return;
     const shape = coverShape();
     homeState.pulledId = null;
-    restage();
+    restage(240);
     startScene(root, { kind: 'shelve', id: pulled.id, shape });
     [...page.querySelectorAll('.home-spine')].find(el => el.dataset.bookId === pulled.id)?.focus({ preventScroll: true });
   };
@@ -199,6 +216,23 @@ export function mountHome(root, actions = {}) {
   // Saving redraws Home, so look the button up again.
   const focusMain = () => root.querySelector('#homePanel .home-btn')?.focus({ preventScroll: true });
 
+  // `finish` marks it finished, which redraws Home around the next book. What is said and lit
+  // belongs to this one until it is on the shelf.
+  const celebrate = (id, finish) => {
+    const shape = coverShape();
+    holdWall(doc, barFollows);
+    finish();
+    const book = Storage.getBookById(id);
+    if (book?.status !== 'finished') { settleWall(); return false; }
+    const count = Storage.getStats().finishedThisYear;
+    startScene(root, { kind: 'shelve', id, shape, opens: 'slot', bow: true, count });
+    lightFrom(BOW + 260);
+    const words = finishedWords(book, count);
+    const said = root.querySelector('#homeSaid');
+    if (said) said.textContent = `${words.title}. ${words.line}`;
+    return true;
+  };
+
   const handlers = {
     'pull-book': el => pullBook(el.dataset.bookId),
     'put-back': putBack,
@@ -213,6 +247,7 @@ export function mountHome(root, actions = {}) {
       const { front } = model();
       if (!front) return;
       homeState.edit = { bookId: front.id, page: Number(front.currentPage) || 0 };
+      win.setTimeout?.(today, 60);
       showPanel();
       const input = panel.querySelector('#homePageInput');
       input.focus({ preventScroll: true });
@@ -221,10 +256,9 @@ export function mountHome(root, actions = {}) {
     'cancel-page': closeEditor,
     'step-page': el => setPage((homeState.edit?.page ?? 0) + Number(el.dataset.step)),
     'finish-book': el => {
-      const shape = coverShape();
+      const id = el.dataset.bookId;
       homeState.edit = null;
-      actions.finishBook?.(el.dataset.bookId);
-      startScene(root, { kind: 'shelve', id: el.dataset.bookId, shape, opens: true });
+      celebrate(id, () => actions.finishBook?.(id));
       focusMain();
     },
   };
@@ -233,6 +267,11 @@ export function mountHome(root, actions = {}) {
   const onClick = event => {
     if (swiped) {
       swiped = false;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (skipScene(page)) {
       event.preventDefault();
       event.stopPropagation();
       return;
@@ -263,17 +302,18 @@ export function mountHome(root, actions = {}) {
       return;
     }
     const before = Number(front.currentPage) || 0;
-    const shape = coverShape();
     closeEditor();
     if (next !== before) {
-      actions.savePage?.(front.id, next);
-      const done = Storage.getBookById(front.id)?.status === 'finished';
-      startScene(root, done ? { kind: 'shelve', id: front.id, shape, opens: true } : { kind: 'turn', id: front.id, from: before, to: next, pages: Number(front.pageCount) || 0 });
+      const save = () => actions.savePage?.(front.id, next);
+      const last = Number(front.pageCount) > 0 && next >= Number(front.pageCount);
+      if (!last) save();
+      if (!last || !celebrate(front.id, save)) startScene(root, { kind: 'turn', id: front.id, from: before, to: next, pages: Number(front.pageCount) || 0 });
     }
     focusMain(); // saving the last page finishes the book, and the next one takes its place
   };
 
   const onKeyDown = event => {
+    if (event.key === 'Escape' && skipScene(page)) { event.stopPropagation(); return; }
     if (event.key !== 'Escape' || !(homeState.edit || model().pulled)) return;
     event.stopPropagation();
     if (homeState.edit) closeEditor();
@@ -285,6 +325,7 @@ export function mountHome(root, actions = {}) {
   let drag = null;
   const onPointerDown = event => {
     swiped = false;
+    if (page.dataset.scene === 'shelve') return; // a tap skips it; a swipe would change the book behind it
     if (event.button || model().pulled || model().reading.length < 2) return;
     drag = { id: event.pointerId, x: event.clientX, dx: 0, held: false };
   };
@@ -330,27 +371,40 @@ export function mountHome(root, actions = {}) {
   const row = page.querySelector('.home-spines');
   const roomWatch = row && win.ResizeObserver ? new win.ResizeObserver(() => fitShelf(page)) : null;
   if (row) roomWatch?.observe(row);
+  keepWall();
   paint();
 
   // A book added from here arrives once its dialog has closed, which is a redraw or two later.
   const onAdded = event => { homeState.arrivingId = event.detail?.id || null; };
   win.addEventListener?.('libriq:book:added', onAdded);
+  const onLeaving = event => { homeState.arrivingFrom = event.detail; };
+  win.addEventListener?.('libriq:book:leaving-dialog', onLeaving);
+  const mark = takeMark();
   const arriving = homeState.arrivingId;
   if (arriving && !doc.querySelector('#addBookModal:not([hidden])')) {
     homeState.arrivingId = null;
     const isFront = model().front?.id === arriving;
-    startScene(root, isFront ? { kind: 'land', id: arriving } : { kind: 'shelve', id: arriving, opens: true, fromAbove: true });
+    const from = homeState.arrivingFrom;
+    homeState.arrivingFrom = null;
+    startScene(root, isFront ? { kind: 'land', id: arriving } : { kind: 'shelve', id: arriving, opens: from ? 'slot' : 'above', from });
+  } else if (mark && !arriving) {
+    startScene(root, { kind: 'open', mark });
   } else {
     playScene(page);
   }
 
+  const stopTilt = mountTilt(page, stage, win);
   const stopTheme = watchTheme(doc);
   const stopSpines = watchSpines(page, doc);
 
   return () => {
     live = false;
     stopScene(page);
+    // Gone to another page: the wall there is that page's.
+    win.setTimeout?.(() => { if (!doc.querySelector?.('#dashboardPage')) settleWall(); }, 0);
     win.removeEventListener?.('libriq:book:added', onAdded);
+    win.removeEventListener?.('libriq:book:leaving-dialog', onLeaving);
+    stopTilt();
     roomWatch?.disconnect();
     root.removeEventListener('click', onClick, true);
     stopTheme();

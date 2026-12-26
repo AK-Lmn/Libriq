@@ -82,6 +82,37 @@ html[data-theme] .session-field input[aria-invalid="true"] { border-bottom: 2px 
 .session-page--boot { --home-book-h: min(258px, 44dvh); }
 .session-boot .home-book { cursor: default; }
 body.app-booting .session-top { display: none; }
+/* Someone who has been here before sees the q drop onto the shelf while their books are fetched.
+   Home picks it up from there (open in homeMotion.js), so it never adds to the wait. */
+.boot-mark { display: none; }
+body.app-booting .boot-mark { position: absolute; bottom: 4px; left: 50%; display: block; width: calc(var(--home-book-h) * 0.62); height: calc(var(--home-book-h) * 0.62); margin-left: calc(var(--home-book-h) * -0.31); }
+body.app-booting .session-boot .home-book { display: none; }
+/* The same shelf in the same place as Home's (the sizes are #dashboardPage's), so it stays put. */
+body.app-booting .session-page--boot { --home-book-h: 268px; }
+body.app-booting .session-boot .session-now { margin-block: 0; padding: 0; }
+body.app-booting :is(.sidebar-logo, .mobile-logo) > * { opacity: 0; }
+@media (max-width: 768px) and (max-height: 760px) {
+  body.app-booting .session-page--boot { --home-book-h: 210px; }
+}
+@media (min-width: 769px) {
+  body.app-booting .session-page--boot { --home-sink: 6px; --home-book-h: clamp(240px, 40dvh, 380px); }
+  body.app-booting .session-boot .session-now { padding-top: 32px; }
+}
+@media (min-width: 1100px) {
+  body.app-booting .session-page--boot { --home-book-h: min(41dvh, 380px, calc((100vw - var(--sidebar-width)) * 0.31)); }
+  body.app-booting .session-boot .session-now { padding-top: 40px; }
+  body.app-booting .boot-mark { left: 18%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.app-booting .boot-mark { animation: boot-drop 530ms both; }
+}
+@keyframes boot-drop {
+  0% { transform: translateY(-90vh) rotate(-7deg); animation-timing-function: cubic-bezier(0.45, 0, 0.85, 0.6); }
+  62% { transform: none; }
+  72% { transform: scale(1.06, 0.93); animation-timing-function: ease-out; }
+  86% { transform: translateY(-5px) scale(0.99, 1.01); animation-timing-function: ease-in; }
+  100% { transform: none; }
+}
 body.app-booting :is(.session-page, .session-boot) { min-height: calc(100dvh - var(--home-top, 0px)); }
 
 @media (min-width: 560px) and (max-width: 1023px) {

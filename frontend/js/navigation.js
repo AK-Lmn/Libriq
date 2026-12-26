@@ -10,6 +10,7 @@ import { LibriqCloudBackup } from './cloudBackup.js';
 import { Router } from './app/router.js';
 import { Motion, motionAllowed } from './motion.js';
 import { initSidebarSearch, resetSidebarSearch } from './sidebarSearch.js';
+import { rememberMark } from './features/dashboard/homeMotion.js';
 import { clearStatusBar, paintRoom } from './features/dashboard/homeRoom.js';
 import { authCopy, renderBoot } from './features/session/sessionView.js';
 import { peekPendingBook } from './services/pendingIntents.js';
@@ -547,7 +548,9 @@ export const Navigation = (() => {
       window.dispatchEvent(new CustomEvent('libriq:page-changed', { detail: { page: name } }));
       syncUrlForRoute(name, previousRoute);
       announceRoute(root, name, _hasNavigated && previousRoute !== name);
-      if (_hasNavigated && previousRoute !== name) Motion.enterPage(root);
+      // Home has an opening of its own, on the shelf the boot screen already shows.
+      const opensApp = previousRoute === 'boot' && name === 'dashboard';
+      if (_hasNavigated && previousRoute !== name && !opensApp) Motion.enterPage(root);
       _hasNavigated = true;
     },
     renderError: ({ error, name, root }) => {
@@ -643,7 +646,10 @@ export const Navigation = (() => {
     }
     body.classList.toggle('session-choice-active', page === 'session' || page === 'boot');
     // js/shell-hint.js may have booted inside the app chrome; boot is over.
-    if (page !== 'boot') body.classList.remove('app-booting');
+    if (page !== 'boot' && body.classList.contains('app-booting')) {
+      if (page === 'dashboard') rememberMark(document);
+      body.classList.remove('app-booting');
+    }
   }
 
   function getSessionPreference() {

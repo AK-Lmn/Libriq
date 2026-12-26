@@ -109,6 +109,16 @@ export function renderPulled(book) {
     <div class="home-pulled-links">${wanted ? `<button class="home-link" type="button" data-action="show-book-details" data-book-id="${id}">See details</button>` : ''}<button class="home-link" type="button" data-action="put-back">Put it back</button></div>`;
 }
 
+// What is said while a finished book takes its bow. `count` is how many you finished this year.
+export function finishedWords(book, count = 0) {
+  const pages = pageCountOf(book);
+  const ending = [11, 12, 13].includes(count % 100) ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[count % 10] || 'th';
+  return {
+    title: `You finished ${book.title}`,
+    line: [pages && `${pages} ${pages === 1 ? 'page' : 'pages'}.`, count > 0 && `Your ${count === 1 ? 'first' : `${count}${ending}`} book this year.`].filter(Boolean).join(' '),
+  };
+}
+
 export function renderStage(model) {
   if (!model.front) {
     return `<button class="home-slot" type="button" data-action="open-search" aria-label="Add a book"><span class="home-icon home-icon--plus" aria-hidden="true"></span></button>`;

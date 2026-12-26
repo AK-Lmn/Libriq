@@ -28,7 +28,7 @@ test('the stagger is capped so a full shelf never makes people wait', async () =
   assert.ok(cap * step + length <= 800, 'the last book should stand within 800ms of navigation');
 });
 
-test('navigation starts the entry only when the route changes', async () => {
+test('navigation starts the entry only when the route changes, and not as the app opens', async () => {
   const nav = await read('frontend/js/navigation.js');
-  assert.match(nav, /if \(_hasNavigated && previousRoute !== name\) Motion\.enterPage\(root\)/);
+  assert.match(nav, /if \(_hasNavigated && previousRoute !== name && !opensApp\) Motion\.enterPage\(root\)/);
 });

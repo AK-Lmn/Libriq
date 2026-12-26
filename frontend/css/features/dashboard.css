@@ -30,6 +30,12 @@ body, #bookDetailsModal, #addBookModal {
 
 /* The wall runs behind every page once you are signed in, bars included. */
 body[data-room], body[data-room] .main-content { background-color: var(--room-wall); }
+/* A new wall colour spreading out from the front book (js/shared/roomLamp.js). The disc lies on
+   the wall and under everything that stands in front of it. */
+.main-content[data-lamp] { isolation: isolate; }
+.room-lamp { position: fixed; z-index: -1; top: 0; bottom: 0; overflow: hidden; pointer-events: none; }
+.room-lamp i { --lamp: var(--room-dark-wall, #2b3154); position: absolute; border-radius: 50%; background: radial-gradient(closest-side, var(--lamp) 78%, color-mix(in oklab, var(--room-dark-glow, #56629b) 30%, var(--lamp)) 87%, transparent); will-change: transform; }
+[data-theme="light"] .room-lamp i { --lamp: var(--room-light-wall, #d9def2); background: radial-gradient(closest-side, var(--lamp) 78%, var(--room-light-glow, #f5f7ff) 87%, transparent); }
 
 html[data-theme] body #dashboardPage {
   --home-side: max(var(--page-gutter), calc((100% - var(--page-max)) / 2));
@@ -99,6 +105,38 @@ html[data-theme] body #dashboardPage {
 .home-flight { position: absolute; bottom: 0; left: 50%; z-index: 3; transform: translateX(-50%); pointer-events: none; }
 .home-flight-title { overflow: hidden; margin: auto; color: var(--spine-ink); font-family: var(--font-sans); font-weight: 500; line-height: 1.1; letter-spacing: 0; text-align: center; text-overflow: ellipsis; }
 .home-leaving { pointer-events: none; }
+/* While a book is out, the ones beside it lean into the gap. bookWeight.js knocks them upright. */
+.home-spines > li:has(+ li > .home-spine[data-out]) { rotate: 9deg; transform-origin: 100% 100%; }
+.home-spines > li:has(+ li + li > .home-spine[data-out]) { rotate: 5deg; transform-origin: 100% 100%; }
+.home-spines > li:has(> .home-spine[data-out]) + li:not(:has(.home-spine--add)) { rotate: -4deg; transform-origin: 0 100%; }
+/* The front book turns with the mouse or a finger (bookTilt.js), and light slides over its cover. */
+.home-book[data-place="front"] .b3d-front::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.22), transparent 60%);
+  opacity: var(--shine, 0);
+  transform: translate(var(--shine-x, 0%), var(--shine-y, 0%)) scale(1.6);
+  pointer-events: none;
+}
+.book-dust { position: fixed; z-index: 4; inset: 0; pointer-events: none; }
+.book-dust i { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #f0dfc0, transparent); opacity: 0; }
+[data-theme="light"] .book-dust i { background: radial-gradient(closest-side, #9a7a54, transparent); }
+.home-veil { position: fixed; z-index: 189; inset: 0; pointer-events: none; }
+.home-mark { position: fixed; z-index: 190; pointer-events: none; }
+.home-mark i, .boot-mark { display: block; width: 100%; height: 100%; background: var(--room-ink); -webkit-mask: url('../../assets/icons/icon.svg') center / contain no-repeat; mask: url('../../assets/icons/icon.svg') center / contain no-repeat; transform-origin: 50% 100%; }
+
+/* A finished book's bow (takeABow in homeMotion.js): a paper band, a gleam, and a warm light. */
+.b3d-face > .finish-band { position: absolute; z-index: 3; inset: 44% 0 auto; display: grid; place-content: center; width: 100%; height: 17%; background: linear-gradient(rgba(255, 255, 255, 0.4), transparent 12% 88%, rgba(0, 0, 0, 0.13)), #d9ab4e; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); color: #2b2117; text-align: center; }
+.finish-band b { font: 400 calc(var(--home-book-h) * 0.078)/1.1 var(--font-serif); font-variant-numeric: lining-nums; }
+.finish-band span { font: 500 max(9px, calc(var(--home-book-h) * 0.036))/1.3 var(--font-sans); }
+.b3d-front > .finish-shine { position: absolute; z-index: 4; inset: -20%; width: auto; height: auto; background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.5) 50%, transparent 58%); }
+.finish-mark { position: absolute; inset: 44% 0 auto; height: 17%; background: #d9ab4e; }
+.finish-light { position: absolute; bottom: 0; left: 50%; width: min(760px, 160vw); height: 100%; margin-left: calc(min(760px, 160vw) / -2); background: radial-gradient(50% 54% at 50% 55%, rgba(255, 180, 94, 0.42), transparent); transform-origin: 50% 100%; pointer-events: none; }
+.finish-words { position: absolute; }
+/* A message would lie over the shelf just as the book lands: it waits. */
+body:has(#dashboardPage[data-scene="shelve"]) #toastContainer { opacity: 0; pointer-events: none; }
 .home-leaf {
   position: absolute;
   inset: 1% 1.5% 1% 0;
@@ -215,6 +253,7 @@ html[data-theme] body #dashboardPage {
 .home-spines::-webkit-scrollbar { display: none; }
 .home-spines li { flex: none; }
 .home-spine {
+  position: relative;
   display: grid;
   place-items: center;
   width: var(--w);
@@ -343,6 +382,7 @@ html[data-theme] body #dashboardPage {
   :where(.page) .home-book[data-place="side"]:only-of-type { --at: 76cqw; }
   :where(.page) .home-book[data-place="away"] { --o: 0 !important; --at: 90.5cqw; }
   .home-slot { left: 18cqw; }
+  .finish-light { left: 18cqw; }
   .home-slot--next { display: grid; left: 90.5cqw; width: min(138px, 12cqw); height: min(190px, 16.5cqw); margin-left: max(-69px, -6cqw); border-width: 1.5px; }
   .home-slot--next .home-icon { width: 20px; height: 20px; }
   .home-facts { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); }

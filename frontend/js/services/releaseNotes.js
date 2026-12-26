@@ -10,6 +10,7 @@ export function getReleaseNotes() {
       ['Your books on shelves', 'Your books now stand spine out. Longer books are thicker. If you’d rather see covers, choose that under Arrange.'],
       ['A new icon', 'The q stands on an oak shelf, like your books. You’ll see it in your browser tab and on your home screen.'],
       ['Take a book off the shelf', 'Click or tap a spine to see its cover and open its details.'],
+      ['When you finish a book', 'It gets a gold band with the date, then goes onto your shelf.'],
       ['Light and dark', 'The walls and shelves have a light and a dark look. Choose one in Settings, under Look.'],
     ],
     note: 'You can still sort and filter your books as before.',

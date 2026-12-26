@@ -17,9 +17,21 @@ The number changes in place, with no dialog. Type it, step it or slide it.
 
 ## Books that move
 
-Checked by `scripts/test-home-motion-browser.mjs`. Top to bottom: tapping a spine brings its book up to the main shelf, where you can start it, see its details or put it back; saving a page turns the pages (1.1 seconds); a finished book drops into the shelf below; a new book lands. With reduced motion on, each one is a short fade.
+Checked by `scripts/test-home-motion-browser.mjs`. Top to bottom: tapping a spine brings its book up to the main shelf, where you can start it, see its details or put it back; saving a page turns the pages (1.1 seconds); a finished book goes into the shelf below; a new book lands. With reduced motion on, each one is a short fade.
 
 ![Frames from the four moving moments on Home](moving.png)
+
+Since then:
+
+- Opening the app: the q stands on the shelf while your books load, then goes to its place in the bar as they slide in. It adds no waiting, and a tap ends it.
+- Finishing a book: it turns to face you with a gold band, and Home says which book it was and how many you have finished this year. Then it goes onto your shelf and the goal counts it. It takes 3.5 seconds, and a tap skips ahead.
+- Adding a book: it flies from the page you added it on to its place.
+
+![Frames from the opening, a finished book and an added book](moving-more.png)
+
+The wall's new colour spreads from the front book. While a book is out, the ones beside it lean into the gap, and they are knocked upright when it goes back. On a computer the front book turns towards the mouse.
+
+![The wall changing colour, and books leaning into a gap](wall-and-weight.png)
 
 ## The menu bar
 
