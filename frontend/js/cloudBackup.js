@@ -260,7 +260,7 @@ function formatLastSavedLabel(value) {
   const savedAt = new Date(value);
   if (Number.isNaN(savedAt.getTime())) return 'No cloud backup yet.';
   if (savedAt.toDateString() === new Date().toDateString()) {
-    return `Last backed up: just now at ${savedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    return `Last backed up: today at ${savedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
   }
   return `Last backed up: ${Utils.formatDate(savedAt.toISOString())}`;
 }

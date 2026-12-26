@@ -98,6 +98,9 @@ assert.ok(allowedKeys.has('data') && allowedKeys.has('bookCount'));
 assert.equal(await LibriqCloudBackup.runBackup('automatic', true), true);
 for (const { data } of writes) assert.deepEqual(Object.keys(data).filter(key => !allowedKeys.has(key)), [], 'keys the backup rule refuses');
 
+// Shown all day, so it can't say "just now".
+assert.match(LibriqCloudBackup.formatLastSavedLabel(new Date().toISOString()), /^Last backed up: today at \d/);
+
 const malformed = LibriqCloudBackup.normalizeBackup({ app: 'Other', data: { books: [] } });
 assert.equal(malformed, null);
 const backup = LibriqCloudBackup.normalizeBackup({
