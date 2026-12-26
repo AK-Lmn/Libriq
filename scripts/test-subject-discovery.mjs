@@ -1,26 +1,8 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
 import { createDiscoverDom } from './discover-page-fixture.mjs';
-import { createRecommendationsPage } from '../frontend/js/features/recommendations/recommendationsPage.js';
-
-const repoRoot = process.cwd();
-const source = fs.readFileSync(path.join(repoRoot, 'frontend/js/features/recommendations/recommendationsPage.js'), 'utf8');
-
-function extract(startToken, endToken) {
-  const start = source.indexOf(startToken);
-  if (start === -1) throw new Error(`Missing ${startToken}`);
-  const end = source.indexOf(endToken, start);
-  if (end === -1) throw new Error(`Missing ${endToken}`);
-  return source.slice(start, end);
-}
+import { createRecommendationsPage, favouriteSubjects } from '../frontend/js/features/recommendations/recommendationsPage.js';
 
 const context = {
-  console,
-  window: null,
-  document: { getElementById: () => null },
-  navigator: { onLine: true },
   utils: {
     formatDisplayName: (value) => String(value || '').replace(/\b\w/g, c => c.toUpperCase()),
     sanitize: (value) => String(value ?? ''),
@@ -32,26 +14,18 @@ const context = {
     STATUS: { READING: 'reading', FINISHED: 'finished', WISHLIST: 'wishlist' },
   },
 };
-context.window = context;
-
-vm.runInNewContext(
-  [
-    extract('function _buildSubjectDiscoveryState(books) {', 'function _subjectCandidatesFromBook(book) {'),
-    extract('function _subjectCandidatesFromBook(book) {', 'function _resolveSavedBook(book) {'),
-  ].join('\n'),
-  context,
-  { filename: 'navigation-subject-snippet.js' }
-);
-
-const fallbackRails = context._buildSubjectDiscoveryState([]).rails.map(rail => rail.subjectKey);
-assert.equal(JSON.stringify(fallbackRails), JSON.stringify(['fiction', 'fantasy', 'romance']));
-
-const selectedRails = context._buildSubjectDiscoveryState([
-  { genres: ['Mystery', 'Classics'], isFavorite: true, rating: 5 },
+assert.deepEqual(favouriteSubjects([]), []);
+assert.deepEqual(favouriteSubjects([
   { subjects: ['Science Fiction'], status: 'finished' },
-]).rails.map(rail => rail.subjectKey);
-assert.ok(selectedRails.includes('mystery'));
-assert.ok(selectedRails.includes('science fiction'));
+  { genres: ['Mystery', 'Classics'], isFavorite: true, rating: 5 },
+]), ['mystery', 'classics', 'science fiction'], 'most liked first');
+assert.deepEqual(favouriteSubjects([{ subjects: ['Fantasy', 'fantasy'], genres: ['Adventure'] }]), ['fantasy', 'adventure']);
+
+// What catalogues say about a book is not a genre, unless you wrote it on two books.
+const summer = { genres: ['Interpersonal relations', 'Juvenile fiction', 'Beaches', 'Summer'] };
+assert.deepEqual(favouriteSubjects([summer, { genres: ['Comics & Graphic Novels'] }]), ['comics & graphic novels']);
+const codes = { subjects: ['nyt:hardcover-fiction=2020', 'award:hugo', '1900-1950', 'Magic'] };
+assert.deepEqual(favouriteSubjects([codes, codes]), ['magic'], 'catalogue codes do not name a shelf');
 
 const { root, documentRoot } = createDiscoverDom();
 const saved = { id: 'beta', title: 'Beta', author: 'Author', genres: ['Fiction'], isFavorite: true };
@@ -76,13 +50,16 @@ assert.equal((filtered.match(/data-action="open-recommendation"/g) || []).length
 assert.match(filtered, /Alpha/);
 assert.doesNotMatch(filtered, /Beta/);
 
-const subjectList = context._subjectCandidatesFromBook({
-  subjects: ['Fantasy', 'Fantasy'],
-  genres: ['Adventure'],
-  isFavorite: true,
-});
-assert.equal(JSON.stringify(subjectList), JSON.stringify(['Fantasy', 'Adventure']));
-
-assert.equal(JSON.stringify(context._subjectCandidatesFromBook({ subjects: ['nyt:hardcover-fiction=2020', 'award:hugo', '1900-1950', 'Magic'] })), JSON.stringify(['Magic']), 'catalogue codes do not name a shelf');
+// Only library labels: say these are places to start, and do not call them yours.
+const start = createDiscoverDom();
+const asked = [];
+await createRecommendationsPage({
+  storage: { getBooks: () => [summer], getBookById: () => null }, library: {}, constants: context.constants,
+  utils: { ...context.utils, buildCover: () => '' },
+  bookApi: { ...context.bookApi, searchBySubject: async subject => { asked.push(subject); return []; }, searchCuratedClassics: async () => [] },
+  actions: { isOnline: () => true }, documentRoot: start.documentRoot,
+})();
+assert.deepEqual(asked, ['fiction', 'fantasy', 'romance']);
+assert.match(start.main.innerHTML, /Some good places to start/);
 
 console.log('subject discovery test passed');

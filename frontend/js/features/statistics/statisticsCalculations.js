@@ -1,4 +1,4 @@
-import { genreNames } from '../../shared/bookWords.js';
+import { countGenres } from '../../shared/bookWords.js';
 import { finishedDate as finishedDateOf, finishedYear } from '../../shared/finishedDate.js';
 
 export function getRecapYears(books, currentYear) {
@@ -59,14 +59,12 @@ export function buildYearlyRecap(books, year, { monthLabels }) {
     .filter(book => book.rating === byRating[0]?.rating)
     .slice(0, 5);
 
-  const genreCounts = new Map();
   const shelfCounts = new Map();
   finishedBooks.forEach(book => {
-    genreNames(book.genres).forEach(genre => incrementCount(genreCounts, genre));
     (Array.isArray(book.tags) ? book.tags : []).forEach(tag => incrementCount(shelfCounts, tag));
   });
 
-  const topGenre = topCountEntry(genreCounts);
+  const topGenre = topCountEntry(new Map(countGenres(finishedBooks)));
   const topShelf = topCountEntry(shelfCounts);
   let topBucket = null;
   if (topGenre && topShelf) {

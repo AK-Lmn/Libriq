@@ -1,9 +1,21 @@
 // Discover: what to read next from your own shelf, then a shelf of new books for each subject you
 // read and one of free classics. Everything is picked from your library, on this device.
+import { countGenres, genreNames } from '../../shared/bookWords.js';
 import { createNextPicker } from './nextPicker.js';
 
 const ON_SHELF = 6;
 const CLASSICS = { subjectKey: 'gutenberg-classics', label: 'Free on Project Gutenberg' };
+
+// The three genres you read and like most.
+export function favouriteSubjects(books) {
+  const named = books.map(book => ({ book, genres: [...(Array.isArray(book.subjects) ? book.subjects : []), ...(Array.isArray(book.genres) ? book.genres : [])] }));
+  const liked = new Map(countGenres(named).map(([name]) => [name.toLowerCase(), 0]).filter(([key]) => key.length <= 30));
+  named.forEach(({ book, genres }) => {
+    const weight = (book.isFavorite ? 4 : 1) + (typeof book.rating === 'number' ? book.rating : 0) + (book.status === 'finished' ? 2 : 0);
+    genreNames(genres).map(name => name.toLowerCase()).filter(key => liked.has(key)).forEach(key => liked.set(key, liked.get(key) + weight));
+  });
+  return [...liked.entries()].sort((a, b) => b[1] - a[1]).map(([key]) => key).slice(0, 3);
+}
 
 export function createRecommendationsPage({ storage, library, bookApi, utils, constants, actions, documentRoot }) {
   if (!storage || !library || !bookApi || !utils || !constants || !actions) {
@@ -28,7 +40,9 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
     const next = picker.render();
     const online = actions.isOnline();
     recommendationBooks.clear();
-    shelves = [..._buildSubjectDiscoveryState(books).rails, CLASSICS].map(rail => ({ ...rail, books: null, from: 0 }));
+    const yours = favouriteSubjects(books);
+    shelves = [...(yours.length ? yours : ['fiction', 'fantasy', 'romance']).map(subjectKey => ({ subjectKey, label: utils.formatDisplayName(subjectKey) })), CLASSICS]
+      .map(rail => ({ ...rail, books: null, from: 0 }));
     main.innerHTML = `
       <div class="page bookcase discover-page" id="recommendationsPage">
         <header class="shelf-head"><div class="shelf-heading"><h1 class="shelf-title">Discover</h1></div></header>
@@ -36,7 +50,7 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
           <button class="room-ask" type="button" data-action="open-search"><span class="home-icon home-icon--search" aria-hidden="true"></span>Title, author or ISBN</button>
         </div>
         <p class="sr-only" id="discoverStatus" role="status"></p>${next}
-        <p class="room-said discover-said">${books.length ? 'New books, picked from your shelves. Only you see this.' : 'Some good places to start. Add a few books and these shelves follow your taste.'}</p>
+        <p class="room-said discover-said">${yours.length ? 'New books, picked from your shelves. Only you see this.' : 'Some good places to start. Add a few books and these shelves follow your taste.'}</p>
         <div id="subjectDiscoveryRoot" aria-busy="${online}">${online ? shelves.map(renderShelf).join('') : renderMessage('You are offline', 'New books show here when you are connected.')}</div>
       </div>`;
     bindRecommendationActions(main);
@@ -111,30 +125,6 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
       <button class="shelf-book" type="button" data-action="open-recommendation" data-book-id="${esc(key)}" data-book-saved="${saved ? '1' : '0'}" aria-label="${esc(saved ? `Details for ${book.title}` : `Add ${book.title} to your library`)}">${utils.buildCover(book, 'cover-md', { threeD: true })}</button>
       <div class="ins-beside"><p>${esc(book.title)}</p><p>${esc(book.author || 'Unknown author')}</p></div>
     </li>`;
-  }
-
-  function _buildSubjectDiscoveryState(books) {
-    const safeBooks = Array.isArray(books) ? books.filter(Boolean) : [];
-    const subjectCounts = new Map();
-
-    safeBooks.forEach((book) => {
-      const weight = (book.isFavorite ? 4 : 1) + (typeof book.rating === 'number' ? book.rating : 0) + (book.status === constants.STATUS.FINISHED ? 2 : 0);
-      _subjectCandidatesFromBook(book).forEach((subject) => {
-        const key = subject.toLowerCase();
-        subjectCounts.set(key, (subjectCounts.get(key) || 0) + weight);
-      });
-    });
-
-    const fallback = ['fiction', 'fantasy', 'romance'];
-    const ranked = [...subjectCounts.entries()].sort((a, b) => b[1] - a[1]).map(([key]) => key);
-    const selected = ranked.length ? ranked.slice(0, 3) : fallback;
-    return { rails: selected.map(subjectKey => ({ label: utils.formatDisplayName(subjectKey), subjectKey })) };
-  }
-
-  function _subjectCandidatesFromBook(book) {
-    const values = [...(Array.isArray(book?.subjects) ? book.subjects : []), ...(Array.isArray(book?.genres) ? book.genres : [])];
-    // Catalogue codes such as "nyt:hardcover-fiction=2020" are not names for a shelf.
-    return Array.from(new Set(values.map(value => String(value || '').trim()).filter(value => value && value.length <= 30 && !/[:=\d]/.test(value))));
   }
 
   function _resolveSavedBook(book) {

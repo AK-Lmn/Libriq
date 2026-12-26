@@ -9,6 +9,7 @@ import { besideLastYear, howYouRead } from './howYouRead.js';
 import { buildYearlyRecap, getRecapYears } from '../statistics/statisticsCalculations.js';
 
 const MAX_SPOTS = 60; // on the goal's shelf; more than this and a phone can't show them apart
+const A_FEW = 3; // finished books before one can be the most of anything
 const PRESETS = [6, 12, 24, 52];
 
 const esc = value => Utils.sanitize(value);
@@ -20,9 +21,9 @@ export function goalSpots(finished, yearly) {
   return { books, places: Math.max(0, Math.min(yearly, MAX_SPOTS) - books) };
 }
 
-function bestOf({ highestRatedBooks, longestBook }) {
+function bestOf({ highestRatedBooks, longestBook, finishedCount }) {
   const best = highestRatedBooks.map(book => ({ book, why: [`Rated ${book.rating} out of 5`] }));
-  if (!longestBook) return best;
+  if (!longestBook || finishedCount < 2) return best;
   const why = `Your longest, ${many(longestBook.pageCount, 'page')}`;
   const same = best.find(entry => entry.book === longestBook);
   if (same) same.why.push(why);
@@ -112,7 +113,7 @@ function renderGoal({ goal, year, shelf, recap, beside }, editing) {
         </div>
         <ul class="ins-row" aria-hidden="true">${spines}${'<li class="ins-place"></li>'.repeat(spots.places)}</ul>
       </div>
-      ${edge(goal ? `Your goal for ${year}` : `Finished in ${year}`, set ? (goal.left ? `${number(goal.left)} to go` : 'Done') : '', 'insGoal')}
+      ${edge(set ? `Your goal for ${year}` : `Finished in ${year}`, set ? (goal.left ? `${number(goal.left)} to go` : 'Done') : '', 'insGoal')}
     </section>`;
 }
 
@@ -152,10 +153,10 @@ function renderFacts({ recap, streak }) {
   return `
     <dl class="ins-facts">
       ${finishedCount ? `
-      ${fact('Pages read', number(recap.pagesRead), `${number(recap.pagesRead / finishedCount)} a book`)}
+      ${fact('Pages read', number(recap.pagesRead), finishedCount > 1 ? `${number(recap.pagesRead / finishedCount)} a book` : '')}
       ${fact('Average rating', recap.avgRating || 'None yet', recap.ratedCount ? `${many(recap.ratedCount, 'book')} rated` : 'Rate a book in its details')}
-      ${fact('Busiest month', recap.activeMonthLabel, many(busiest, 'book'))}
-      ${topBucket ? fact('You read most', esc(topBucket.name), `${topBucket.count} of ${many(finishedCount, 'book')}`) : ''}` : ''}
+      ${finishedCount >= A_FEW ? fact('Busiest month', recap.activeMonthLabel, many(busiest, 'book')) : ''}
+      ${topBucket && finishedCount >= A_FEW ? fact('You read most', esc(topBucket.name), `${topBucket.count} of ${many(finishedCount, 'book')}`) : ''}` : ''}
       ${fact('Reading streak', streak?.current ? days(streak.current) : 'None yet', streak?.longest ? `Longest: ${days(streak.longest)}` : 'Update your page today to start one')}
     </dl>`;
 }

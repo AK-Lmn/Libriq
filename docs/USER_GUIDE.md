@@ -126,7 +126,7 @@ Statistics, Reading Goals and Activity share one page, Insights. It comes from s
 - The books you finished this year standing on a shelf, with a space for each one left in your goal
 - The yearly goal and your pace. "Change goal" opens a stepper with quick targets
 - Books or pages for each month
-- Pages read, average rating, busiest month and reading streak
+- Pages read, average rating and reading streak, plus your busiest month and most-read genre once you have finished three books
 - Your highest-rated and longest books of the year
 - How this year compares with the same day last year
 - How you read: the genre and length you rate highest, how long a book takes you, an author you keep returning to, and where you set books aside

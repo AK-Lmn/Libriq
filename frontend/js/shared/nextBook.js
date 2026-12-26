@@ -1,7 +1,7 @@
 // What to read next: the books on Want to read, put in an order, each with a reason taken from
 // the reader's own shelves. Nothing leaves the device, and the order stays the same until the
 // shelves change.
-import { genreNames } from './bookWords.js';
+import { genreNames, LABELS } from './bookWords.js';
 
 const SHORT = 250; // pages, at most
 const LONG = 450; // pages, at least
@@ -11,7 +11,7 @@ const SAME_AUTHOR = 6; // what sharing an author is worth, next to 1 for a genre
 const MOST_SHARED = 3; // genres that count
 
 // Said of so many books that sharing one means nothing.
-const VAGUE = new Set(['fiction', 'nonfiction', 'non-fiction', 'general', 'novel', 'novels', 'literature', 'books', 'book', 'reading level', 'large type books', 'accessible book', 'protected daisy', 'in library', 'long now manual for civilization', 'open library staff picks', 'open_syllabus_project', 'translations', 'english language', 'new york times bestseller', 'bestseller', 'juvenile fiction']);
+const VAGUE = new Set([...LABELS, 'fiction', 'nonfiction', 'non-fiction']);
 
 const fold = value => String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 const pagesOf = book => Math.max(0, Math.floor(Number(book.pageCount) || 0));

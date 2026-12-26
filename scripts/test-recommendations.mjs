@@ -30,7 +30,7 @@ assert.match(source, /bookApi\.searchCuratedClassics/);
 
 const context = { Map };
 vm.runInNewContext(
-  extract('function buildRecommendationCard(book) {', 'function _buildSubjectDiscoveryState(books) {') + extract('function _resolveSavedBook(book) {', 'function _prepareRecommendationBook(book) {'),
+  extract('function buildRecommendationCard(book) {', 'function _prepareRecommendationBook(book) {'),
   context,
   { filename: 'recommendation-card-snippet.js' },
 );

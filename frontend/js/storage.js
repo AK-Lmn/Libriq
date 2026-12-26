@@ -8,7 +8,7 @@ import {
 } from './data.js';
 
 import { markReturningReader } from './shared/authMode.js';
-import { genreNames } from './shared/bookWords.js';
+import { countGenres } from './shared/bookWords.js';
 import { finishedDate } from './shared/finishedDate.js';
 import { STORAGE_KEYS } from './shared/storageKeys.js';
 
@@ -662,13 +662,7 @@ export const Storage = (() => {
       ? (rated.reduce((sum, b) => sum + b.rating, 0) / rated.length).toFixed(1)
       : null;
 
-    const genreMap = {};
-    books.forEach(b => {
-      genreNames(b.genres).forEach(g => { genreMap[g] = (genreMap[g] || 0) + 1; });
-    });
-    const topGenres = Object.entries(genreMap)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5);
+    const topGenres = countGenres(books).slice(0, 5);
 
     const monthlyData = Array(12).fill(0);
     finishedBooksWithDates.forEach(({ finishedDate }) => {
