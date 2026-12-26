@@ -60,10 +60,11 @@ Object.assign(LibriqFirebase, {
   writeBackupDoc: async (path, data) => { writes.push({ path, data }); },
 });
 
+let syncState = { enabled: false, status: 'off' };
 LibriqCloudBackup.init({
   getSessionPreference: () => 'account',
   getCurrentPage: () => 'dashboard',
-  getSyncState: () => ({ enabled: false, status: 'off' }),
+  getSyncState: () => syncState,
 });
 LibriqCloudBackup.init();
 assert.equal(storageReads, 0);
@@ -71,6 +72,17 @@ assert.equal(storageReads, 0);
 assert.equal(await LibriqCloudBackup.runBackup('manual', false), true);
 // Settings shows the date on a line of its own, so the status must not repeat it.
 assert.doesNotMatch(LibriqCloudBackup.getState().message, /Last backed up/);
+assert.equal(LibriqCloudBackup.getState().message, 'Cloud backup active');
+// With sync on nothing is backed up by itself, and the status says so at any moment.
+const onlyByHand = 'Sync is on, so this copy only updates when you press Back up now.';
+syncState = { enabled: true, status: 'synced' };
+assert.equal(LibriqCloudBackup.getState().message, onlyByHand, 'after a backup');
+LibriqCloudBackup.schedule('book-change');
+assert.equal(LibriqCloudBackup.getState().message, onlyByHand, 'after a change');
+LibriqCloudBackup.refresh();
+assert.equal(LibriqCloudBackup.getState().message, onlyByHand, 'when the page opens');
+syncState = { enabled: false, status: 'off' };
+assert.equal(LibriqCloudBackup.getState().message, 'Cloud backup active', 'after sync is turned off');
 assert.deepEqual(writes[0].path, ['users', 'user-a', 'backups', 'current']);
 assert.equal(writes[0].data.backupVersion, 4);
 assert.deepEqual(writes[0].data.data.profile, { name: 'Reader' });

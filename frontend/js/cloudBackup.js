@@ -12,6 +12,10 @@ const STATUS = {
   PAUSED: 'paused',
 };
 
+const ACTIVE = 'Cloud backup active';
+// Sync already keeps the library in the account, so nothing is backed up by itself meanwhile.
+const ONLY_BY_HAND = 'Sync is on, so this copy only updates when you press Back up now.';
+
 let initialized = false;
 let debounceTimer = null;
 let backupInFlight = null;
@@ -34,6 +38,11 @@ const SIZE_SUPPRESS_MS = 60 * 60 * 1000; // suppress auto-backup for 1h when ove
 let getSessionPreference = () => null;
 let getCurrentPage = () => null;
 let getSyncState = () => ({});
+
+function syncIsOn() {
+  const sync = getSyncState();
+  return Boolean(sync.enabled && sync.status !== 'off' && sync.status !== 'error');
+}
 
 function emitState() {
   if (typeof window !== 'undefined') {
@@ -145,7 +154,7 @@ async function performBackup(reason = 'manual', automatic = false) {
   }
   manualSaving = !automatic;
   autoBackupInProgress = automatic;
-  setStatus(automatic ? STATUS.IDLE : STATUS.SAVING, automatic ? 'Cloud backup active' : 'Saving...');
+  setStatus(automatic ? STATUS.IDLE : STATUS.SAVING, automatic ? ACTIVE : 'Saving...');
   try {
     await LibriqFirebase.writeBackupDoc(getBackupPath(uid), docData);
     if (LibriqFirebase.getCurrentUser()?.uid !== uid) return false;
@@ -173,7 +182,7 @@ async function performBackup(reason = 'manual', automatic = false) {
     } finally {
       suppressScheduling = false;
     }
-    setStatus(STATUS.BACKED_UP, 'Cloud backup active');
+    setStatus(STATUS.BACKED_UP, ACTIVE);
     backupFailureCount = 0;
     return true;
   } catch (error) {
@@ -206,9 +215,8 @@ async function runBackup(reason = 'manual', automatic = false) {
 }
 
 function schedule(reason = 'local-change') {
-  const syncState = getSyncState();
-  if (syncState.enabled && syncState.status !== 'off' && syncState.status !== 'error') {
-    setStatus(STATUS.PAUSED, 'Cloud backup paused while sync is active.');
+  if (syncIsOn()) {
+    setStatus(STATUS.PAUSED, ACTIVE);
     return;
   }
   if (!isEligible()) {
@@ -217,7 +225,7 @@ function schedule(reason = 'local-change') {
   }
   if (debounceTimer) clearTimeout(debounceTimer);
   pendingReason = reason;
-  setStatus(STATUS.SCHEDULED, 'Cloud backup active');
+  setStatus(STATUS.SCHEDULED, ACTIVE);
   debounceTimer = setTimeout(() => {
     debounceTimer = null;
     runBackup(reason, true);
@@ -244,7 +252,7 @@ function refresh() {
     activeUid = uid;
   }
   paused = false;
-  setStatus(isEligible() ? STATUS.IDLE : STATUS.PAUSED, isEligible() ? 'Cloud backup active' : (getSessionPreference() === 'offline' ? 'Offline mode: cloud backup paused' : 'Sign in to enable cloud backup'));
+  setStatus(isEligible() ? STATUS.IDLE : STATUS.PAUSED, isEligible() ? ACTIVE : (getSessionPreference() === 'offline' ? 'Offline mode: cloud backup paused' : 'Sign in to enable cloud backup'));
 }
 
 function formatLastSavedLabel(value) {
@@ -443,9 +451,10 @@ async function readBackup() {
 }
 
 function getState() {
+  const message = lastMessage || ACTIVE;
   return {
     status: lastStatus,
-    message: lastStatus === STATUS.SAVING ? 'Saving...' : lastMessage || 'Cloud backup active',
+    message: lastStatus === STATUS.SAVING ? 'Saving...' : message === ACTIVE && syncIsOn() ? ONLY_BY_HAND : message,
     lastSavedAt,
     error: lastError,
     pending: Boolean(debounceTimer || backupInFlight),
