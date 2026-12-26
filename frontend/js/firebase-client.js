@@ -1,4 +1,5 @@
 import { isReturningReader } from './shared/authMode.js';
+import { hasSavedSignIn, mayRetrySignIn, signInFound } from './shared/savedSignIn.js';
 import { runWhenIdleAfterLoad } from './shared/afterLoad.js';
 import { Storage } from './storage.js';
 import { deleteAccountOnServer } from './services/serverAccountDelete.js';
@@ -387,7 +388,7 @@ function init() {
     state.error = null;
 
   if (!authListener) {
-    authListener = onAuthStateChanged(auth, (user) => {
+    authListener = onAuthStateChanged(auth, async (user) => {
       const alreadyShown = signedOutEarly && !user;
       signedOutEarly = false;
       // The sign-in page is up and right. Announcing it again would redraw it under someone typing.
@@ -412,6 +413,7 @@ function init() {
 
       if (user?.uid) {
         manualSignOutPending = false;
+        signInFound(sessionStorage);
         Storage.setActiveAccountUid?.(user.uid);
         if (authNullTimer) {
           window.clearTimeout(authNullTimer);
@@ -464,6 +466,13 @@ function init() {
         });
         return;
       }
+
+      // Busy storage looks the same to Firebase as nobody being signed in.
+      if (await hasSavedSignIn(firebaseOptions.apiKey, app.name) && !auth.currentUser && mayRetrySignIn(sessionStorage)) {
+        location.reload();
+        return;
+      }
+      if (auth.currentUser) return; // signed in meanwhile
 
       state.restoringSession = false;
       state.signedOutConfirmed = true;
