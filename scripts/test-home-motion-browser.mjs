@@ -368,6 +368,72 @@ async function opens(size = {}) {
   await context.close();
 }
 
+// Every scene has to work with little to show: no books, none being read, or only one.
+const HOME = { reading: { title: 'Only Read', author: 'A. Writer', status: 'reading', pageCount: 300, currentPage: 10, coverUrl: cover(0) }, shelved: BOOKS.filter(book => book.status !== 'reading') };
+async function fewBooks(size) {
+  const homes = { none: [], shelfOnly: HOME.shelved, oneShelved: HOME.shelved.slice(0, 1), oneRead: [HOME.reading], oneReadAndShelf: [HOME.reading, ...HOME.shelved] };
+  for (const [name, books] of Object.entries(homes)) {
+    const { context, page, errors } = await open({ ...size, books });
+    page.on('console', message => { if (message.type() === 'error' && message.text().includes('[LibriQ]')) errors.push(message.text()); });
+    const fine = async what => assert.deepEqual([await page.locator('#dashboardPage .home-stage').count(), errors], [1, []], `${name}: ${what}`);
+    await page.evaluate(() => {
+      const { LibriqNavigation: nav } = window;
+      document.body.classList.add('app-booting');
+      nav.goTo('boot');
+      document.body.classList.add('app-booting');
+      nav.goTo('dashboard');
+    });
+    await fine('the app opens');
+    assert.equal(await scene(page), 'open', name);
+    await finish(page);
+    await settled(page);
+    if (await page.locator('[data-action="edit-page"]').count()) {
+      await page.locator('[data-action="edit-page"]').click();
+      await page.locator('[data-action="finish-book"]').click();
+      await fine('finishing the only book you read');
+      assert.equal(await scene(page), 'shelve', name);
+      await finish(page);
+      await settled(page);
+      await page.waitForFunction(() => !document.body.style.getPropertyValue('--room-wall'));
+    }
+    const spine = page.locator('.home-spine[data-book-id]').first();
+    if (await spine.count()) {
+      await spine.click();
+      await fine('taking a book out');
+      await finish(page);
+      await settled(page);
+      await page.locator('[data-action="put-back"]').click();
+      await fine('putting it back');
+      await finish(page);
+      await settled(page);
+    }
+    await page.evaluate(() => window.Library.showAddModal({ title: 'Fresh Find', author: 'New', pageCount: 320, coverUrl: 'https://covers.openlibrary.org/b/id/2-L.jpg' }));
+    await page.waitForTimeout(700);
+    await page.locator('#addBookSubmit').click();
+    await fine('adding a book');
+    await finish(page);
+    await settled(page);
+    await fine('the end');
+    await context.close();
+  }
+}
+
+// A scene that fails is logged and skipped; the page itself must still work.
+async function survivesAFailure() {
+  const { context, page, ids } = await open();
+  const logged = [];
+  page.on('console', message => { if (message.type() === 'error') logged.push(message.text()); });
+  await page.evaluate(id => {
+    const spine = document.querySelector(`.home-spine[data-book-id="${id}"]`);
+    spine.getBoundingClientRect = () => { throw new Error('on purpose'); };
+    spine.click();
+  }, ids[11]);
+  assert.equal(await scene(page), '');
+  assert.ok(logged.some(text => text.includes('scene failed')), logged.join());
+  assert.equal(await page.locator('[data-action="put-back"]').count(), 1, 'the book is out all the same');
+  await context.close();
+}
+
 async function addTheFirst(size) {
   const { context, page, errors } = await open({ ...size, books: [] });
   await page.evaluate(() => { document.querySelector('#addBookModal').removeAttribute('hidden'); window.LibriqE2E.addBook({ title: 'First Book', author: 'New', status: 'reading', pageCount: 320, coverUrl: 'https://covers.openlibrary.org/b/id/0-L.jpg' }); window.LibriqNavigation.renderCurrentPage(); });
@@ -410,7 +476,7 @@ try {
   baseUrl = await waitForServer(server, { testName });
   browser = await chromium.launch({ headless: true });
   const desktop = { width: 1440, height: 900 };
-  const jobs = [openABook, saveAPage, finishABook, skipTheBow, weight, wallSpreads, fliesIn, opens, addTheFirst].flatMap(job => [() => job(), () => job(desktop)]).concat(lessMotion, followsTheMouse, smallPhone, ...[100, 108, 110, 112, 114, 116].map(height => () => longTitle(height)), () => saveAPage({ width: 320, height: 640 }));
+  const jobs = [openABook, saveAPage, finishABook, skipTheBow, weight, wallSpreads, fliesIn, opens, fewBooks, addTheFirst].flatMap(job => [() => job(), () => job(desktop)]).concat(lessMotion, survivesAFailure, followsTheMouse, smallPhone, ...[100, 108, 110, 112, 114, 116].map(height => () => longTitle(height)), () => saveAPage({ width: 320, height: 640 }));
   const failures = [];
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (jobs.length) { const job = jobs.shift(); await job().catch(error => failures.push(error)); }

@@ -79,7 +79,15 @@ export function playScene(page) {
   current?.stop();
   current = { page, stop, seek };
   page.dataset.scene = scene.kind;
-  SCENES[scene.kind]({ page, scene, run, extras });
+  try {
+    SCENES[scene.kind]({ page, scene, run, extras });
+  } catch (error) {
+    // Home matters more than how it moves: show it as it ends up.
+    console.error(`[LibriQ] The ${scene.kind} scene failed:`, error);
+    scene = null;
+    stop();
+    return;
+  }
   Promise.all(animations.map(animation => animation.finished)).then(() => {
     if (scene === playing) scene = null;
     stop();
@@ -402,7 +410,7 @@ function open({ page, scene: { mark: box }, run, extras }) {
   }
   const away = el => `${Math.max(0, win.innerWidth - el.getBoundingClientRect().left) + 40}px 0px`;
   const slide = (el, start, end) => run(el, [{ translate: away(el) }, { translate: '0px 0px' }], start, end, OUT);
-  slide(page.querySelector('.home-book[data-place="front"]'), 40, 760);
+  page.querySelectorAll('.home-book[data-place="front"]').forEach(el => slide(el, 40, 760)); // none when you aren't reading
   page.querySelectorAll('.home-book[data-place="side"], .home-slot').forEach(el => slide(el, 140, 820));
   [...page.querySelectorAll('.home-spines > li')].filter(li => li.offsetWidth && li.getBoundingClientRect().left < win.innerWidth).forEach((li, i) => {
     const start = Math.min(i, 14) * 34;
