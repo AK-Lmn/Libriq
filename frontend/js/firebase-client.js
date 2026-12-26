@@ -64,10 +64,7 @@ let TEST_MODE = false;
 const INIT_RETRY_TIMEOUT_MS = 3500;
 const INIT_RETRY_INTERVAL_MS = 75;
 const AUTH_READY_TIMEOUT_MS = 1500;
-const ACTIVITY_SYNC_QUEUE_KEY = 'libriq_pending_activity_sync';
-const PROFILE_SYNC_QUEUE_KEY = 'libriq_pending_profile_sync';
-const GOALS_SYNC_QUEUE_KEY = 'libriq_pending_goals_sync';
-const STREAK_SYNC_QUEUE_KEY = 'libriq_pending_streak_sync';
+const PENDING_KINDS = ['activity', 'profile', 'goals', 'streak'];
 const AUTH_SIGN_OUT_GRACE_MS = 2500;
 let activityOnlineListenerAttached = false;
 let authNullTimer = null;
@@ -158,6 +155,7 @@ function prepareRuntime() {
     (runtimeLocation.hostname === 'localhost' || runtimeLocation.hostname === '127.0.0.1') &&
     (new URLSearchParams(runtimeLocation.search).get(STORAGE_KEYS.E2E_TEST_MODE) === '1' || globalThis.localStorage?.getItem(STORAGE_KEYS.E2E_TEST_MODE) === '1')
   );
+  dropUnownedPending();
   runtimePrepared = true;
 }
 
@@ -778,102 +776,53 @@ function logActivityDebug(message, details = {}) {
   }
 }
 
-function getPendingActivityQueue() {
-  try {
-    const raw = localStorage.getItem(ACTIVITY_SYNC_QUEUE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
-  } catch (err) {
-    console.warn('[LibriQ] Activity pending queue read failed:', err);
-    return [];
-  }
-}
+// Changes that did not reach the cloud wait under the account they belong to, so the next
+// reader on this device never sends them, and removing the account's data removes them too.
+const pendingKey = (kind, uid) => `libriq:users:${uid}:pending_${kind}_sync`;
+// Nobody signed in: nothing waits. What was added stays in the signed-out library.
+const pendingOwner = user => user?.uid || Storage.getActiveAccountUid?.() || null;
 
-function getPendingProfileQueue() {
+function readPending(kind, uid) {
+  if (!uid) return null;
   try {
-    const raw = localStorage.getItem(PROFILE_SYNC_QUEUE_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
+    const parsed = JSON.parse(localStorage.getItem(pendingKey(kind, uid)) || 'null');
     return parsed && typeof parsed === 'object' ? parsed : null;
   } catch (err) {
-    console.warn('[LibriQ] Profile pending queue read failed:', err);
+    console.warn(`[LibriQ] Pending ${kind} read failed:`, err);
     return null;
   }
 }
 
-function setPendingProfileQueue(profile) {
+function writePending(kind, uid, value) {
+  if (!uid) return;
   try {
-    if (!profile || typeof profile !== 'object') {
-      localStorage.removeItem(PROFILE_SYNC_QUEUE_KEY);
-      return;
-    }
-    localStorage.setItem(PROFILE_SYNC_QUEUE_KEY, JSON.stringify(profile));
+    if (!value || typeof value !== 'object') localStorage.removeItem(pendingKey(kind, uid));
+    else localStorage.setItem(pendingKey(kind, uid), JSON.stringify(value));
   } catch (err) {
-    console.warn('[LibriQ] Profile pending queue write failed:', err);
+    console.warn(`[LibriQ] Pending ${kind} write failed:`, err);
   }
 }
 
-function getPendingGoalsQueue() {
+// Older versions kept one list for the whole device, with no owner. Sending it could put one
+// reader's changes in another's account, so it is dropped.
+function dropUnownedPending() {
   try {
-    const raw = localStorage.getItem(GOALS_SYNC_QUEUE_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === 'object' ? parsed : null;
-  } catch (err) {
-    console.warn('[LibriQ] Goals pending queue read failed:', err);
-    return null;
-  }
+    PENDING_KINDS.forEach(kind => globalThis.localStorage?.removeItem?.(`libriq_pending_${kind}_sync`));
+  } catch { /* storage blocked */ }
 }
 
-function setPendingGoalsQueue(payload) {
-  try {
-    if (!payload || typeof payload !== 'object') {
-      localStorage.removeItem(GOALS_SYNC_QUEUE_KEY);
-      return;
-    }
-    localStorage.setItem(GOALS_SYNC_QUEUE_KEY, JSON.stringify(payload));
-  } catch (err) {
-    console.warn('[LibriQ] Goals pending queue write failed:', err);
-  }
+function getPendingActivityQueue(uid) {
+  const queue = readPending('activity', uid);
+  return Array.isArray(queue) ? queue.filter(Boolean) : [];
 }
 
-function getPendingStreakQueue() {
-  try {
-    const raw = localStorage.getItem(STREAK_SYNC_QUEUE_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === 'object' ? parsed : null;
-  } catch (err) {
-    console.warn('[LibriQ] Streak pending queue read failed:', err);
-    return null;
-  }
+function setPendingActivityQueue(uid, events) {
+  writePending('activity', uid, events.length ? events.slice(-100) : null);
 }
 
-function setPendingStreakQueue(payload) {
-  try {
-    if (!payload || typeof payload !== 'object') {
-      localStorage.removeItem(STREAK_SYNC_QUEUE_KEY);
-      return;
-    }
-    localStorage.setItem(STREAK_SYNC_QUEUE_KEY, JSON.stringify(payload));
-  } catch (err) {
-    console.warn('[LibriQ] Streak pending queue write failed:', err);
-  }
-}
-
-function setPendingActivityQueue(events) {
-  try {
-    localStorage.setItem(ACTIVITY_SYNC_QUEUE_KEY, JSON.stringify(Array.isArray(events) ? events.slice(-100) : []));
-  } catch (err) {
-    console.warn('[LibriQ] Activity pending queue write failed:', err);
-  }
-}
-
-function addPendingActivityEvent(event) {
-  const normalized = sanitizeActivityEvent(event);
-  if (!normalized) return false;
-  const queue = getPendingActivityQueue();
-  if (queue.some(item => item?.id === normalized.id)) return true;
-  queue.push(normalized);
-  setPendingActivityQueue(queue);
-  return true;
+function addPendingActivityEvent(uid, event) {
+  const queue = getPendingActivityQueue(uid);
+  if (!queue.some(item => item?.id === event.id)) setPendingActivityQueue(uid, [...queue, event]);
 }
 
 function hasActiveUser() {
@@ -1019,7 +968,7 @@ async function syncActivityFromCloud(uid = null) {
     });
     const merged = Array.from(byId.values()).sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
     Storage.replaceActivityLog?.(merged);
-    const pendingQueue = getPendingActivityQueue();
+    const pendingQueue = getPendingActivityQueue(activityUid);
     if (pendingQueue.length && activityUid) {
       const remaining = [];
       for (const event of pendingQueue) {
@@ -1031,7 +980,7 @@ async function syncActivityFromCloud(uid = null) {
           remaining.push(event);
         }
       }
-      setPendingActivityQueue(remaining);
+      setPendingActivityQueue(activityUid, remaining);
     }
     window.dispatchEvent?.(new CustomEvent('libriq:activity:updated', { detail: { count: merged.length } }));
     logActivityDebug('Activity sync success', { uid: `${String(activityUid).slice(0, 6)}…`, count: merged.length });
@@ -1090,7 +1039,7 @@ async function syncProfileFromCloud(uid = null) {
     const local = sanitizeProfile(Storage.getProfile?.());
     if (!remote && local) {
       await writeProfileDoc(profileUid, local);
-      setPendingProfileQueue(null);
+      writePending('profile', profileUid, null);
       logActivityDebug('Profile migration uploaded', { uid: `${String(profileUid).slice(0, 6)}…` });
       return local;
     }
@@ -1116,13 +1065,13 @@ async function syncProfileFromCloud(uid = null) {
     } finally {
       profileSyncHydrating = false;
     }
-    const pending = getPendingProfileQueue();
+    const pending = readPending('profile', profileUid);
     if (pending) {
       const pendingTime = new Date(pending.updatedAt || pending.createdAt || 0).getTime();
       const remoteTime = new Date(merged.updatedAt || merged.createdAt || 0).getTime();
       if (pendingTime > remoteTime) {
         await writeProfileDoc(profileUid, pending);
-        setPendingProfileQueue(null);
+        writePending('profile', profileUid, null);
       }
     }
     logActivityDebug('Profile sync success', { uid: `${String(profileUid).slice(0, 6)}…` });
@@ -1199,7 +1148,7 @@ async function syncGoalsFromCloud(uid = null) {
     const local = sanitizeGoals(Storage.getGoals?.());
     if (!remote && local) {
       await writeGoalsDoc(goalsUid, local);
-      setPendingGoalsQueue(null);
+      writePending('goals', goalsUid, null);
       logActivityDebug('Goals migration uploaded', { uid: `${String(goalsUid).slice(0, 6)}…` });
       return local;
     }
@@ -1218,13 +1167,13 @@ async function syncGoalsFromCloud(uid = null) {
     } finally {
       goalsSyncHydrating = false;
     }
-    const pending = getPendingGoalsQueue();
+    const pending = readPending('goals', goalsUid);
     if (pending) {
       const pendingTime = new Date(pending.updatedAt || pending.createdAt || 0).getTime();
       const remoteTime = new Date(merged.updatedAt || merged.createdAt || 0).getTime();
       if (pendingTime > remoteTime) {
         await writeGoalsDoc(goalsUid, pending);
-        setPendingGoalsQueue(null);
+        writePending('goals', goalsUid, null);
       }
     }
     window.dispatchEvent?.(new CustomEvent('libriq:goals:hydrated', { detail: { uid: goalsUid } }));
@@ -1238,20 +1187,21 @@ async function syncGoalsFromCloud(uid = null) {
 
 function queueGoalsSync(goals) {
   const user = getCurrentUser();
+  const owner = pendingOwner(user);
   const normalized = sanitizeGoals(goals);
   if (!normalized) return false;
   if (!user?.uid || !firestore || !hasActiveUser()) {
-    setPendingGoalsQueue(normalized);
+    writePending('goals', owner, normalized);
     return false;
   }
   Promise.resolve().then(async () => {
     try {
       const ok = await writeGoalsDoc(user.uid, normalized);
-      if (!ok) setPendingGoalsQueue(normalized);
-      else setPendingGoalsQueue(null);
+      if (!ok) writePending('goals', owner, normalized);
+      else writePending('goals', owner, null);
     } catch (err) {
       console.warn('[LibriQ] Goals cloud write failed:', err);
-      setPendingGoalsQueue(normalized);
+      writePending('goals', owner, normalized);
     }
   });
   return true;
@@ -1295,7 +1245,7 @@ async function syncStreakFromCloud(uid = null) {
     const local = sanitizeStreak(Storage.getStreak?.());
     if (!remote && local) {
       await writeStreakDoc(streakUid, local);
-      setPendingStreakQueue(null);
+      writePending('streak', streakUid, null);
       logActivityDebug('Streak migration uploaded', { uid: `${String(streakUid).slice(0, 6)}…` });
       return local;
     }
@@ -1313,13 +1263,13 @@ async function syncStreakFromCloud(uid = null) {
     } finally {
       streakSyncHydrating = false;
     }
-    const pending = getPendingStreakQueue();
+    const pending = readPending('streak', streakUid);
     if (pending) {
       const pendingTime = new Date(pending.updatedAt || pending.createdAt || 0).getTime();
       const remoteTime = new Date(merged.updatedAt || merged.createdAt || 0).getTime();
       if (pendingTime > remoteTime) {
         await writeStreakDoc(streakUid, pending);
-        setPendingStreakQueue(null);
+        writePending('streak', streakUid, null);
       }
     }
     window.dispatchEvent?.(new CustomEvent('libriq:streak:hydrated', { detail: { uid: streakUid } }));
@@ -1333,20 +1283,21 @@ async function syncStreakFromCloud(uid = null) {
 
 function queueStreakSync(streak) {
   const user = getCurrentUser();
+  const owner = pendingOwner(user);
   const normalized = sanitizeStreak(streak);
   if (!normalized) return false;
   if (!user?.uid || !firestore || !hasActiveUser()) {
-    setPendingStreakQueue(normalized);
+    writePending('streak', owner, normalized);
     return false;
   }
   Promise.resolve().then(async () => {
     try {
       const ok = await writeStreakDoc(user.uid, normalized);
-      if (!ok) setPendingStreakQueue(normalized);
-      else setPendingStreakQueue(null);
+      if (!ok) writePending('streak', owner, normalized);
+      else writePending('streak', owner, null);
     } catch (err) {
       console.warn('[LibriQ] Streak cloud write failed:', err);
-      setPendingStreakQueue(normalized);
+      writePending('streak', owner, normalized);
     }
   });
   return true;
@@ -1354,6 +1305,7 @@ function queueStreakSync(streak) {
 
 function queueProfileSync(profile) {
   const user = getCurrentUser();
+  const owner = pendingOwner(user);
   const normalized = sanitizeProfile(profile);
   if (!normalized) return false;
   logActivityDebug('Profile queue requested', {
@@ -1361,18 +1313,18 @@ function queueProfileSync(profile) {
     path: getProfileDocPath(user?.uid || null),
   });
   if (!user?.uid || !firestore || !hasActiveUser()) {
-    setPendingProfileQueue(normalized);
+    writePending('profile', owner, normalized);
     logActivityDebug('Profile queued locally pending auth/firestore', { uid: user?.uid ? `${String(user.uid).slice(0, 6)}…` : null });
     return false;
   }
   Promise.resolve().then(async () => {
     try {
       const ok = await writeProfileDoc(user.uid, normalized);
-      if (!ok) setPendingProfileQueue(normalized);
-      else setPendingProfileQueue(null);
+      if (!ok) writePending('profile', owner, normalized);
+      else writePending('profile', owner, null);
     } catch (err) {
       console.warn('[LibriQ] Profile cloud write failed:', err);
-      setPendingProfileQueue(normalized);
+      writePending('profile', owner, normalized);
     }
   });
   return true;
@@ -1380,6 +1332,7 @@ function queueProfileSync(profile) {
 
 function queueActivitySync(event) {
   const user = getCurrentUser();
+  const owner = pendingOwner(user);
   const normalized = sanitizeActivityEvent(event);
   if (!normalized) return false;
   logActivityDebug('Activity queue requested', {
@@ -1389,17 +1342,17 @@ function queueActivitySync(event) {
     path: getActivityCollectionPath(user?.uid || null),
   });
   if (!user?.uid || !firestore || !hasActiveUser()) {
-    addPendingActivityEvent(normalized);
+    addPendingActivityEvent(owner, normalized);
     logActivityDebug('Activity queued locally pending auth/firestore', { eventId: normalized.id, type: normalized.type });
     return false;
   }
   Promise.resolve().then(async () => {
     try {
       const ok = await writeActivityEvent(user.uid, normalized);
-      if (!ok) addPendingActivityEvent(normalized);
+      if (!ok) addPendingActivityEvent(owner, normalized);
     } catch (err) {
       console.warn('[LibriQ] Activity cloud write failed:', err);
-      addPendingActivityEvent(normalized);
+      addPendingActivityEvent(owner, normalized);
     }
   });
   return true;

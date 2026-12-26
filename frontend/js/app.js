@@ -1,9 +1,7 @@
 import { Navigation } from './navigation.js';
 import { Library } from './library.js';
 import { Search } from './search.js';
-// Kept: test-data-modules.mjs pins app.js -> data.js in the module graph.
-// eslint-disable-next-line no-unused-vars
-import { LIBRIQ } from './data.js';
+import { LIBRIQ, createBook } from './data.js';
 import { Storage } from './storage.js';
 import { Utils } from './utils.js';
 import { LibriqSyncBeta } from './sync.js';
@@ -14,6 +12,9 @@ import { ProductEvents } from './shared/productEvents.js';
 import { submitPollVote } from './services/mobileAppPoll.js';
 import { BookAPI } from './api/index.js';
 import { PENDING_KEYS, claimPendingBook, flushPendingPollVote, queuePollVote } from './services/pendingIntents.js';
+import { offerSignedOutBooks } from './services/signedOutBooks.js';
+import { createImportMerge } from './services/importMerge.js';
+import { confirmAction } from './components/ui/confirmation.js';
 import { RELEASE_NOTES_VERSION, getReleaseNotes, hasSeenRelease } from './services/releaseNotes.js';
 import { watchOtherTabs } from './shared/crossTab.js';
 
@@ -192,6 +193,7 @@ const RELEASE_KEY = 'libriq_seen_version';
 
     checkIncomingPollVote();
     LibriqFirebase.onChange(state => claimPendingIntents(state));
+    LibriqFirebase.onChange(state => askAboutSignedOutBooks(state));
     LibriqFirebase.onChange(state => ProductEvents.trackSignUp(state?.user));
     // A book added or edited in another LibriQ tab shows up here too.
     watchOtherTabs({
@@ -235,6 +237,40 @@ const RELEASE_KEY = 'libriq_seen_version';
         if (result?.status === 'updated') Navigation.renderCurrentPage?.();
       }).catch(error => console.warn('[Libriq] Metadata refresh failed:', error));
     }
+  }
+
+  // Books added on this device while nobody was signed in may be someone else's, so ask first.
+  let _askingSignedOut = false;
+  function askAboutSignedOutBooks(state) {
+    const uid = state?.user?.uid;
+    if (!uid || _askingSignedOut) return;
+    _askingSignedOut = true;
+    const { mergeBookRecords } = createImportMerge({
+      createBook, statuses: LIBRIQ.STATUS, now: () => new Date().toISOString(), createId: () => crypto.randomUUID(),
+    });
+    offerSignedOutBooks({
+      storage: Storage,
+      uid,
+      isSameBook: (a, b) => BookAPI.isSameBook(a, b),
+      mergeRecords: mergeBookRecords,
+      queueActivity: event => LibriqFirebase.queueActivitySync(event),
+      ask: async books => {
+        // Never over another dialog. It is asked again the next time LibriQ opens.
+        if (document.querySelector('.modal-overlay:not([hidden])')) return null;
+        const one = books.length === 1;
+        return confirmAction(
+          `${one ? `“${books[0].title}” was` : `${books.length} books, including “${books[0].title}”, were`} added on this device while nobody was signed in. Add ${one ? 'it' : 'them'} only if you’re the one who did that.`,
+          { title: one ? 'Is this book yours?' : 'Are these books yours?', confirmLabel: 'Add to my library', cancelLabel: 'Not mine', tone: 'default' },
+        );
+      },
+    }).then(result => {
+      if (result.status === 'failed') Utils.toast?.('Not every book could be added. They are still on this device.', 'error');
+      if (result.status !== 'added') return;
+      Utils.toast?.(result.count === 1 ? 'The book is in your library.' : `${result.count} books are in your library.`, 'success');
+      Navigation.updateBadges?.();
+      Navigation.renderCurrentPage?.();
+    }).catch(error => console.warn('[Libriq] Signed-out books could not be offered:', error))
+      .finally(() => { _askingSignedOut = false; });
   }
 
   function checkIncomingPollVote() {

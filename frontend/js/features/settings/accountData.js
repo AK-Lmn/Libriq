@@ -596,7 +596,7 @@ export async function confirmDeleteAccount() {
       window.LibriqSyncBeta?.refresh?.();
       return;
     }
-    Storage.clearAccountScopedData?.(firebase.user.uid, { keys: ['BOOKS', 'ACTIVITY', 'PROFILE', 'STREAK', 'GOALS', 'BACKUP', 'CLOUD_BACKUP', 'SYNC_META', 'SYNC_TOMBSTONES'] });
+    Storage.clearAccountScopedData?.(firebase.user.uid);
     Storage.clearActiveAccountScope?.();
     Navigation.goTo('session');
     Utils.toast('Account deleted.', 'success');

@@ -98,12 +98,12 @@ async function main() {
       });
     });
     await delay(1000);
-    const pendingProfile = await pageA.evaluate(() => localStorage.getItem('libriq_pending_profile_sync'));
+    const pendingProfile = await pageA.evaluate(() => localStorage.getItem('libriq:users:profile-user:pending_profile_sync'));
     assert.ok(pendingProfile);
     await contextA.setOffline(false);
     await pageA.evaluate(() => window.LibriqFirebase.syncProfileFromCloud());
     const reconnectState = await pageA.evaluate(() => ({
-      pending: Boolean(localStorage.getItem('libriq_pending_profile_sync')),
+      pending: Boolean(localStorage.getItem('libriq:users:profile-user:pending_profile_sync')),
       localDisplayName: window.LibriqStorage.getProfile()?.displayName || null,
     }));
     const reconnectRemote = await fetch(profileDocUrl).then(res => res.json());

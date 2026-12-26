@@ -51,6 +51,8 @@ localStorage.setItem('libriq:local:activity', JSON.stringify([
 ]));
 
 Storage.setActiveAccountUid('user-1');
+assert.deepEqual(Storage.getActivityLog(), [], 'signed-out activity does not follow whoever signs in');
+Storage.replaceActivityLog(Storage.getSignedOutLibrary().activity);
 const migrated = JSON.parse(localStorage.getItem('libriq:users:user-1:activity'));
 assert.equal(Array.isArray(migrated), true);
 assert.equal(migrated.length, 2);

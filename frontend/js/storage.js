@@ -29,6 +29,7 @@ export const Storage = (() => {
     SYNC_AGREED: 'libriq_sync_agreed',
     ONBOARDING: 'libriq_onboarding',
   };
+  const SIGNED_OUT_DECLINED = 'libriq_signed_out_declined';
   const ACTIVE_UID_KEY = STORAGE_KEYS.ACTIVE_ACCOUNT_UID;
   const SCOPED_DATA_KEYS = new Set(['BOOKS', 'PROFILE', 'STREAK', 'GOALS', 'ACTIVITY', 'BACKUP', 'CLOUD_BACKUP', 'SYNC_META', 'SYNC_TOMBSTONES', 'SYNC_AGREED', 'ONBOARDING']);
   let activeUid = null;
@@ -140,11 +141,7 @@ export const Storage = (() => {
     _ensureScopeInitialized();
     const nextUid = uid ? String(uid) : null;
     const changed = activeUid !== nextUid;
-    const previousUid = activeUid;
     activeUid = nextUid;
-    if (changed && nextUid) {
-      _migrateLegacyScopedData(previousUid, nextUid);
-    }
     if (activeUid) {
       localStorage.setItem(ACTIVE_UID_KEY, activeUid);
       // Survives sign-out, so the next visit opens on "Sign in".
@@ -220,49 +217,27 @@ export const Storage = (() => {
     if (legacyValue !== null) localStorage.setItem(scopedKey, legacyValue);
   }
 
-  function _mergeActivityEvents(currentEvents, incomingEvents) {
-    const byId = new Map();
-    const pushEvent = (event, fallbackPrefix) => {
-      if (!event || typeof event !== 'object') return;
-      const normalized = {
-        ...event,
-        id: String(event.id || `${fallbackPrefix}_${event.timestamp || new Date().toISOString()}_${Math.random().toString(36).slice(2, 8)}`),
-        type: String(event.type || 'unknown'),
-        timestamp: event.timestamp || event.createdAt || new Date().toISOString(),
-        createdAt: event.createdAt || event.timestamp || new Date().toISOString(),
-        updatedAt: event.updatedAt || event.timestamp || event.createdAt || new Date().toISOString(),
-        sourceDeviceId: event.sourceDeviceId || event.deviceId || null,
-      };
-      byId.set(normalized.id, normalized);
+  // What was added on this device while nobody was signed in. It stays out of every account
+  // until a reader says it is theirs (services/signedOutBooks.js).
+  function getSignedOutLibrary() {
+    const list = key => { const value = _read(key); return Array.isArray(value) ? value.filter(Boolean) : []; };
+    return {
+      books: list(_localKey(DATA_KEYS.BOOKS)).filter(book => book.id),
+      activity: list(_localKey(DATA_KEYS.ACTIVITY)).filter(event => event.id),
+      declinedIds: activeUid ? list(_userKey(activeUid, SIGNED_OUT_DECLINED)) : [],
     };
-    (Array.isArray(currentEvents) ? currentEvents : []).forEach(event => pushEvent(event, 'current'));
-    (Array.isArray(incomingEvents) ? incomingEvents : []).forEach(event => pushEvent(event, 'incoming'));
-    return Array.from(byId.values()).sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
   }
 
-  function _migrateLegacyScopedData(previousUid, nextUid) {
-    if (!nextUid) return;
-    const migrateNames = ['ACTIVITY', 'BOOKS', 'PROFILE', 'STREAK', 'GOALS', 'BACKUP', 'CLOUD_BACKUP', 'SYNC_META', 'SYNC_TOMBSTONES'];
-    migrateNames.forEach((name) => {
-      const targetKey = _userKey(nextUid, DATA_KEYS[name]);
-      const localKey = _localKey(DATA_KEYS[name]);
-      const legacyValue = _read(localKey);
-      if (legacyValue === null || legacyValue === undefined) return;
-      const currentTarget = _read(targetKey);
+  function declineSignedOutLibrary(ids) {
+    return Boolean(activeUid) && _write(_userKey(activeUid, SIGNED_OUT_DECLINED), ids);
+  }
 
-      if (name === 'ACTIVITY') {
-        const merged = _mergeActivityEvents(Array.isArray(currentTarget) ? currentTarget : [], Array.isArray(legacyValue) ? legacyValue : []);
-        _write(targetKey, merged);
-        return;
-      }
-
-      if (currentTarget === null || currentTarget === undefined || (Array.isArray(currentTarget) && currentTarget.length === 0) || (typeof currentTarget === 'object' && Object.keys(currentTarget).length === 0)) {
-        _write(targetKey, legacyValue);
-      }
+  // The unscoped keys of very old versions go too, or they would be copied back in.
+  function clearSignedOutLibrary() {
+    ['BOOKS', 'ACTIVITY', 'PROFILE', 'STREAK', 'GOALS'].forEach(name => {
+      localStorage.removeItem(_localKey(DATA_KEYS[name]));
+      localStorage.removeItem(DATA_KEYS[name]);
     });
-    if (previousUid !== nextUid) {
-      _write(_userKey(nextUid, DATA_KEYS.ACTIVITY), _mergeActivityEvents(_read(_userKey(nextUid, DATA_KEYS.ACTIVITY)) || [], _read(_localKey(DATA_KEYS.ACTIVITY)) || []));
-    }
   }
 
   function getSyncReadiness() {
@@ -703,6 +678,7 @@ export const Storage = (() => {
     bootstrap,
     resetAll,
     getActiveAccountUid, setActiveAccountUid, clearActiveAccountScope, clearAccountScopedData,
+    getSignedOutLibrary, declineSignedOutLibrary, clearSignedOutLibrary,
     getBooks, saveBooks, addBook, restoreBook, updateBook, removeBook,
     getBookById, getBooksByStatus, toggleFavorite,
     getProfile, saveProfile,

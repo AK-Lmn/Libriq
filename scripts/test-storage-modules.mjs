@@ -79,6 +79,7 @@ assert.equal(typeof importSafeStorage.bootstrap, 'function');
 const publicMethods = [
   'bootstrap', 'resetAll',
   'getActiveAccountUid', 'setActiveAccountUid', 'clearActiveAccountScope', 'clearAccountScopedData',
+  'getSignedOutLibrary', 'declineSignedOutLibrary', 'clearSignedOutLibrary',
   'getBooks', 'saveBooks', 'addBook', 'restoreBook', 'updateBook', 'removeBook',
   'getBookById', 'getBooksByStatus', 'toggleFavorite',
   'getProfile', 'saveProfile',

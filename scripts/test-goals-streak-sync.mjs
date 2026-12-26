@@ -84,8 +84,8 @@ async function main() {
       window.LibriqStorage.saveStreak({ current: 8, longest: 19, lastRead: '2026-07-02T00:00:00.000Z' });
     });
     await delay(1000);
-    const pendingGoals = await page.evaluate(() => localStorage.getItem('libriq_pending_goals_sync'));
-    const pendingStreak = await page.evaluate(() => localStorage.getItem('libriq_pending_streak_sync'));
+    const pendingGoals = await page.evaluate(() => localStorage.getItem('libriq:users:goals-user:pending_goals_sync'));
+    const pendingStreak = await page.evaluate(() => localStorage.getItem('libriq:users:goals-user:pending_streak_sync'));
     assert.ok(pendingGoals);
     assert.ok(pendingStreak);
     await context.setOffline(false);

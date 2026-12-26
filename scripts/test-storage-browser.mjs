@@ -174,8 +174,8 @@ try {
     const local = storage.getBooks();
     return { accountBBefore, accountA, local, events: window.__storageEventCounts };
   });
-  assert.deepEqual(isolation.accountBBefore.map(book => book.id), ['browser-book']);
-  assert.deepEqual(isolation.accountA.map(book => book.id), ['account-a-book', 'browser-book']);
+  assert.deepEqual(isolation.accountBBefore, [], 'signed-out books do not follow whoever signs in');
+  assert.deepEqual(isolation.accountA.map(book => book.id), ['account-a-book']);
   assert.equal(isolation.accountA.some(book => book.id === 'account-b-book'), false);
   assert.deepEqual(isolation.local.map(book => book.id), ['browser-book']);
   assert.equal(isolation.events['libriq:storage:scope-changed'], 4);

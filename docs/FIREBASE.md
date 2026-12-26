@@ -33,6 +33,8 @@ To roll back, set `FIREBASE_AUTH_DOMAIN` back to `libriq-61ad3.firebaseapp.com` 
 
 Books, reading progress, ratings, favorites, notes, quotes, goals, streaks, and activity have a device-local representation. Signed-in storage is scoped by Firebase UID so account libraries remain isolated. Offline mode keeps the current device usable and pauses account sync.
 
+Books added while nobody is signed in stay out of every account. The next reader who signs in is asked whether they are theirs; a yes moves them in once. Changes waiting to reach the cloud are stored under the account they belong to.
+
 ## Account Sync
 
 Account Sync turns on automatically for signed-in account-mode devices and stores individual books at:
