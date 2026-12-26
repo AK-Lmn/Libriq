@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="./css/reset.css" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/legal.css" />
+  <link rel="stylesheet" href="./css/landing.css" />
+  <link rel="stylesheet" href="./css/components/book-3d.css" />
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -28,7 +30,7 @@
       "name": "Can I change my reading goal during the year?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Open Reading Goals and set a new number whenever you like. Your pace is worked out again from the new goal."
+        "text": "Yes. Open Insights and choose Change goal whenever you like. Your pace is worked out again from the new goal."
       }
     },
     {
@@ -36,7 +38,7 @@
       "name": "How is a book counted towards the goal?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "A book counts once you mark it as Finished. Its finish date decides which month it appears in on the statistics page."
+        "text": "A book counts once you mark it as Finished. Its finish date decides which month it appears in."
       }
     },
     {
@@ -78,58 +80,84 @@
   ]
 }
   </script>
-  <script type="module" src="./js/legal.js"></script>
+  <script src="./js/legal.js"></script>
   <script type="module" src="./js/analytics.js"></script>
 </head>
-<body>
+<body class="public" data-room="green">
+  <header class="legal-top"><a class="legal-brand" href="./">LibriQ</a><a class="legal-link" href="./">Sign in</a></header>
   <main class="legal">
-    <a class="legal-brand" href="./"><img src="./assets/icons/icon.svg" alt="" /> LibriQ</a>
-    <h1>Reading goals, streaks and statistics</h1>
+    <div class="landing-hero">
+      <div class="landing-words">
+        <h1>Reading goals, streaks and statistics</h1>
+        <p>LibriQ shows your year as a shelf: a book for each one you finished, and a place for each one still to come.</p>
+        <a class="landing-btn" href="./">Start your reading goal</a>
+      </div>
+      <div class="landing-scene" role="img" aria-label="Seven finished books on a shelf, and five dashed places for the books still to come.">
+        <div class="landing-spines"><div class="landing-spine" style="--w:27px;--h:112px;--c:#e8dcc4;--t:#252118;--i:0"><span>Beloved</span></div><div class="landing-spine" style="--w:36px;--h:118px;--c:#5b3f8f;--t:#f6f0e4;--i:1"><span>Babel</span></div><div class="landing-spine" style="--w:22px;--h:106px;--c:#9f4229;--t:#f6f0e4;--i:2"><span>Piranesi</span></div><div class="landing-spine" style="--w:42px;--h:120px;--c:#ceb573;--t:#2b2001;--i:3"><span>Middlemarch</span></div><div class="landing-spine" style="--w:23px;--h:108px;--c:#0b6f81;--t:#f6f0e4;--i:4"><span>Dune</span></div><div class="landing-spine" style="--w:36px;--h:116px;--c:#8c2f45;--t:#f6f0e4;--i:5"><span>Educated</span></div><div class="landing-spine" style="--w:20px;--h:104px;--c:#96bfd0;--t:#14242b;--i:6"><span>Exit West</span></div><div class="landing-place"></div><div class="landing-place"></div><div class="landing-place"></div><div class="landing-place landing-wide"></div><div class="landing-place landing-wide"></div></div>
+      </div>
+      <div class="landing-top" aria-hidden="true"></div>
+      <div class="landing-edge"><span>Your goal: 12 books</span><span>5 to go</span></div>
+    </div>
 
-    <p>A reading goal only helps if it tells you where you stand. LibriQ keeps a yearly goal, a daily streak and a set of statistics next to the books you are reading, so you can see at a glance whether the year is going the way you hoped. It is all private to your account.</p>
+    <div class="legal-room">
+      <nav class="legal-contents" aria-label="On this page"><a href="#set-a-yearly-goal">Set a yearly goal</a><a href="#see-whether-you-are-on-pace">See whether you are on pace</a><a href="#keep-a-reading-streak">Keep a reading streak</a><a href="#statistics-from-your-own-library">Statistics from your own library</a><a href="#a-weekly-summary-by-email">A weekly summary by email</a><a href="#starting-from-another-app">Starting from another app</a><a href="#questions">Questions</a></nav>
+      <article class="legal-sheet">
+    <p>A reading goal only helps if it tells you where you stand. In LibriQ the goal, your streak and your statistics are together in <strong>Insights</strong>, so you can see at a glance whether the year is going the way you hoped. It is all private to your account.</p>
 
-    <h2>Set a yearly goal</h2>
-    <p>Open <strong>Reading Goals</strong> and choose how many books you want to finish this year. You can change the number at any time if the year turns out busier or quieter than you planned. Finished books count towards the goal automatically, so there is nothing extra to log.</p>
+    <h2 id="set-a-yearly-goal">Set a yearly goal</h2>
+    <p>Open <strong>Insights</strong>, choose <strong>Set a goal</strong> and say how many books you want to finish this year. You can change the number at any time if the year turns out busier or quieter than you planned. Finished books count towards the goal automatically, so there is nothing extra to log.</p>
 
-    <h2>See whether you are on pace</h2>
-    <p>The goal page works out where you should be by now. If your finished count has reached the share of the goal that matches the month, it says you are on track. If you are behind it says so plainly, and if you have not set a goal yet it asks you to set one. That makes a slow stretch easy to spot while there is still time to catch up.</p>
+    <h2 id="see-whether-you-are-on-pace">See whether you are on pace</h2>
+    <p>Insights works out where you should be by now. If your finished count has reached the share of the goal that matches the month, it says you are right on track. If you are behind, it says by how many books. That makes a slow stretch easy to spot while there is still time to catch up.</p>
 
-    <h2>Keep a reading streak</h2>
+    <h2 id="keep-a-reading-streak">Keep a reading streak</h2>
     <p>A streak counts the days in a row you read. A day counts when you update your page in a book or mark a book as finished. LibriQ shows your current streak and your longest one, which makes a short daily session easier to protect than a large goal that only gets checked in December. If you skip a day, the streak starts again at one the next time you log reading, and your longest streak stays on record.</p>
 
-    <h2>Statistics from your own library</h2>
-    <p>The statistics page is built from the books you have logged, with nothing sent to a public leaderboard.</p>
+    <h2 id="statistics-from-your-own-library">Statistics from your own library</h2>
+    <p>The rest of Insights is built from the books you have logged, with nothing sent to a public leaderboard.</p>
     <ul>
-      <li><strong>Books and pages per month</strong> for the year, based on when you finished each book.</li>
-      <li><strong>Top genres and authors</strong>, so you can see what you actually read compared with what you meant to.</li>
-      <li><strong>A yearly recap</strong> with your most active month, your longest finished book and your highest rated books. You can switch to earlier years.</li>
-      <li><strong>An all-time summary</strong> of how many books you are reading, want to read, set aside or marked as favourites.</li>
+      <li><strong>Month by month.</strong> Every book you finish lies on the pile of its month. Switch between books and pages.</li>
+      <li><strong>Your genres</strong>, so you can see what you actually read compared with what you meant to.</li>
+      <li><strong>The best of the year,</strong> with your busiest month, your longest finished book and your highest rated books. You can switch to earlier years.</li>
+      <li><strong>Since you started,</strong> a count of the books you are reading, want to read, set aside or marked as favorites.</li>
     </ul>
-    <p>If you imported books without finish dates, the page tells you how many are missing one and still counts them, so a Goodreads import does not leave the year looking empty.</p>
+    <p>If you imported books without finish dates, Insights tells you how many are missing one and still counts them, so a Goodreads import does not leave the year looking empty.</p>
 
-    <h2>A weekly summary by email</h2>
+    <h2 id="a-weekly-summary-by-email">A weekly summary by email</h2>
     <p>If you want a nudge, you can turn on a weekly email in <strong>Settings</strong>. On Mondays it lists the books you finished that week, one quote you saved and how you are doing against your goal. It is off until you switch it on, every email has an unsubscribe link, and you can turn it off again in Settings.</p>
 
-    <h2>Starting from another app</h2>
+    <h2 id="starting-from-another-app">Starting from another app</h2>
     <p>Moving from Goodreads? <a href="./goodreads-import.html">Import your library</a> first, and your finished books and read dates fill in the statistics straight away. If you are weighing the two apps, the <a href="./goodreads-alternative.html">Goodreads comparison</a> covers what changes. LibriQ also works offline once installed, so a streak survives a flight or a bad connection.</p>
 
     <section class="faq" id="faq">
-      <h2>Questions</h2>
+      <h2 id="questions">Questions</h2>
       <h3>Can I change my reading goal during the year?</h3>
-      <p>Yes. Open Reading Goals and set a new number whenever you like. Your pace is worked out again from the new goal.</p>
+      <p>Yes. Open Insights and choose Change goal whenever you like. Your pace is worked out again from the new goal.</p>
       <h3>How is a book counted towards the goal?</h3>
-      <p>A book counts once you mark it as Finished. Its finish date decides which month it appears in on the statistics page.</p>
+      <p>A book counts once you mark it as Finished. Its finish date decides which month it appears in.</p>
       <h3>What happens to my streak if I miss a day?</h3>
       <p>The streak starts again at one the next time you update a book, and your longest streak stays on record.</p>
       <h3>Are my goals and statistics public?</h3>
       <p>No. LibriQ has no public profile or leaderboard. Your goal, streak and statistics are visible only to you.</p>
     </section>
+      </article>
+    </div>
 
-    <p><a href="./">Set your goal on LibriQ</a></p>
-
-    <footer class="legal-footer">
-      <a href="./">Open LibriQ</a><a href="./goodreads-alternative.html">Goodreads alternative</a><a href="./goodreads-import.html">Goodreads import</a><a href="./private-reading-tracker.html">No ads, no feed</a><a href="./privacy.html">Privacy</a>
-    </footer>
+    <section class="landing-more" aria-labelledby="more">
+      <div class="landing-start">
+        <h2 id="more">Your first book is a search away</h2>
+        <a class="landing-btn" href="./">Start your reading goal</a>
+      </div>
+      <nav class="landing-pile" aria-label="More about LibriQ">
+          <a class="landing-lying" href="./goodreads-import.html" style="--w:94%;--c:#0b6f81;--t:#f6f0e4">Bring your Goodreads library</a>
+          <a class="landing-lying" href="./kindle-highlights.html" style="--w:88%;--c:#ceb573;--t:#2b2001">Bring your Kindle highlights</a>
+          <a class="landing-lying" href="./private-reading-tracker.html" style="--w:76%;--c:#8c2f45;--t:#f6f0e4">No ads, no feed</a>
+          <a class="landing-lying" href="./goodreads-alternative.html" style="--w:90%;--c:#2b2f6b;--t:#f6f0e4">LibriQ or Goodreads?</a>
+      </nav>
+    </section>
+    <div class="landing-top" aria-hidden="true"></div>
+    <div class="landing-edge"><span>More about LibriQ</span></div>
   </main>
+  <footer class="legal-footer"><a href="./privacy.html">Privacy Policy</a><a href="./terms.html">Terms of Service</a><a href="mailto:support@libriq.app">support@libriq.app</a></footer>
 </body>
 </html>

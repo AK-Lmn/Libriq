@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="./css/reset.css" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/legal.css" />
+  <link rel="stylesheet" href="./css/landing.css" />
+  <link rel="stylesheet" href="./css/components/book-3d.css" />
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -78,20 +80,54 @@
   ]
 }
   </script>
-  <script type="module" src="./js/legal.js"></script>
+  <script src="./js/legal.js"></script>
   <script type="module" src="./js/analytics.js"></script>
 </head>
-<body>
+<body class="public" data-room="navy">
+  <header class="legal-top"><a class="legal-brand" href="./">LibriQ</a><a class="legal-link" href="./">Sign in</a></header>
   <main class="legal">
-    <a class="legal-brand" href="./"><img src="./assets/icons/icon.svg" alt="" /> LibriQ</a>
-    <h1>A Goodreads alternative: just the reading log</h1>
+    <div class="landing-hero">
+      <div class="landing-words">
+        <h1>A Goodreads alternative: just the reading log</h1>
+        <p>Goodreads is a reading log and a social network in one. LibriQ is only the reading log.</p>
+        <a class="landing-btn" href="./">Start your library on LibriQ</a>
+      </div>
+      <div class="landing-scene" role="img" aria-label="Three books on a shelf. The one in front is being read, and a ribbon marks the page.">
+        <div class="landing-book landing-book--back" style="--i:0"><div class="book-3d" data-fluid="true" style="--b3d-r:0.17;--b3d-read:0;--b3d-from:#5a4313;--b3d-to:#33260a">
+          <div class="b3d-shadow"></div>
+          <div class="book-3d-object">
+            <div class="b3d-face b3d-front"><div class="landing-cover"><b>Project Hail Mary</b><i>Andy Weir</i></div></div>
+            <div class="b3d-face b3d-back"></div><div class="b3d-face b3d-spine"></div><div class="b3d-face b3d-pages"></div><div class="b3d-face b3d-top"></div><div class="b3d-face b3d-bottom"></div>
+          </div>
+        </div></div>
+        <div class="landing-book" style="--i:4"><div class="book-3d" data-fluid="true" style="--b3d-r:0.15;--b3d-read:0.36;--b3d-from:#2b2f6b;--b3d-to:#1b1e45">
+          <div class="b3d-shadow"></div>
+          <div class="book-3d-object">
+            <div class="b3d-face b3d-front"><div class="landing-cover"><b>Circe</b><i>Madeline Miller</i></div></div>
+            <div class="b3d-face b3d-back"></div><div class="b3d-face b3d-spine"></div><div class="b3d-face b3d-pages"></div><div class="b3d-face b3d-top"></div><div class="b3d-face b3d-bottom"></div>
+          </div>
+        </div></div>
+        <div class="landing-book landing-book--back" style="--i:2"><div class="book-3d" data-fluid="true" style="--b3d-r:0.2;--b3d-read:0;--b3d-from:#6b2536;--b3d-to:#3a1420">
+          <div class="b3d-shadow"></div>
+          <div class="book-3d-object">
+            <div class="b3d-face b3d-front"><div class="landing-cover"><b>Dune</b><i>Frank Herbert</i></div></div>
+            <div class="b3d-face b3d-back"></div><div class="b3d-face b3d-spine"></div><div class="b3d-face b3d-pages"></div><div class="b3d-face b3d-top"></div><div class="b3d-face b3d-bottom"></div>
+          </div>
+        </div></div>
+      </div>
+      <div class="landing-top" aria-hidden="true"></div>
+      <div class="landing-edge"><span>Reading now</span><span>Page 142 of 393</span></div>
+    </div>
 
-    <p>Goodreads does two jobs at once. It is a place to keep track of what you read, and it is a social network built around friends, public reviews and what other people are reading. LibriQ does the first job and leaves out the second. If the tracking is what you came for and the network gets in the way, this page explains what changes when you switch, and what you give up.</p>
+    <div class="legal-room">
+      <nav class="legal-contents" aria-label="On this page"><a href="#your-books-on-a-3d-shelf">Your books on a 3D shelf</a><a href="#what-goodreads-does-better">What Goodreads does better</a><a href="#what-libriq-does-differently">What LibriQ does differently</a><a href="#moving-your-library-over">Moving your library over</a><a href="#using-both">Using both</a><a href="#questions">Questions</a></nav>
+      <article class="legal-sheet">
+    <p>Goodreads does two jobs at once. It is a place to keep track of what you read, and it is a social network built around friends, public reviews and what other people are reading. If the tracking is what you came for and the network gets in the way, this page explains what changes when you switch, and what you give up.</p>
 
-    <h2>Your books on a 3D shelf</h2>
-    <p>Switch your library to the bookshelf layout and your books stand spine out, thicker when they have more pages. Point at one to pull it out and see the cover. You can fill the shelf from your Goodreads export.</p>
+    <h2 id="your-books-on-a-3d-shelf">Your books on a 3D shelf</h2>
+    <p>In LibriQ your books stand spine out on shelves, thicker when they have more pages. Click or tap one to take it off the shelf and see the cover. You can fill the shelves from your Goodreads export.</p>
 
-    <h2>What Goodreads does better</h2>
+    <h2 id="what-goodreads-does-better">What Goodreads does better</h2>
     <p>It is worth being clear about this first, because it decides whether switching makes sense for you.</p>
     <ul>
       <li><strong>Community.</strong> Goodreads has a very large user base. If you like seeing what friends are reading, following reviewers or joining groups, LibriQ has nothing to offer there. It has no followers, no friend activity and no public reviews.</li>
@@ -99,30 +135,30 @@
       <li><strong>Its own catalogue.</strong> Goodreads has its own book database and editions. LibriQ finds books through Open Library and Google Books, so a very obscure edition may need adding by hand.</li>
     </ul>
 
-    <h2>What LibriQ does differently</h2>
+    <h2 id="what-libriq-does-differently">What LibriQ does differently</h2>
     <ul>
       <li><strong>No ads and no feed.</strong> Nothing in the app is paid placement, and the home screen shows your own reading, not other people's.</li>
       <li><strong>Private by default.</strong> There is no public profile. Your library, ratings, notes and quotes are visible only to you. The <a href="./private-reading-tracker.html">private reading tracker</a> page lists exactly what is and is not stored.</li>
       <li><strong>Goals and streaks built in.</strong> Set a yearly goal, see whether you are on track, and keep a daily reading streak. <a href="./reading-goals-tracker.html">How goals and streaks work</a>.</li>
       <li><strong>Your highlights next to your books.</strong> Kindle highlights and notes become quotes on the matching book. <a href="./kindle-highlights.html">Importing Kindle highlights</a>.</li>
       <li><strong>It works offline.</strong> Installed as an app, LibriQ keeps working without a connection and syncs when you are back online.</li>
-      <li><strong>Your data leaves when you do.</strong> You can export your whole library as a JSON file from Settings, and deleting your account removes your data from our servers.</li>
+      <li><strong>Your data leaves when you do.</strong> You can save your whole library as a JSON file from Settings, and deleting your account removes your data from our servers.</li>
     </ul>
     <p>LibriQ does ask for an account. That is how it syncs your library between your phone and your computer and keeps a backup if a device is lost. You can sign up with an email address or with Google.</p>
 
-    <h2>Moving your library over</h2>
+    <h2 id="moving-your-library-over">Moving your library over</h2>
     <ol>
       <li>Export your library from Goodreads. In <strong>My Books</strong>, choose <strong>Import and export</strong>, then <strong>Export Library</strong>, and download the CSV file.</li>
-      <li>In LibriQ, open <strong>Settings</strong>, then <strong>Export / Import</strong>, and choose <strong>Import Goodreads CSV</strong>.</li>
+      <li>In LibriQ, open <strong>Settings</strong>, then <strong>Import and export</strong>, and choose <strong>Import from Goodreads</strong>.</li>
       <li>Check the preview and confirm. Shelves, star ratings, reviews and read dates come across, and books you already added are skipped.</li>
     </ol>
     <p>The export is a copy. Nothing on Goodreads changes when you import, so you can try LibriQ for a month and keep your Goodreads account exactly as it is. The full walkthrough is on the <a href="./goodreads-import.html">Goodreads import</a> page.</p>
 
-    <h2>Using both</h2>
+    <h2 id="using-both">Using both</h2>
     <p>Some readers keep Goodreads for the social side and use a private tracker for their own record. The import is one-way and repeatable: export again whenever you like and LibriQ adds only the books it has not seen. If you decide to leave Goodreads altogether, you will already have your history in LibriQ.</p>
 
     <section class="faq" id="faq">
-      <h2>Questions</h2>
+      <h2 id="questions">Questions</h2>
       <h3>Is LibriQ a replacement for Goodreads?</h3>
       <p>For tracking your own reading, yes. For the social side, no. LibriQ has no friends, feed or public reviews, so if you rely on those you may want to keep Goodreads alongside it.</p>
       <h3>Will I lose my Goodreads data if I switch?</h3>
@@ -132,12 +168,24 @@
       <h3>What do I need to sign up?</h3>
       <p>An email address or a Google account. LibriQ needs an account to sync your library between devices and to keep a backup.</p>
     </section>
+      </article>
+    </div>
 
-    <p><a href="./">Start your library on LibriQ</a></p>
-
-    <footer class="legal-footer">
-      <a href="./">Open LibriQ</a><a href="./goodreads-import.html">Goodreads import</a><a href="./private-reading-tracker.html">No ads, no feed</a><a href="./reading-goals-tracker.html">Goals and streaks</a><a href="./privacy.html">Privacy</a>
-    </footer>
+    <section class="landing-more" aria-labelledby="more">
+      <div class="landing-start">
+        <h2 id="more">Your first book is a search away</h2>
+        <a class="landing-btn" href="./">Start your library on LibriQ</a>
+      </div>
+      <nav class="landing-pile" aria-label="More about LibriQ">
+          <a class="landing-lying" href="./goodreads-import.html" style="--w:94%;--c:#0b6f81;--t:#f6f0e4">Bring your Goodreads library</a>
+          <a class="landing-lying" href="./kindle-highlights.html" style="--w:88%;--c:#ceb573;--t:#2b2001">Bring your Kindle highlights</a>
+          <a class="landing-lying" href="./private-reading-tracker.html" style="--w:76%;--c:#8c2f45;--t:#f6f0e4">No ads, no feed</a>
+          <a class="landing-lying" href="./reading-goals-tracker.html" style="--w:82%;--c:#287445;--t:#f6f0e4">Goals and streaks</a>
+      </nav>
+    </section>
+    <div class="landing-top" aria-hidden="true"></div>
+    <div class="landing-edge"><span>More about LibriQ</span></div>
   </main>
+  <footer class="legal-footer"><a href="./privacy.html">Privacy Policy</a><a href="./terms.html">Terms of Service</a><a href="mailto:support@libriq.app">support@libriq.app</a></footer>
 </body>
 </html>

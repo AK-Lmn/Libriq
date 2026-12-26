@@ -64,3 +64,37 @@ test('the home page and the sibling pages reach the new pages', async () => {
     assert.ok(sibling.includes(`href="./${page}.html"`), `private tracker page links to ${page}`);
   }
 });
+
+test('the directions use the names the app uses', async () => {
+  const settings = await read('frontend/js/features/settings/settingsView.js');
+  const insights = await read('frontend/js/features/insights/insightsView.js');
+  const directions = {
+    'goodreads-import': [['Import and export', settings], ['Import from Goodreads', settings]],
+    'goodreads-alternative': [['Import and export', settings], ['Import from Goodreads', settings]],
+    'kindle-highlights': [['Import and export', settings], ['Import from Kindle', settings]],
+    'reading-goals-tracker': [['Set a goal', insights], ['Month by month', insights], ['Since you started', insights]],
+  };
+  for (const [page, names] of Object.entries(directions)) {
+    const html = await read(`frontend/${page}.html`);
+    for (const [name, source] of names) {
+      assert.ok(source.includes(name), `the app still says "${name}"`);
+      assert.ok(html.includes(name), `${page} says "${name}"`);
+    }
+  }
+  for (const page of [...PAGES, 'index']) {
+    const html = await read(`frontend/${page}.html`);
+    assert.doesNotMatch(html, /bookshelf layout|Export \/ Import|Did Not Finish|top authors|authors you return to|Goodreads CSV<|Kindle Clippings</i, `${page} describes the app as it is now`);
+  }
+});
+
+test('the contents list on each page matches its headings', async () => {
+  for (const page of PAGES) {
+    const html = await read(`frontend/${page}.html`);
+    const contents = html.match(/<nav class="legal-contents"[\s\S]*?<\/nav>/)?.[0] || '';
+    const links = [...contents.matchAll(/href="#([^"]+)">([^<]+)</g)].map(match => match.slice(1));
+    const sheet = html.match(/<article class="legal-sheet">[\s\S]*?<\/article>/)?.[0] || '';
+    const headings = [...sheet.matchAll(/<h2 id="([^"]+)">([^<]+)</g)].map(match => match.slice(1));
+    assert.ok(headings.length >= 5, `${page} has headings`);
+    assert.deepEqual(links, headings, page);
+  }
+});

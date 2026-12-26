@@ -4,7 +4,7 @@
 
 ## What it does
 
-- Track books as Reading, Want to Read, Finished or Did Not Finish, with progress, ratings, notes and quotes
+- Track books as Reading now, Want to read, Finished or Set aside, with progress, ratings, notes and quotes
 - Import a Goodreads CSV export and Kindle "My Clippings.txt" highlights
 - Yearly reading goals, streaks and reading statistics
 - Recommendations drawn from the reader's own library

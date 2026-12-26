@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="./css/reset.css" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/legal.css" />
+  <link rel="stylesheet" href="./css/landing.css" />
+  <link rel="stylesheet" href="./css/components/book-3d.css" />
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -78,17 +80,38 @@
   ]
 }
   </script>
-  <script type="module" src="./js/legal.js"></script>
+  <script src="./js/legal.js"></script>
   <script type="module" src="./js/analytics.js"></script>
 </head>
-<body>
+<body class="public" data-room="amber">
+  <header class="legal-top"><a class="legal-brand" href="./">LibriQ</a><a class="legal-link" href="./">Sign in</a></header>
   <main class="legal">
-    <a class="legal-brand" href="./"><img src="./assets/icons/icon.svg" alt="" /> LibriQ</a>
-    <h1>Import your Kindle highlights</h1>
+    <div class="landing-hero">
+      <div class="landing-words">
+        <h1>Import your Kindle highlights</h1>
+        <p>Your Kindle keeps every highlight in a file called My Clippings.txt. LibriQ saves each one as a quote on the book it came from.</p>
+        <a class="landing-btn" href="./">Start your library on LibriQ</a>
+      </div>
+      <div class="landing-scene" role="img" aria-label="Pride and Prejudice on a shelf, with a card beside it that holds a line highlighted on a Kindle.">
+        <div class="landing-book" style="--i:0"><div class="book-3d" data-fluid="true" style="--b3d-r:0.14;--b3d-read:0.02;--b3d-from:#7a3b1c;--b3d-to:#43200e">
+          <div class="b3d-shadow"></div>
+          <div class="book-3d-object">
+            <div class="b3d-face b3d-front"><div class="landing-cover"><b>Pride and Prejudice</b><i>Jane Austen</i></div></div>
+            <div class="b3d-face b3d-back"></div><div class="b3d-face b3d-spine"></div><div class="b3d-face b3d-pages"></div><div class="b3d-face b3d-top"></div><div class="b3d-face b3d-bottom"></div>
+          </div>
+        </div></div>
+        <div class="landing-card"><q><mark>It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.</mark></q><span>Page 5</span></div>
+      </div>
+      <div class="landing-top" aria-hidden="true"></div>
+      <div class="landing-edge"><span>Quotes</span><span>From My Clippings.txt</span></div>
+    </div>
 
-    <p>Every time you highlight a passage or add a note on a Kindle, it is written to a plain text file on the device called <code>My Clippings.txt</code>. LibriQ can read that file and save each highlight and note as a quote on the book it came from, so the lines you marked live next to your progress and your own notes.</p>
+    <div class="legal-room">
+      <nav class="legal-contents" aria-label="On this page"><a href="#find-my-clippings-txt">Find My Clippings.txt</a><a href="#import-it-into-libriq">Import it into LibriQ</a><a href="#what-gets-imported">What gets imported</a><a href="#what-the-file-looks-like">What the file looks like</a><a href="#finding-your-quotes-afterwards">Finding your quotes afterwards</a><a href="#reading-in-the-kindle-app-instead">Reading in the Kindle app instead?</a><a href="#using-your-quotes">Using your quotes</a><a href="#coming-from-goodreads">Coming from Goodreads?</a><a href="#questions">Questions</a></nav>
+      <article class="legal-sheet">
+    <p>Every time you highlight a passage or add a note on a Kindle, it is written to a plain text file on the device. LibriQ reads that file, so the lines you marked live next to your progress and your own notes.</p>
 
-    <h2>Find My Clippings.txt</h2>
+    <h2 id="find-my-clippings-txt">Find My Clippings.txt</h2>
     <ol>
       <li>Connect your Kindle to a computer with a USB cable.</li>
       <li>Open the Kindle drive and the <strong>documents</strong> folder.</li>
@@ -96,15 +119,15 @@
     </ol>
     <p>The file covers every book you have highlighted on that Kindle, so one import can bring in years of reading at once.</p>
 
-    <h2>Import it into LibriQ</h2>
+    <h2 id="import-it-into-libriq">Import it into LibriQ</h2>
     <ol>
-      <li>Open LibriQ and go to <strong>Settings</strong>, then <strong>Export / Import</strong>.</li>
-      <li>Choose <strong>Import Kindle Clippings</strong> and select the file.</li>
+      <li>Open LibriQ and go to <strong>Settings</strong>, then <strong>Import and export</strong>.</li>
+      <li>Choose <strong>Import from Kindle</strong> and select the file.</li>
       <li>Check the preview, then confirm.</li>
     </ol>
     <p>The preview is read-only. It lists the books and clippings LibriQ found before anything changes in your library.</p>
 
-    <h2>What gets imported</h2>
+    <h2 id="what-gets-imported">What gets imported</h2>
     <ul>
       <li><strong>Highlights</strong> become quotes on the matching book.</li>
       <li><strong>Notes</strong> you typed on the Kindle come across too.</li>
@@ -112,23 +135,23 @@
     </ul>
     <p>Bookmarks are skipped, since they don't contain any text. The file is read in your browser and only the clippings you import are saved to your account.</p>
 
-    <h2>What the file looks like</h2>
+    <h2 id="what-the-file-looks-like">What the file looks like</h2>
     <p>Each entry in <code>My Clippings.txt</code> starts with the book title and author, then a line with the kind of clipping, its location and the date, then the text itself. Entries are separated by a row of equals signs. LibriQ groups the entries by book, so a long file becomes one set of quotes per title instead of one long list.</p>
 
-    <h2>Finding your quotes afterwards</h2>
-    <p>Every imported highlight appears on its book's details page. The Quotes page collects the passages you have saved from all your books in one place, so a line you marked two years ago is still easy to find when you want it again.</p>
+    <h2 id="finding-your-quotes-afterwards">Finding your quotes afterwards</h2>
+    <p>Every imported highlight appears on its book's details page. Quotes, under My library, collects the passages you have saved from all your books in one place, so a line you marked two years ago is still easy to find when you want it again.</p>
 
-    <h2>Reading in the Kindle app instead?</h2>
+    <h2 id="reading-in-the-kindle-app-instead">Reading in the Kindle app instead?</h2>
     <p><code>My Clippings.txt</code> only exists on Kindle e-readers. The Kindle apps for phones, tablets and computers keep highlights in your Amazon account instead and don't create this file, so this import works with highlights made on an e-reader.</p>
 
-    <h2>Using your quotes</h2>
-    <p>Quotes show on each book's details page alongside your notes and rating. They sync with the rest of your library between your devices, and they are included when you export a backup from Settings.</p>
+    <h2 id="using-your-quotes">Using your quotes</h2>
+    <p>Quotes show on each book's details page alongside your notes and rating. They sync with the rest of your library between your devices, and they are included when you save your library as a file from Settings.</p>
 
-    <h2>Coming from Goodreads?</h2>
+    <h2 id="coming-from-goodreads">Coming from Goodreads?</h2>
     <p>Import your <a href="./goodreads-import.html">Goodreads library</a> first, then your clippings. The highlights will land on the books you already brought across.</p>
 
     <section class="faq" id="faq">
-      <h2>Questions</h2>
+      <h2 id="questions">Questions</h2>
       <h3>Does this work with the Kindle app on my phone?</h3>
       <p>Not through this file. My Clippings.txt only exists on Kindle e-readers, while the Kindle apps keep your highlights in your Amazon account and do not create it.</p>
       <h3>Does LibriQ connect to my Amazon account?</h3>
@@ -140,12 +163,24 @@
     </section>
 
     <p>Also moving a reading log across? See the <a href="./goodreads-alternative.html">Goodreads comparison</a> and <a href="./reading-goals-tracker.html">how goals and streaks work</a>.</p>
+      </article>
+    </div>
 
-    <p><a href="./">Start your library on LibriQ</a></p>
-
-    <footer class="legal-footer">
-      <a href="./">Open LibriQ</a><a href="./goodreads-import.html">Goodreads import</a><a href="./private-reading-tracker.html">No ads, no feed</a><a href="./privacy.html">Privacy</a>
-    </footer>
+    <section class="landing-more" aria-labelledby="more">
+      <div class="landing-start">
+        <h2 id="more">Your first book is a search away</h2>
+        <a class="landing-btn" href="./">Start your library on LibriQ</a>
+      </div>
+      <nav class="landing-pile" aria-label="More about LibriQ">
+          <a class="landing-lying" href="./goodreads-import.html" style="--w:94%;--c:#0b6f81;--t:#f6f0e4">Bring your Goodreads library</a>
+          <a class="landing-lying" href="./private-reading-tracker.html" style="--w:76%;--c:#8c2f45;--t:#f6f0e4">No ads, no feed</a>
+          <a class="landing-lying" href="./goodreads-alternative.html" style="--w:90%;--c:#2b2f6b;--t:#f6f0e4">LibriQ or Goodreads?</a>
+          <a class="landing-lying" href="./reading-goals-tracker.html" style="--w:82%;--c:#287445;--t:#f6f0e4">Goals and streaks</a>
+      </nav>
+    </section>
+    <div class="landing-top" aria-hidden="true"></div>
+    <div class="landing-edge"><span>More about LibriQ</span></div>
   </main>
+  <footer class="legal-footer"><a href="./privacy.html">Privacy Policy</a><a href="./terms.html">Terms of Service</a><a href="mailto:support@libriq.app">support@libriq.app</a></footer>
 </body>
 </html>

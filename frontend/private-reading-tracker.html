@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="./css/reset.css" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/legal.css" />
+  <link rel="stylesheet" href="./css/landing.css" />
+  <link rel="stylesheet" href="./css/components/book-3d.css" />
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -78,17 +80,38 @@
   ]
 }
   </script>
-  <script type="module" src="./js/legal.js"></script>
+  <script src="./js/legal.js"></script>
   <script type="module" src="./js/analytics.js"></script>
 </head>
-<body>
+<body class="public" data-room="plum">
+  <header class="legal-top"><a class="legal-brand" href="./">LibriQ</a><a class="legal-link" href="./">Sign in</a></header>
   <main class="legal">
-    <a class="legal-brand" href="./"><img src="./assets/icons/icon.svg" alt="" /> LibriQ</a>
-    <h1>A private reading tracker</h1>
+    <div class="landing-hero">
+      <div class="landing-words">
+        <h1>A private reading tracker</h1>
+        <p>LibriQ is only the reading log. It is for keeping track of your own books, at your own pace.</p>
+        <a class="landing-btn" href="./">Create your LibriQ account</a>
+      </div>
+      <div class="landing-scene" role="img" aria-label="One person’s books: three lying in a pile and one standing beside them.">
+        <div class="landing-pile landing-mine"><div class="landing-lying" style="--w:96%;--h:26px;--c:#96bfd0;--t:#14242b;--i:3">The Remains of the Day</div><div class="landing-lying" style="--w:82%;--h:24px;--c:#ceb573;--t:#2b2001;--i:2">Giovanni’s Room</div><div class="landing-lying" style="--w:100%;--h:38px;--c:#444444;--t:#f6f0e4;--i:1">The Goldfinch</div></div>
+        <div class="landing-book" style="--i:5"><div class="book-3d" data-fluid="true" style="--b3d-r:0.16;--b3d-read:0.6;--b3d-from:#8c2f45;--b3d-to:#4a1522">
+          <div class="b3d-shadow"></div>
+          <div class="book-3d-object">
+            <div class="b3d-face b3d-front"><div class="landing-cover"><b>Rebecca</b><i>Daphne du Maurier</i></div></div>
+            <div class="b3d-face b3d-back"></div><div class="b3d-face b3d-spine"></div><div class="b3d-face b3d-pages"></div><div class="b3d-face b3d-top"></div><div class="b3d-face b3d-bottom"></div>
+          </div>
+        </div></div>
+      </div>
+      <div class="landing-top" aria-hidden="true"></div>
+      <div class="landing-edge"><span>Only you can see this shelf</span></div>
+    </div>
 
-    <p>Most book apps are part reading log, part social network. Your shelves become a profile, your ratings feed a recommendation engine, and the home screen fills up with what other people are reading. LibriQ is only the reading log. It is for keeping track of your own books, at your own pace.</p>
+    <div class="legal-room">
+      <nav class="legal-contents" aria-label="On this page"><a href="#what-you-won-t-find">What you won't find</a><a href="#what-it-does">What it does</a><a href="#why-it-asks-for-an-account">Why it asks for an account</a><a href="#your-data-stays-yours">Your data stays yours</a><a href="#if-you-decide-to-leave">If you decide to leave</a><a href="#goals-without-a-leaderboard">Goals without a leaderboard</a><a href="#coming-from-goodreads">Coming from Goodreads?</a><a href="#switching-from-another-app">Switching from another app</a><a href="#questions">Questions</a></nav>
+      <article class="legal-sheet">
+    <p>Most book apps are part reading log, part social network. Your shelves become a profile, your ratings feed a recommendation engine, and the home screen fills up with what other people are reading. LibriQ has no profile to look after, and the only books on your home screen are your own.</p>
 
-    <h2>What you won't find</h2>
+    <h2 id="what-you-won-t-find">What you won't find</h2>
     <ul>
       <li><strong>No ads.</strong> Nothing in the app is paid placement.</li>
       <li><strong>No social feed.</strong> There are no followers, likes or friend activity.</li>
@@ -97,34 +120,34 @@
     </ul>
     <p>Page views are counted with cookieless analytics that don't identify you. The <a href="./privacy.html">Privacy Policy</a> lists exactly what is stored and which services process it.</p>
 
-    <h2>What it does</h2>
+    <h2 id="what-it-does">What it does</h2>
     <ul>
-      <li>Track each book as Reading, Want to Read, Finished or Did Not Finish, with your current page.</li>
+      <li>Keep each book on a shelf: Reading now, Want to read, Finished or Set aside, with your current page.</li>
       <li>Rate books, write private notes, and keep quotes and Kindle highlights.</li>
-      <li>Set a yearly reading goal, keep a daily streak, and see pages read per month, top genres and authors.</li>
+      <li>Set a yearly reading goal, keep a daily streak, and see your books and pages for each month and the genres in your library.</li>
       <li>Get recommendations based on the books already in your library.</li>
     </ul>
 
-    <h2>Why it asks for an account</h2>
+    <h2 id="why-it-asks-for-an-account">Why it asks for an account</h2>
     <p>An account lets LibriQ keep your library in sync between your phone and your computer and back it up if a device is lost. You can sign up with an email address or with Google. Once installed as an app, LibriQ keeps working offline and syncs when you are back online.</p>
 
-    <h2>Your data stays yours</h2>
-    <p>You can export your whole library as a JSON file from Settings at any time. Deleting your library or your account removes it from your devices and from our servers. You don't need to email anyone to ask.</p>
+    <h2 id="your-data-stays-yours">Your data stays yours</h2>
+    <p>You can save your whole library as a JSON file from Settings at any time. Deleting your library or your account removes it from your devices and from our servers. You don't need to email anyone to ask.</p>
 
-    <h2>If you decide to leave</h2>
-    <p>Export a JSON copy of your library from Settings first, then use the delete options in the same place. Deleting your library removes your books, notes, progress and cloud backup. Deleting your account also removes your sign-in. Neither can be undone, which is why the export comes first.</p>
+    <h2 id="if-you-decide-to-leave">If you decide to leave</h2>
+    <p>Save your library as a file from Settings first, then open <strong>Delete my data</strong> in the same place. Deleting your library removes your books, notes, progress and cloud backup. Deleting your account also removes your sign-in. Neither can be undone, which is why the export comes first.</p>
 
-    <h2>Goals without a leaderboard</h2>
+    <h2 id="goals-without-a-leaderboard">Goals without a leaderboard</h2>
     <p>The yearly goal, the daily streak and the statistics are for you alone. Nothing is ranked against other readers, and nothing is shown to anyone else. <a href="./reading-goals-tracker.html">See how goals and streaks work</a>.</p>
 
-    <h2>Coming from Goodreads?</h2>
+    <h2 id="coming-from-goodreads">Coming from Goodreads?</h2>
     <p>If you want the reading log without the social network, the <a href="./goodreads-alternative.html">Goodreads comparison</a> covers what you keep, what you give up and how the move works.</p>
 
-    <h2>Switching from another app</h2>
+    <h2 id="switching-from-another-app">Switching from another app</h2>
     <p>If you are coming from Goodreads, you can <a href="./goodreads-import.html">import your Goodreads library</a> with your shelves, ratings and reviews. Kindle readers can <a href="./kindle-highlights.html">import their highlights</a> from My Clippings.txt.</p>
 
     <section class="faq" id="faq">
-      <h2>Questions</h2>
+      <h2 id="questions">Questions</h2>
       <h3>Does LibriQ show ads?</h3>
       <p>No. There is no advertising and no paid placement in the app, and your reading history is not sold or shared for marketing.</p>
       <h3>Is my library public?</h3>
@@ -134,12 +157,24 @@
       <h3>Can I take my data with me?</h3>
       <p>Yes. You can export your whole library as a JSON file from Settings at any time, and deleting your account removes your data from our servers.</p>
     </section>
+      </article>
+    </div>
 
-    <p><a href="./">Create your LibriQ account</a></p>
-
-    <footer class="legal-footer">
-      <a href="./">Open LibriQ</a><a href="./goodreads-import.html">Goodreads import</a><a href="./kindle-highlights.html">Kindle highlights</a><a href="./goodreads-alternative.html">Goodreads alternative</a><a href="./reading-goals-tracker.html">Goals and streaks</a><a href="./terms.html">Terms</a>
-    </footer>
+    <section class="landing-more" aria-labelledby="more">
+      <div class="landing-start">
+        <h2 id="more">Your first book is a search away</h2>
+        <a class="landing-btn" href="./">Create your LibriQ account</a>
+      </div>
+      <nav class="landing-pile" aria-label="More about LibriQ">
+          <a class="landing-lying" href="./goodreads-import.html" style="--w:94%;--c:#0b6f81;--t:#f6f0e4">Bring your Goodreads library</a>
+          <a class="landing-lying" href="./kindle-highlights.html" style="--w:88%;--c:#ceb573;--t:#2b2001">Bring your Kindle highlights</a>
+          <a class="landing-lying" href="./goodreads-alternative.html" style="--w:90%;--c:#2b2f6b;--t:#f6f0e4">LibriQ or Goodreads?</a>
+          <a class="landing-lying" href="./reading-goals-tracker.html" style="--w:82%;--c:#287445;--t:#f6f0e4">Goals and streaks</a>
+      </nav>
+    </section>
+    <div class="landing-top" aria-hidden="true"></div>
+    <div class="landing-edge"><span>More about LibriQ</span></div>
   </main>
+  <footer class="legal-footer"><a href="./privacy.html">Privacy Policy</a><a href="./terms.html">Terms of Service</a><a href="mailto:support@libriq.app">support@libriq.app</a></footer>
 </body>
 </html>

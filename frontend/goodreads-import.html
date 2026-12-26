@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="./css/reset.css" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/legal.css" />
+  <link rel="stylesheet" href="./css/landing.css" />
+  <link rel="stylesheet" href="./css/components/book-3d.css" />
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -44,7 +46,7 @@
       "name": "Are my read dates kept?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. The date you finished a book is kept, so it counts in the right month on the statistics page and towards your yearly goal."
+        "text": "Yes. The date you finished a book is kept, so it counts in the right month in Insights and towards your yearly goal."
       }
     },
     {
@@ -78,20 +80,41 @@
   ]
 }
   </script>
-  <script type="module" src="./js/legal.js"></script>
+  <script src="./js/legal.js"></script>
   <script type="module" src="./js/analytics.js"></script>
 </head>
-<body>
+<body class="public" data-room="teal">
+  <header class="legal-top"><a class="legal-brand" href="./">LibriQ</a><a class="legal-link" href="./">Sign in</a></header>
   <main class="legal">
-    <a class="legal-brand" href="./"><img src="./assets/icons/icon.svg" alt="" /> LibriQ</a>
-    <h1>Import your Goodreads library</h1>
+    <div class="landing-hero">
+      <div class="landing-words">
+        <h1>Import your Goodreads library</h1>
+        <p>LibriQ reads the file Goodreads lets you export and puts your books on your own shelves, with your stars and your reviews.</p>
+        <a class="landing-btn" href="./">Start your library on LibriQ</a>
+      </div>
+      <div class="landing-scene" role="img" aria-label="A shelf of finished books standing spine out. The longer the book, the thicker its spine. One has been pulled out to show its cover.">
+        <div class="landing-spines"><div class="landing-spine" style="--w:34px;--h:112px;--c:#444444;--t:#f6f0e4;--i:0"><span>Pachinko</span></div><div class="landing-spine" style="--w:24px;--h:104px;--c:#e8dcc4;--t:#252118;--i:1"><span>Beloved</span></div><div class="landing-spine" style="--w:28px;--h:110px;--c:#8c2f45;--t:#f6f0e4;--i:2"><span>Atonement</span></div><div class="landing-spine" style="--w:46px;--h:120px;--c:#287445;--t:#f6f0e4;--i:3"><span>Middlemarch</span></div><div class="landing-spine" style="--w:28px;--h:116px;--c:#ceb573;--t:#2b2001;--i:4"><span>Educated</span></div><div class="landing-spine landing-wide" style="--w:38px;--h:118px;--c:#5b3f8f;--t:#f6f0e4;--i:5"><span>The Overstory</span></div><div class="landing-spine landing-wide" style="--w:23px;--h:106px;--c:#96bfd0;--t:#14242b;--i:6"><span>Normal People</span></div><div class="landing-spine landing-wide" style="--w:26px;--h:109px;--c:#9f4229;--t:#f6f0e4;--i:7"><span>Yellowface</span></div></div>
+        <div class="landing-book" style="--i:9"><div class="book-3d" data-fluid="true" style="--b3d-r:0.2;--b3d-read:0;--b3d-from:#8a4a22;--b3d-to:#4d2610">
+          <div class="b3d-shadow"></div>
+          <div class="book-3d-object">
+            <div class="b3d-face b3d-front"><div class="landing-cover"><b>Dune</b><i>Frank Herbert</i></div></div>
+            <div class="b3d-face b3d-back"></div><div class="b3d-face b3d-spine"></div><div class="b3d-face b3d-pages"></div><div class="b3d-face b3d-top"></div><div class="b3d-face b3d-bottom"></div>
+          </div>
+        </div></div>
+      </div>
+      <div class="landing-top" aria-hidden="true"></div>
+      <div class="landing-edge"><span>Finished</span><span>From your Goodreads export</span></div>
+    </div>
 
-    <p>If you have years of reading logged on Goodreads, you don't have to start again. LibriQ reads the CSV file Goodreads lets you export and turns it into your LibriQ library: the books, which shelf each one was on, your star ratings and your reviews.</p>
+    <div class="legal-room">
+      <nav class="legal-contents" aria-label="On this page"><a href="#your-books-on-a-3d-shelf">Your books on a 3D shelf</a><a href="#export-your-library-from-goodreads">Export your library from Goodreads</a><a href="#import-it-into-libriq">Import it into LibriQ</a><a href="#what-comes-across">What comes across</a><a href="#after-the-import">After the import</a><a href="#how-books-are-matched">How books are matched</a><a href="#covers-and-details">Covers and details</a><a href="#have-kindle-highlights-too">Have Kindle highlights too?</a><a href="#questions">Questions</a></nav>
+      <article class="legal-sheet">
+    <p>If you have years of reading logged on Goodreads, you don't have to start again. The file you export is a CSV with your books, the shelf each one was on, your star ratings and your reviews, and LibriQ turns it into your library.</p>
 
-    <h2>Your books on a 3D shelf</h2>
-    <p>Once your library is in, you can switch it to the bookshelf layout. Your books stand spine out, and the ones with more pages are thicker, using the page counts in your export. Point at one to pull it out and see the cover, or click it to open its details.</p>
+    <h2 id="your-books-on-a-3d-shelf">Your books on a 3D shelf</h2>
+    <p>Once they are in, your books stand spine out on shelves for what you are reading, want to read and have finished. The ones with more pages are thicker, using the page counts in your export. Click or tap one and it comes off the shelf, so you can see its cover and open its details. If you would rather see covers all along the shelf, choose that under Arrange.</p>
 
-    <h2>Export your library from Goodreads</h2>
+    <h2 id="export-your-library-from-goodreads">Export your library from Goodreads</h2>
     <ol>
       <li>Sign in to Goodreads on a computer and open <strong>My Books</strong>.</li>
       <li>Choose <strong>Import and export</strong>, then <strong>Export Library</strong>.</li>
@@ -99,53 +122,65 @@
     </ol>
     <p>The file stays on your device. LibriQ reads it in your browser and only saves the books you go on to import.</p>
 
-    <h2>Import it into LibriQ</h2>
+    <h2 id="import-it-into-libriq">Import it into LibriQ</h2>
     <ol>
-      <li>Open LibriQ and go to <strong>Settings</strong>, then <strong>Export / Import</strong>.</li>
-      <li>Choose <strong>Import Goodreads CSV</strong> and select the file.</li>
+      <li>Open LibriQ and go to <strong>Settings</strong>, then <strong>Import and export</strong>.</li>
+      <li>Choose <strong>Import from Goodreads</strong> and select the file.</li>
       <li>Review the preview, then confirm.</li>
     </ol>
     <p>The preview shows how many books will be added, how many are finished, in progress or on your to-read list, and how many have ratings or reviews. Nothing is saved until you confirm.</p>
 
-    <h2>What comes across</h2>
+    <h2 id="what-comes-across">What comes across</h2>
     <ul>
-      <li><strong>Shelves.</strong> Read becomes Finished, currently-reading becomes Reading, and did-not-finish (or dnf) becomes Did Not Finish. Every other shelf, including to-read, becomes Want to Read.</li>
+      <li><strong>Shelves.</strong> Read becomes Finished, currently-reading becomes Reading now, and did-not-finish (or dnf) becomes Set aside. Every other shelf, including to-read, becomes Want to read.</li>
       <li><strong>Ratings and reviews.</strong> Your stars and the text of your reviews are kept with each book.</li>
       <li><strong>Duplicates.</strong> If a book is already in your LibriQ library, matched by ISBN or by title and author, it is skipped rather than added twice.</li>
     </ul>
 
-    <h2>After the import</h2>
-    <p>Imported books behave like any other: update your page, add notes and quotes, or move a book to another shelf. Finished books count towards your yearly goal and show up in your statistics. If you are signed in on more than one device, the library syncs to all of them.</p>
-    <p>Before a large import, export a backup of your current library from Settings. It takes a second and gives you a copy to go back to.</p>
+    <h2 id="after-the-import">After the import</h2>
+    <p>Imported books behave like any other: update your page, add notes and quotes, or move a book to another shelf. Finished books count towards your yearly goal and show up in Insights, next to your goal. If you are signed in on more than one device, the library syncs to all of them.</p>
+    <p>Before a large import, save your current library as a file from Settings. It takes a second and gives you a copy to go back to.</p>
 
-    <h2>How books are matched</h2>
+    <h2 id="how-books-are-matched">How books are matched</h2>
     <p>LibriQ compares each row of the export with your library by ISBN or by title and author. A book that is already there is not added a second time. If it is there without a finish date and the export has a read date, the date is filled in. For books marked as read but with no read date, LibriQ uses the date you added the book to Goodreads, so they still count in your statistics.</p>
 
-    <h2>Covers and details</h2>
+    <h2 id="covers-and-details">Covers and details</h2>
     <p>The export carries page counts, publishers and publication years, and LibriQ keeps them. Covers and descriptions are not in the file, so LibriQ fetches them from Open Library and Google Books when it finds a match. A book with no match shows a plain typeset cover until you add one.</p>
 
-    <h2>Have Kindle highlights too?</h2>
+    <h2 id="have-kindle-highlights-too">Have Kindle highlights too?</h2>
     <p>You can <a href="./kindle-highlights.html">import your Kindle highlights</a> as well, and they will attach to the same books.</p>
 
     <section class="faq" id="faq">
-      <h2>Questions</h2>
+      <h2 id="questions">Questions</h2>
       <h3>Does importing change anything on Goodreads?</h3>
       <p>No. The export is a copy of your library and LibriQ never connects to your Goodreads account. Nothing on Goodreads changes or is deleted, so you can keep using both.</p>
       <h3>Can I import more than once?</h3>
       <p>Yes. Books already in your LibriQ library are skipped, so importing a newer export adds only the books that are new.</p>
       <h3>Are my read dates kept?</h3>
-      <p>Yes. The date you finished a book is kept, so it counts in the right month on the statistics page and towards your yearly goal.</p>
+      <p>Yes. The date you finished a book is kept, so it counts in the right month in Insights and towards your yearly goal.</p>
       <h3>Is my Goodreads file uploaded anywhere?</h3>
       <p>No. LibriQ reads the file in your browser, and only the books you confirm in the preview are saved to your account.</p>
     </section>
 
     <p>Thinking about leaving Goodreads for good? See <a href="./goodreads-alternative.html">how LibriQ compares</a>, or <a href="./reading-goals-tracker.html">how goals and streaks work</a>.</p>
+      </article>
+    </div>
 
-    <p><a href="./">Start your library on LibriQ</a></p>
-
-    <footer class="legal-footer">
-      <a href="./">Open LibriQ</a><a href="./kindle-highlights.html">Kindle highlights</a><a href="./goodreads-alternative.html">Goodreads alternative</a><a href="./private-reading-tracker.html">No ads, no feed</a><a href="./privacy.html">Privacy</a>
-    </footer>
+    <section class="landing-more" aria-labelledby="more">
+      <div class="landing-start">
+        <h2 id="more">Your first book is a search away</h2>
+        <a class="landing-btn" href="./">Start your library on LibriQ</a>
+      </div>
+      <nav class="landing-pile" aria-label="More about LibriQ">
+          <a class="landing-lying" href="./kindle-highlights.html" style="--w:88%;--c:#ceb573;--t:#2b2001">Bring your Kindle highlights</a>
+          <a class="landing-lying" href="./private-reading-tracker.html" style="--w:76%;--c:#8c2f45;--t:#f6f0e4">No ads, no feed</a>
+          <a class="landing-lying" href="./goodreads-alternative.html" style="--w:90%;--c:#2b2f6b;--t:#f6f0e4">LibriQ or Goodreads?</a>
+          <a class="landing-lying" href="./reading-goals-tracker.html" style="--w:82%;--c:#287445;--t:#f6f0e4">Goals and streaks</a>
+      </nav>
+    </section>
+    <div class="landing-top" aria-hidden="true"></div>
+    <div class="landing-edge"><span>More about LibriQ</span></div>
   </main>
+  <footer class="legal-footer"><a href="./privacy.html">Privacy Policy</a><a href="./terms.html">Terms of Service</a><a href="mailto:support@libriq.app">support@libriq.app</a></footer>
 </body>
 </html>

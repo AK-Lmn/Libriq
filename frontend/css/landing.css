@@ -1,0 +1,103 @@
+/* The five feature pages: each opens on an oak shelf that shows what it is about, and ends with
+   the other pages lying in a pile. Room, paper and type are in legal.css, the turning book is in
+   components/book-3d.css. */
+.landing-hero { position: relative; overflow: hidden; }
+.landing-words { position: relative; z-index: 2; padding: 20px var(--side) 0; }
+.landing-words p { max-width: 46ch; margin-top: 14px; color: var(--soft); font: 400 17px/1.55 var(--font-sans); text-wrap: pretty; }
+.landing-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; margin-top: 22px; padding: 10px 24px; border-radius: 10px; background: var(--ink); color: var(--wall); font: 600 16px/1.2 var(--font-sans); transition: transform 160ms ease-out; }
+[data-theme="light"] .landing-btn { color: #fffdf8; }
+.landing-btn:active { transform: scale(0.98); }
+
+/* The shelf: what stands on it, the top seen from above, and the front edge with its words. */
+.landing-scene { --book: 128px; position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; min-height: 232px; margin-bottom: -10px; padding: 32px var(--side) 0; }
+.landing-scene::before { content: ''; position: absolute; z-index: -1; inset: 0 50% 0 auto; width: min(620px, 130vw); transform: translateX(50%); background: radial-gradient(50% 56% at 50% 60%, var(--glow), transparent); pointer-events: none; }
+.landing-top { height: 20px; background: var(--oak-top); clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%); }
+.landing-edge { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 34px; margin-bottom: 40px; padding: 4px var(--side); background: linear-gradient(var(--bar-edge) 0 1px, transparent 1px), linear-gradient(var(--bar-lit), var(--bar-wood)); box-shadow: 0 10px 18px -4px var(--oak-shadow); color: var(--bar-ink); font: 600 14.5px/1.3 var(--font-sans); }
+
+/* A book standing cover out. The back ones stand further in. */
+.landing-book { flex: none; width: var(--book); }
+.landing-book .book-3d { --b3d-tilt: -3deg; --b3d-angle: -24deg; }
+.landing-book--back { --book: 96px; margin-bottom: 8px; filter: brightness(0.82); }
+.landing-cover { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; height: 100%; padding: 12% 10%; background: linear-gradient(160deg, var(--b3d-from), var(--b3d-to)); color: #f3f1ea; }
+.landing-cover b { font: 400 clamp(12px, 12cqw, 24px)/1.2 var(--font-serif); text-wrap: balance; }
+.landing-cover i { font: 500 clamp(10px, 6.4cqw, 13px)/1.3 var(--font-sans); opacity: 0.82; }
+
+/* Spines: --w and --h are the book's own size, --c its colour, --t its title's. */
+.landing-spines { display: flex; align-items: flex-end; gap: 1px; min-width: 0; }
+.landing-spine { display: flex; flex: none; justify-content: center; width: var(--w); height: var(--h); padding: 14px 0; overflow: hidden; border-radius: 2px 2px 0 0; background: linear-gradient(transparent 6px, color-mix(in srgb, var(--t, #f6f0e4) 55%, transparent) 6px 7px, transparent 7px calc(100% - 7px), color-mix(in srgb, var(--t, #f6f0e4) 55%, transparent) calc(100% - 7px) calc(100% - 6px), transparent calc(100% - 6px)), linear-gradient(90deg, rgba(0, 0, 0, 0.24), transparent 16% 78%, rgba(0, 0, 0, 0.28)), var(--c); color: var(--t, #f6f0e4); }
+.landing-spine span { overflow: hidden; font: 500 12.5px/1.2 var(--font-sans); text-overflow: ellipsis; white-space: nowrap; writing-mode: vertical-rl; }
+.landing-place { flex: none; width: 30px; height: 118px; margin-left: 3px; border: 1.5px dashed color-mix(in srgb, var(--ink) 50%, transparent); border-bottom: 0; border-radius: 3px 3px 0 0; }
+
+/* Lying books: decoration on a shelf, or the links at the end of the page. */
+.landing-pile { display: flex; flex-direction: column; align-items: flex-start; }
+.landing-mine { width: 186px; margin-right: 6px; }
+.landing-mine .landing-lying { width: var(--w); height: var(--h); padding: 0 16px; font: 500 12.5px/1.2 var(--font-serif); white-space: nowrap; }
+.landing-lying { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; padding: 0 22px; border-radius: 2px 1px 1px 2px; background: linear-gradient(90deg, transparent 8px, color-mix(in srgb, var(--t, #f6f0e4) 55%, transparent) 8px 9px, transparent 9px calc(100% - 9px), color-mix(in srgb, var(--t, #f6f0e4) 55%, transparent) calc(100% - 9px) calc(100% - 8px), transparent calc(100% - 8px)), linear-gradient(rgba(255, 255, 255, 0.14), transparent 22% 74%, rgba(0, 0, 0, 0.26)), var(--c); color: var(--t, #f6f0e4); }
+
+/* A highlight, copied onto a card that leans on the shelf. */
+.landing-card { position: relative; z-index: 1; flex: 0 1 250px; margin: 0 0 4px -6px; padding: 16px 16px 14px; border-radius: 3px; background: var(--paper); box-shadow: 0 4px 12px var(--oak-shadow); transform: rotate(1.6deg); transform-origin: 0 100%; }
+.landing-card q { color: var(--paper-ink); font: italic 400 16px/1.6 var(--font-serif); quotes: none; }
+.landing-card mark { padding: 2px 0; background: #f3d67c; color: #2b2117; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.landing-card span { display: block; margin-top: 8px; color: var(--paper-soft); font: 400 13.5px/1.4 var(--font-sans); }
+
+/* The end: start, or pick another page off the pile. */
+.landing-more { padding: 0 var(--side); }
+.landing-more h2 { color: var(--ink); font: 500 26px/1.25 var(--font-serif); letter-spacing: -0.3px; text-wrap: balance; }
+.landing-more .landing-pile { position: relative; z-index: 1; width: 100%; max-width: 440px; margin: 32px 0 -10px; }
+.landing-more .landing-lying { width: var(--w); min-height: 48px; font: 500 16px/1.25 var(--font-serif); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.landing-more + .landing-top + .landing-edge { margin-bottom: 20px; }
+.public .landing-lying:focus-visible { position: relative; outline: 2px solid var(--ink); outline-offset: 2px; }
+
+@media (min-width: 900px) {
+  .landing-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); padding-top: 8px; }
+  .landing-words { align-self: center; padding: 24px 40px 40px max(20px, calc((100vw - 1160px) / 2)); }
+  .landing-words p { font-size: 18px; }
+  .landing-scene { --book: 232px; min-height: 440px; padding: 48px max(20px, calc((100vw - 1160px) / 2)) 0 0; }
+  .landing-top, .landing-edge { grid-column: 1 / -1; }
+  .landing-edge { margin-bottom: 64px; }
+  .landing-book--back { --book: 172px; }
+  .landing-spine { width: calc(var(--w) * 1.42); height: calc(var(--h) * 1.7); padding: 18px 0; }
+  .landing-spine span { font-size: 14px; }
+  .landing-place { width: 42px; height: 200px; }
+  .landing-card { flex-basis: 320px; margin-bottom: 6px; padding: 24px 24px 20px; }
+  .landing-card q { font-size: 20px; }
+  .landing-card span { font-size: 14.5px; }
+  .landing-mine { width: 300px; margin-right: 12px; }
+  .landing-mine .landing-lying { height: calc(var(--h) * 1.55); padding: 0 26px; font-size: 18px; }
+  .landing-more { display: grid; grid-template-columns: minmax(0, 1fr) 460px; align-items: end; gap: 72px; }
+  .landing-start { align-self: center; padding-bottom: 32px; }
+  .landing-more h2 { font-size: 34px; }
+  .landing-more .landing-pile { max-width: none; margin-top: 0; }
+}
+@media (min-width: 900px) and (max-width: 1179px) {
+  .landing-scene { --book: 160px; min-height: 360px; }
+  .landing-book--back { --book: 120px; }
+  .landing-spine { width: calc(var(--w) * 1.1); height: calc(var(--h) * 1.5); }
+  .landing-place { width: 32px; height: 176px; }
+  .landing-mine { width: 236px; }
+  .landing-mine .landing-lying { padding: 0 20px; font-size: 15px; }
+  .landing-card { flex-basis: 260px; }
+  .landing-more { grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; }
+}
+@media (max-width: 374px) {
+  .landing-scene { --book: 104px; }
+  .landing-book--back { --book: 80px; }
+  .landing-spine { width: calc(var(--w) * 0.86); }
+  .landing-place { width: 25px; }
+  .landing-mine { width: 164px; }
+  .landing-mine .landing-lying { padding: 0 13px; font-size: 11.5px; }
+  .landing-card { padding: 12px; }
+  .landing-card q { font-size: 14px; }
+}
+@media (max-width: 899px) { .landing-wide { display: none; } }
+@media (hover: hover) {
+  .landing-btn:hover { background: color-mix(in srgb, var(--ink) 90%, var(--wall)); }
+  .landing-more .landing-lying:hover { transform: translateX(14px); }
+}
+
+/* On arrival the books are set down, one after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing-scene :is(.landing-book, .landing-spine, .landing-lying) { animation: landing-down 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--i, 0) * 32ms); }
+  @keyframes landing-down { from { translate: 0 -26px; opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .landing-btn, .landing-more .landing-lying { transition: none; } }

@@ -5,7 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const ORIGIN = 'https://www.libriq.app';
 const PAGES = ['goodreads-import', 'kindle-highlights', 'private-reading-tracker', 'goodreads-alternative', 'reading-goals-tracker'];
-const MARKER = '<script type="module" src="./js/legal.js"></script>';
+const MARKER = '<script src="./js/legal.js"></script>';
 
 const text = fragment => fragment
   .replace(/<[^>]+>/g, ' ')
