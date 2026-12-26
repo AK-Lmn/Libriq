@@ -97,7 +97,7 @@ try {
         await page.locator('#actionConfirmationCancel').waitFor();
         if (stage === 2) {
           await page.locator('#actionConfirmationAccept').click();
-          await page.waitForFunction(() => document.getElementById('actionConfirmationTitle')?.textContent === 'Export a safety copy first');
+          await page.waitForFunction(() => document.getElementById('actionConfirmationTitle')?.textContent === 'Save a copy first?');
           await audit(`cloud-${mode}-export-first`);
         }
         await closeConfirmation();
