@@ -5,14 +5,14 @@ export const RELEASE_NOTES_VERSION = '4.8.0';
 export function getReleaseNotes() {
   return {
     title: `What's New in LibriQ v${RELEASE_NOTES_VERSION}`,
-    subtitle: '3D Digital Bookshelf view, refreshed Ribbon Q identity, and UI polish.',
+    subtitle: 'Your books now stand on shelves, and LibriQ has a new icon.',
     sections: [
-      ['3D Digital Bookshelf View', 'Experience your collection like a physical bookcase. Switch seamlessly between the classic cover grid and 3D spine shelves with realistic depth and paper thickness.'],
-      ['Refreshed Brand Identity', 'The Ribbon Q now stands on an oak shelf, like the books in your library, in browser tabs and on your home screen.'],
-      ['Spine Hover Previews', 'Hovering or focusing on any spine brings it forward with an instant floating card showing book cover, author, and reading progress.'],
-      ['Dark & Light Theme Harmony', 'Refined glass tokens and shelf planks adapt naturally between deep OLED dark mode and clean editorial paper light mode.'],
+      ['Your books on shelves', 'Your books now stand spine out. Longer books are thicker. If you’d rather see covers, choose that under Arrange.'],
+      ['A new icon', 'The q stands on an oak shelf, like your books. You’ll see it in your browser tab and on your home screen.'],
+      ['Take a book off the shelf', 'Click or tap a spine to see its cover and open its details.'],
+      ['Light and dark', 'The walls and shelves have a light and a dark look. Choose one in Settings, under Look.'],
     ],
-    note: 'All shelf filters, sorting options, and book details work seamlessly with the new Bookshelf view.',
+    note: 'You can still sort and filter your books as before.',
   };
 }
 

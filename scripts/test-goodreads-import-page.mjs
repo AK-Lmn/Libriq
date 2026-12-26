@@ -116,7 +116,7 @@ assert.match(preview.innerHTML, /No books found/);
 // Test invalid file
 feature.open();
 await modal.emit('change', { target: { matches: () => true, files: [{ text: async () => 'invalid' }] } });
-assert.match(preview.innerHTML, /Could not read this Goodreads CSV/);
+assert.match(preview.innerHTML, /We couldn’t read that file/);
 
 // Parser errors can echo file content; they must render as text.
 feature.open();

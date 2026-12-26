@@ -459,7 +459,7 @@ export const LibriqSyncBeta = (() => {
       }, (err) => {
         lastError = err?.message || String(err || 'unknown');
         console.warn('[LibriQ][Sync] listener error:', err);
-        setState(STATUS.ERROR, 'Sync error. Your local data is safe.');
+        setState(STATUS.ERROR, 'Sync didn’t work this time. Your books are safe on this device.');
         debugLog('listener error', { uid, listenerPath, error: lastError });
       });
     } catch (err) {
@@ -468,7 +468,7 @@ export const LibriqSyncBeta = (() => {
       listenerUnsub = null;
       attachInFlight = false;
       debugLog('listener attach failed', { uid, listenerPath, error: lastError });
-      setState(STATUS.ERROR, 'Sync unavailable. Your local data is safe.');
+      setState(STATUS.ERROR, 'Sync isn’t available right now. Your books are safe on this device.');
       return;
     }
     attachInFlight = false;
@@ -714,7 +714,7 @@ export const LibriqSyncBeta = (() => {
       return;
     }
     if (navigator.onLine === false) {
-      setState(STATUS.PAUSED, 'Saved locally. Will sync when online.');
+      setState(STATUS.PAUSED, 'Saved on this device. It syncs when you’re back online.');
       return;
     }
     uploadAgain = false;
@@ -801,7 +801,7 @@ export const LibriqSyncBeta = (() => {
       });
       console.warn('[LibriQ][Sync] upload failed:', err);
       debugLog('sync write failure', { reason, error: lastError });
-      setState(STATUS.ERROR, 'Saved locally. Will sync when online.');
+      setState(STATUS.ERROR, 'Saved on this device. It syncs when you’re back online.');
     } finally {
       applyingRemoteChanges = false;
       uploadInFlight = false;
@@ -913,7 +913,7 @@ export const LibriqSyncBeta = (() => {
     const { changed, conflicts, books: nextBooks } = result;
     if (!changed) {
       _agreeWith(remoteBooks);
-      if (conflicts > 0) setState(STATUS.CONFLICT, 'Some sync conflicts were kept on this device.', { conflictCount: conflicts });
+      if (conflicts > 0) setState(STATUS.CONFLICT, 'Some books were different on another device. This device’s version stayed.', { conflictCount: conflicts });
       return;
     }
 
@@ -928,7 +928,7 @@ export const LibriqSyncBeta = (() => {
       return;
     }
     _agreeWith(remoteBooks);
-    setState(conflicts > 0 ? STATUS.CONFLICT : STATUS.SYNCED, conflicts > 0 ? 'Some sync conflicts were kept on this device.' : 'Waiting for changes', {
+    setState(conflicts > 0 ? STATUS.CONFLICT : STATUS.SYNCED, conflicts > 0 ? 'Some books were different on another device. This device’s version stayed.' : 'Waiting for changes', {
       conflictCount: conflicts,
       lastSyncedAt: new Date().toISOString(),
     });
@@ -976,7 +976,7 @@ export const LibriqSyncBeta = (() => {
         remoteCount: remoteBooks.length,
       });
       lastRemoteFingerprint = JSON.stringify(localBooks.map(book => [book.id, book.updatedAt, book.deletedAt, book.deviceId]).sort());
-      setState(STATUS.PAUSED, 'Saved locally. Will sync when online.');
+      setState(STATUS.PAUSED, 'Saved on this device. It syncs when you’re back online.');
       scheduleUiRefresh();
       return;
     }
@@ -1096,7 +1096,7 @@ export const LibriqSyncBeta = (() => {
     if (!isEligible()) {
       const offline = Navigation.getSessionPreference?.() === 'offline';
       setState(offline ? STATUS.PAUSED : STATUS.UNAVAILABLE,
-        offline ? 'Offline mode: sync paused' : 'Saved locally. Will sync when online.');
+        offline ? 'Offline mode: sync paused' : 'Saved on this device. It syncs when you’re back online.');
       return;
     }
     queueUpload('local-change');

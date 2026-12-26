@@ -139,7 +139,7 @@ async function performBackup(reason = 'manual', automatic = false) {
   try {
     serialized = JSON.stringify(docData);
   } catch (error) {
-    setStatus(STATUS.FAILED, 'Backup failed: payload could not be serialized.', error);
+    setStatus(STATUS.FAILED, 'Backup didn’t work this time. Your books are safe on this device.', error);
     return false;
   }
   const byteSize = new TextEncoder().encode(serialized).length;
@@ -189,10 +189,10 @@ async function performBackup(reason = 'manual', automatic = false) {
     backupFailureCount += 1;
     if (automatic && backupFailureCount >= MAX_BACKUP_RETRIES) {
       suppressAutoBackupUntil = Date.now() + SIZE_SUPPRESS_MS;
-      setStatus(STATUS.PAUSED, 'Cloud backup paused after repeated failures. Your local data is still safe.', error);
+      setStatus(STATUS.PAUSED, 'Backup is paused because it failed several times. Your books are safe on this device.', error);
       return false;
     }
-    setStatus(STATUS.FAILED, 'Backup failed. Your local data is still safe.', error);
+    setStatus(STATUS.FAILED, 'Backup didn’t work this time. Your books are safe on this device.', error);
     return false;
   } finally {
     manualSaving = false;

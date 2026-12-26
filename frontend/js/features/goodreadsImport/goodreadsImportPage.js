@@ -135,11 +135,11 @@ export function createGoodreadsImportPage({
       return;
     }
     if (typeof file.text !== 'function') {
-      renderError('Could not read the selected file.');
+      renderError('We couldn’t open that file. Try choosing it again.');
       return;
     }
     setState('reading');
-    renderMessage('Reading your Goodreads export…', 'Parsing books, ratings, shelves and reading dates. Nothing has been imported yet.', 'processing');
+    renderMessage('Reading your Goodreads export…', 'Looking for your books, ratings, shelves and dates. Nothing has been added yet.', 'processing');
     try {
       const text = await file.text();
       if (request !== revision) return;
@@ -149,7 +149,7 @@ export function createGoodreadsImportPage({
       }
       const parsed = parseCsv(text);
       if (!parsed?.ok || !Array.isArray(parsed?.books) || parsed.books.length === 0) {
-        renderError(parsed?.error || 'Could not find valid book records in this CSV.');
+        renderError(parsed?.error || 'We couldn’t find any books in that file. Is it the one Goodreads gave you?');
         return;
       }
       const existingBooks = actions.getExistingBooks?.() || [];
@@ -162,7 +162,7 @@ export function createGoodreadsImportPage({
       if (request !== revision) return;
       previewResult = null;
       setContinueEnabled(false);
-      renderError(error?.message || 'Could not parse this Goodreads CSV.');
+      renderError(error?.message || 'We couldn’t read that file. Is it the one Goodreads gave you?');
       actions.previewError?.(error, file);
     }
   }
@@ -197,7 +197,7 @@ export function createGoodreadsImportPage({
         if (request !== revision) return;
         importing = false;
         if (result !== false) {
-          renderMessage('Import complete', 'Your Goodreads books have been added to your private library.', 'complete');
+          renderMessage('Import complete', 'Your Goodreads books are on your shelves.', 'complete');
           close();
         } else {
           renderExecutionError();
@@ -261,7 +261,7 @@ export function createGoodreadsImportPage({
     if (preview) {
       preview.innerHTML = `
         <div class="import-message import-message--error" id="goodreadsImportError" role="alert">
-          <div><h3>Could not complete the import</h3><p>Some books may already have been added. Check your library before retrying.</p></div>
+          <div><h3>The import stopped partway</h3><p>Some books may already be in your library. You can import the file again: books you already have are skipped.</p></div>
         </div>${preview.innerHTML}`;
     }
     setState('error');
@@ -281,12 +281,12 @@ export function createGoodreadsImportPage({
 
   function renderEmpty() {
     setState('empty');
-    renderMessage('No books found', 'The selected file is empty. Choose a populated goodreads_library_export.csv file.', 'empty');
+    renderMessage('No books found', 'That file is empty. Choose the goodreads_library_export.csv file Goodreads gave you.', 'empty');
   }
 
-  function renderError(description = 'Choose a valid Goodreads export CSV and try again.') {
+  function renderError(description = 'Choose the goodreads_library_export.csv file Goodreads gave you.') {
     setState('error');
-    renderMessage('Could not read this Goodreads CSV', description, 'error');
+    renderMessage('We couldn’t read that file', description, 'error');
   }
 
   function renderMessage(title, body, state) {

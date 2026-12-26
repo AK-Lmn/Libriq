@@ -25,9 +25,10 @@ test('social cards use absolute URLs and a large image', async () => {
   assert.equal(meta(html, 'property', 'og:image:height'), '630');
   const image = meta(html, 'property', 'og:image').replace(ORIGIN, 'frontend');
   assert.ok((await stat(new URL(`../${image}`, import.meta.url))).size > 0, 'og image file exists');
-  const description = meta(html, 'name', 'description');
-  assert.equal(meta(html, 'property', 'og:description'), description, 'descriptions match');
-  assert.equal(meta(html, 'name', 'twitter:description'), description);
+  // The search description keeps its search words; shared links open with the tagline.
+  const shared = meta(html, 'property', 'og:description');
+  assert.match(shared, /^A shelf for every book you read\./);
+  assert.equal(meta(html, 'name', 'twitter:description'), shared);
 });
 
 test('JSON-LD describes the app and parses', async () => {

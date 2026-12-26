@@ -266,11 +266,11 @@ export function renderSessionChoicePage() {
         throw Object.assign(new Error('Enter a valid email address.'), { code: 'auth/invalid-email' });
       }
       await LibriqFirebase.sendPasswordResetToEmail(email);
-      Utils.toast('Password reset email sent if an account exists for that address.', 'success');
+      Utils.toast('If that address has an account, we’ve sent it a link.', 'success');
       showSigninMode();
       const statusEl = document.getElementById('sessionAuthStatus');
       if (statusEl) {
-        statusEl.textContent = 'Password reset email sent if an account exists for that address. Check your inbox before signing in.';
+        statusEl.textContent = 'If that address has an account, we’ve sent it a link. Check your inbox.';
         statusEl.hidden = false;
       }
     } catch (err) {
@@ -397,15 +397,15 @@ function getFriendlyAuthError(err, mode = 'signin') {
   if (code.includes('weak-password')) return `Choose a stronger password with at least ${MIN_PASSWORD_LENGTH} characters.`;
   if (code.includes('email-already-in-use') || code.includes('account-exists-with-different-credential')) return 'An account already exists for that email. Try signing in instead.';
   if (code.includes('missing-password')) return 'Enter your password to continue.';
-  if (code.includes('network-request-failed') || code.includes('unavailable') || code.includes('failed to fetch')) return 'LibriQ cannot reach account services right now.';
-  if (code.includes('unauthorized-domain')) return 'This domain is not authorized for account sign-in yet.';
-  if (code.includes('invalid-api-key')) return 'Account sign-in is not configured correctly for this build.';
-  if (code.includes('configuration-not-found')) return 'Account setup is incomplete for this build.';
+  if (code.includes('network-request-failed') || code.includes('unavailable') || code.includes('failed to fetch')) return 'LibriQ can’t reach the account service right now. Try again in a moment.';
+  if (code.includes('unauthorized-domain')) return 'You can’t sign in from this address. Open libriq.app and try there.';
+  if (code.includes('invalid-api-key')) return 'Sign in isn’t working right now. Try again later.';
+  if (code.includes('configuration-not-found')) return 'Sign in isn’t working right now. Try again later.';
   if (code.includes('popup-blocked')) return 'Your browser blocked the sign-in popup.';
   if (code.includes('popup-closed-by-user')) return 'Sign-in was cancelled.';
   if (code.includes('disallowed-useragent')) return 'Google sign-in may not work inside this app browser. Open LibriQ in Chrome or Safari.';
-  if (mode === 'signup') return 'Could not create the account right now.';
-  return 'Could not sign in right now.';
+  if (mode === 'signup') return 'We couldn’t create your account. Try again in a moment.';
+  return 'We couldn’t sign you in. Try again in a moment.';
 }
 
 export function getDisplayNameForAccount(user) {

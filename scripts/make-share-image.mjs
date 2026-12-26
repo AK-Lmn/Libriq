@@ -20,7 +20,7 @@ const html = `<!doctype html><meta charset="utf-8"><style>${await font('Young Se
 body{position:relative;width:1200px;height:630px;margin:0;overflow:hidden;background:radial-gradient(circle at 76% 40%,#56629b,#2b3154 62%);color:${PAPER}}
 .logo{position:absolute;left:80px;top:66px;display:flex;align-items:center;gap:14px;margin-left:-10px;font:500 46px/1 "Young Serif"}
 h1{position:absolute;left:80px;top:188px;margin:0;font:500 66px/1.16 "Young Serif";letter-spacing:-1px}
-p{position:absolute;left:80px;top:368px;width:500px;margin:0;color:#c9cfe6;font:400 26px/1.4 "Instrument Sans"}
+p{position:absolute;left:80px;top:368px;width:500px;margin:0;color:#c9cfe6;font:400 26px/1.4 "Instrument Sans";text-wrap:balance}
 .top{position:absolute;inset:540px 0 auto;height:22px;background:#a9774b}
 .front{position:absolute;inset:562px 0 0;padding:0 80px;background:#6e4527;font:500 24px/68px "Instrument Sans"}
 .books{position:absolute;right:80px;bottom:79px;display:flex;align-items:flex-end;gap:3px}
@@ -28,8 +28,8 @@ p{position:absolute;left:80px;top:368px;width:500px;margin:0;color:#c9cfe6;font:
 .book:before,.book:after{content:"";position:absolute;left:0;right:0;height:2px;background:currentColor;opacity:.45}
 .book:before{top:16px}.book:after{bottom:16px}</style>
 <div class="logo"><svg width="56" height="56" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="${mark}"/></svg>LibriQ</div>
-<h1>Your reading life,<br>in one place.</h1>
-<p>Track books and goals, bring in Goodreads and Kindle highlights, and keep it private.</p>
+<h1>A shelf for every<br>book you read</h1>
+<p>Bring in your Goodreads library and Kindle highlights. No ads, no feed.</p>
 <div class="top"></div><div class="front">www.libriq.app</div>
 <div class="books">${SPINES.map(([title, width, height, cloth, ink]) => `<div class="book" style="width:${width}px;height:${height}px;background:${cloth};color:${ink}">${title}</div>`).join('')}</div>`;
 

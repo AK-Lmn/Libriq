@@ -360,7 +360,7 @@ export const Navigation = (() => {
     resetPassword: async () => {
       try {
         await LibriqFirebase.sendPasswordResetToEmail?.(LibriqFirebase.getState?.()?.user?.email || '');
-        Utils.toast('Password reset email sent if an account exists for that address.', 'success');
+        Utils.toast('If that address has an account, we’ve sent it a link.', 'success');
       } catch (err) { Utils.toast(_friendlyAuthMessage(err), 'error'); }
     },
     changeEmail: async value => {
@@ -378,16 +378,16 @@ export const Navigation = (() => {
       }
       const firebase = LibriqFirebase.getState();
       if (Navigation.getSessionPreference?.() === 'offline') {
-        Utils.toast('Switch to account mode before enabling sync.', 'warning');
+        Utils.toast('Sign in before you turn on sync.', 'warning');
         return;
       }
       if (!firebase.user && !LibriqFirebase.getCurrentUser()) {
-        Utils.toast('Sign in first to enable sync.', 'warning');
+        Utils.toast('Sign in before you turn on sync.', 'warning');
         return;
       }
       if (!firebase.user) firebase.user = LibriqFirebase.getCurrentUser() || null;
       window.LibriqSyncBeta?.setEnabled?.(true);
-      Utils.toast('Sync is on. Your books will update across signed-in devices.', 'success');
+      Utils.toast('Sync is on. Your books are the same on every device you sign in to.', 'success');
     },
     refreshSync: () => {
       window.LibriqSyncBeta?.refresh?.();

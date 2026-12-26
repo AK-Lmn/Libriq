@@ -63,7 +63,7 @@ export function parseCsvRows(text) {
 export function parseGoodreadsCsv(input) {
   const rows = parseCsvRows(input);
   if (!rows || rows.length < 2) {
-    return { ok: false, reason: 'empty-file', error: 'File contains no data rows.' };
+    return { ok: false, reason: 'empty-file', error: 'There are no books in that file. Choose the one Goodreads gave you.' };
   }
 
   const rawHeaders = rows[0].map(h => String(h || '').trim());
@@ -80,7 +80,7 @@ export function parseGoodreadsCsv(input) {
     return {
       ok: false,
       reason: 'invalid-goodreads-header',
-      error: 'CSV does not match Goodreads export format (missing Title or Author column).',
+      error: 'That doesn’t look like a Goodreads file: it has no title or author column. Choose the one Goodreads gave you.',
     };
   }
 

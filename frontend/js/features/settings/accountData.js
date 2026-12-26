@@ -93,11 +93,11 @@ export async function openCloudRestorePreview() {
     docData = LibriqCloudBackup.normalizeBackup(snap.data());
   } catch (err) {
     console.error('[Libriq] Cloud restore preview failed:', err);
-    Utils.toast('Could not load the cloud backup preview.', 'error');
+    Utils.toast('We couldn’t load your cloud backup. Try again in a moment.', 'error');
     return;
   }
   if (!docData) {
-    Utils.toast('The cloud backup data is invalid.', 'error');
+    Utils.toast('This cloud backup is damaged, so it can’t be used. Nothing on this device changed.', 'error');
     return;
   }
   const currentSummary = _summarizeLibrary(currentBooks, Storage.getActivityLog?.() || []);
@@ -114,19 +114,19 @@ export async function openCloudRestorePreview() {
   if (!modal || !body || !title || !subtitle || !cancel || !merge || !replace || !close) return;
   title.textContent = 'Review before restoring';
   modal.dataset.backupMode = 'cloud-restore';
-  subtitle.textContent = 'Cloud restore replaces the library on this device. Export a JSON copy first if you want a safety copy.';
+  subtitle.textContent = 'Restoring replaces the library on this device with the cloud backup. Save your library as a file first if you want a copy to go back to.';
   body.innerHTML = `
-    <div class="backup-review-context"><span>Cloud backup</span><span>Review before applying</span></div>
+    <div class="backup-review-context"><span>Cloud backup</span><span>Nothing has changed yet</span></div>
     <div class="whats-new-list">
-      ${_buildRestoreSummaryMarkup('Local library', currentSummary)}
+      ${_buildRestoreSummaryMarkup('On this device', currentSummary)}
       ${_buildRestoreSummaryMarkup('Cloud backup', cloudSummary, [
         ['Backup version', docData.backupVersion ?? 'Unknown'],
         ['App version', docData.appVersion ?? docData.version ?? 'Unknown'],
       ])}
-      ${cloudIsOlder ? `<section class="whats-new-item"><div class="whats-new-item-title">Warning</div><p>This cloud backup may be older than your current library.</p></section>` : ''}
+      ${cloudIsOlder ? `<section class="whats-new-item"><div class="whats-new-item-title">Warning</div><p>This cloud backup may be older than the library on this device.</p></section>` : ''}
     </div>
   `;
-  merge.textContent = 'Export local JSON first';
+  merge.textContent = 'Save a file first';
   replace.textContent = 'Restore cloud backup';
   cancel.textContent = 'Cancel';
   const cleanup = _openBackupReview(modal, { cancel, close, merge, replace });
@@ -156,11 +156,11 @@ export async function openCloudMergePreview() {
     docData = LibriqCloudBackup.normalizeBackup(snap.data());
   } catch (err) {
     console.error('[Libriq] Cloud merge preview failed:', err);
-    Utils.toast('Could not load the cloud backup preview.', 'error');
+    Utils.toast('We couldn’t load your cloud backup. Try again in a moment.', 'error');
     return;
   }
   if (!docData) {
-    Utils.toast('Couldn\'t read this cloud backup. Your local data was not changed.', 'error');
+    Utils.toast('We couldn’t read this cloud backup. Nothing on this device changed.', 'error');
     return;
   }
 
@@ -179,28 +179,28 @@ export async function openCloudMergePreview() {
 
   title.textContent = 'Review before merging';
   modal.dataset.backupMode = 'cloud-merge';
-  subtitle.textContent = 'Merge adds safe cloud-only items without replacing local conflicts. Export a JSON copy first if you want a safety copy.';
+  subtitle.textContent = 'Merge adds the books missing from this device. If a book is different in both places, this device’s version stays. Save your library as a file first if you want a copy to go back to.';
   body.innerHTML = `
-    <div class="backup-review-context"><span>Cloud backup</span><span>Review before applying</span></div>
+    <div class="backup-review-context"><span>Cloud backup</span><span>Nothing has changed yet</span></div>
     <div class="whats-new-list">
-      ${_buildRestoreSummaryMarkup('Local library', currentSummary)}
+      ${_buildRestoreSummaryMarkup('On this device', currentSummary)}
       ${_buildRestoreSummaryMarkup('Cloud backup', cloudSummary, [
         ['Backup version', docData.backupVersion ?? 'Unknown'],
         ['App version', docData.appVersion ?? docData.version ?? 'Unknown'],
       ])}
       <section class="whats-new-item">
-        <div class="whats-new-item-title">Merge result preview</div>
+        <div class="whats-new-item-title">What will change</div>
         ${_buildBackupStatsMarkup([
-          ['New books to add from cloud', plan.newBooksToAdd.length], ['Local books kept', plan.localBooksKept.length],
-          ['Duplicates skipped', plan.duplicatesSkipped.length], ['Possible conflicts', plan.conflicts.length],
-          ['Notes to add safely', plan.notesToAdd], ['Quotes to add safely', plan.quotesToAdd], ['Items unchanged', plan.itemsUnchanged],
+          ['Books to add', plan.newBooksToAdd.length], ['Books that stay as they are', plan.localBooksKept.length],
+          ['Already on this device', plan.duplicatesSkipped.length], ['Different in both places', plan.conflicts.length],
+          ['Notes to add', plan.notesToAdd], ['Quotes to add', plan.quotesToAdd], ['Nothing to change', plan.itemsUnchanged],
         ])}
       </section>
-      ${plan.conflicts.length ? `<section class="whats-new-item"><div class="whats-new-item-title">Conflict notice</div><p>Some items looked different on this device and in your cloud backup. LibriQ kept this device's version for now.</p></section>` : ''}
+      ${plan.conflicts.length ? `<section class="whats-new-item"><div class="whats-new-item-title">Different in both places</div><p>Some books are different on this device and in your cloud backup. This device’s version stays.</p></section>` : ''}
     </div>
   `;
-  merge.textContent = 'Merge cloud with this device';
-  replace.textContent = 'Export local JSON first';
+  merge.textContent = 'Merge into this device';
+  replace.textContent = 'Save a file first';
   cancel.textContent = 'Cancel';
   const cleanup = _openBackupReview(modal, { cancel, close, merge, replace });
 
@@ -215,18 +215,18 @@ export async function openCloudMergePreview() {
 }
 
 export async function confirmAndRestoreCloud(docData, currentSummary) {
-  const proceed = await confirmAction('Restoring will replace this device\'s current library with the cloud backup. Continue?', { title: 'Restore cloud backup?', confirmLabel: 'Continue to restore' });
+  const proceed = await confirmAction('This replaces the library on this device with your cloud backup. Continue?', { title: 'Restore cloud backup?', confirmLabel: 'Continue to restore' });
   if (!proceed) return;
-  if (currentSummary.bookCount > 0 && !await confirmAction('This cloud restore will overwrite your local library. Export first if you want a safety copy. Restore now?', { title: 'Export a safety copy first', confirmLabel: 'Restore now' })) {
+  if (currentSummary.bookCount > 0 && !await confirmAction('The library on this device will be replaced. Save your library as a file first if you want a copy to go back to. Restore now?', { title: 'Save a copy first?', confirmLabel: 'Restore now' })) {
     return;
   }
   await restoreFromCloud(docData);
 }
 
 async function confirmAndMergeCloud(docData, plan, currentSummary) {
-  const proceed = await confirmAction('Merge cloud with this device? LibriQ will add safe cloud-only items and keep this device\'s version for conflicts.', { title: 'Merge cloud with this device?', confirmLabel: 'Continue to merge', tone: 'default' });
+  const proceed = await confirmAction('This adds the books missing from this device. If a book is different in both places, this device’s version stays.', { title: 'Merge your cloud backup into this device?', confirmLabel: 'Continue to merge', tone: 'default' });
   if (!proceed) return;
-  if (currentSummary.bookCount > 0 && !await confirmAction('Export first if you want a safety copy. Apply the merge now?', { title: 'Export a safety copy first', confirmLabel: 'Apply merge', tone: 'default' })) {
+  if (currentSummary.bookCount > 0 && !await confirmAction('Save your library as a file first if you want a copy to go back to. Merge now?', { title: 'Save a copy first?', confirmLabel: 'Merge now', tone: 'default' })) {
     return;
   }
   await mergeCloudWithThisDevice(docData, plan);
@@ -258,16 +258,16 @@ async function mergeCloudWithThisDevice(docData, plan) {
     return;
   }
   if (!docData?.data || !Array.isArray(docData.data.books)) {
-    Utils.toast('Couldn\'t read this cloud backup. Your local data was not changed.', 'error');
+    Utils.toast('We couldn’t read this cloud backup. Nothing on this device changed.', 'error');
     return;
   }
 
   const result = LibriqCloudBackup.applyMerge(docData, plan);
   if (!result.ok) {
-    Utils.toast('Couldn\'t read this cloud backup. Your local data was not changed.', 'error');
+    Utils.toast('We couldn’t read this cloud backup. Nothing on this device changed.', 'error');
     return;
   }
-  Utils.toast('Cloud merge completed', 'success');
+  Utils.toast('Your cloud backup is merged', 'success');
   try {
     Navigation.updateBadges?.();
     Navigation.renderCurrentPage?.();
@@ -319,20 +319,20 @@ async function restoreFromCloud(preloadedDoc = null) {
       docData = LibriqCloudBackup.normalizeBackup(snap.data());
     }
     if (!docData) {
-      Utils.toast("Couldn't restore this backup. Your local data was not changed.", 'error');
+      Utils.toast("We couldn’t restore this backup. Nothing on this device changed.", 'error');
       return;
     }
   } catch (err) {
     console.error('[Libriq] Cloud restore failed:', err);
     const code = String(err?.code || err?.message || '').toLowerCase();
     if (code.includes('permission-denied')) {
-      Utils.toast('You do not have permission to read this cloud backup.', 'error');
+      Utils.toast('We couldn’t open your cloud backup. Sign in again, then retry.', 'error');
     } else if (code.includes('unauthenticated') || code.includes('authentication-required')) {
       Utils.toast('Please sign in again before restoring your cloud backup.', 'error');
     } else if (code.includes('unavailable') || code.includes('network')) {
-      Utils.toast('Network error while loading cloud backup.', 'error');
+      Utils.toast('We couldn’t reach your cloud backup. Check your connection and try again.', 'error');
     } else {
-      Utils.toast("Couldn't restore this backup. Your local data was not changed.", 'error');
+      Utils.toast("We couldn’t restore this backup. Nothing on this device changed.", 'error');
     }
     return;
   }
@@ -342,11 +342,11 @@ async function restoreFromCloud(preloadedDoc = null) {
     result = LibriqCloudBackup.applyRestore(docData);
   } catch (err) {
     console.error('[Libriq] Cloud restore local replacement failed:', err);
-    Utils.toast("Couldn't restore this backup. Your local data was not changed.", 'error');
+    Utils.toast("We couldn’t restore this backup. Nothing on this device changed.", 'error');
     return;
   }
   if (!result?.ok) {
-    Utils.toast("Couldn't restore this backup. Your local data was not changed.", 'error');
+    Utils.toast("We couldn’t restore this backup. Nothing on this device changed.", 'error');
     return;
   }
 
@@ -375,11 +375,11 @@ export async function importDataFromFile(file) {
     return;
   }
   if (!result.ok && result.reason === 'invalid-json') {
-    Utils.toast('That file is not valid JSON.', 'error');
+    Utils.toast('We couldn’t read that file. Choose the one you saved from LibriQ.', 'error');
     return;
   }
   if (!result.ok) {
-    Utils.toast('That file is not a valid LibriQ backup.', 'error');
+    Utils.toast('That file isn’t a LibriQ backup. Choose the one you saved from LibriQ.', 'error');
     return;
   }
   _openImportPreview(file, result.payload);
@@ -402,11 +402,11 @@ function _openImportPreview(file, parsed) {
   const backupVersion = parsed?.version || 'Unknown';
   const exportedAt = parsed?.exportedAt || null;
 
-  title.textContent = 'Import Backup Preview';
+  title.textContent = 'Check your backup';
   modal.dataset.backupMode = 'local';
-  subtitle.textContent = 'Choose how to apply this backup to your local library.';
+  subtitle.textContent = 'Choose whether it replaces your library or adds to it.';
   body.innerHTML = `
-    <div class="backup-review-context"><span>Local JSON backup</span><span>${Utils.sanitize(file.name)}</span></div>
+    <div class="backup-review-context"><span>Backup file</span><span>${Utils.sanitize(file.name)}</span></div>
     <div class="whats-new-list">
       <section class="whats-new-item">
         <div class="whats-new-item-title">Backup details</div>
@@ -414,20 +414,20 @@ function _openImportPreview(file, parsed) {
       </section>
       <section class="whats-new-item">
         <div class="whats-new-item-title">Contents</div>
-        ${_buildBackupStatsMarkup([['Books in backup', importedBooks.length], ['Current local books', localBooks.length], ['Backup activity events', importedActivity.length]])}
+        ${_buildBackupStatsMarkup([['Books in backup', importedBooks.length], ['Books on this device', localBooks.length], ['Activity in backup', importedActivity.length]])}
       </section>
       <section class="whats-new-item">
         <div class="whats-new-item-title">What happens next</div>
-        <p>Replace swaps your local library with the backup. Merge keeps your current data and combines obvious duplicates safely.</p>
+        <p>Replace puts the backup in place of the library on this device. Merge keeps what you have, adds what’s missing and joins books that are clearly the same.</p>
       </section>
     </div>
   `;
 
   const cleanup = _openBackupReview(modal, { cancel, close, merge, replace }, () => {
     title.textContent = 'Import Backup';
-    subtitle.textContent = 'Review the backup before choosing how to apply it.';
-    replace.textContent = 'Replace local library';
-    merge.textContent = 'Merge with current library';
+    subtitle.textContent = 'Choose whether it replaces your library or adds to it.';
+    replace.textContent = 'Replace my library';
+    merge.textContent = 'Merge with my library';
     cancel.textContent = 'Cancel';
     replace.onclick = null;
     merge.onclick = null;
@@ -443,8 +443,8 @@ function _openImportPreview(file, parsed) {
     _applyImportedBackup(parsed, replaceMode);
   };
 
-  replace.textContent = 'Replace local library';
-  merge.textContent = 'Merge with current library';
+  replace.textContent = 'Replace my library';
+  merge.textContent = 'Merge with my library';
   cancel.textContent = 'Cancel';
   replace.onclick = () => runImport(true);
   merge.onclick = () => runImport(false);
@@ -472,7 +472,7 @@ function _applyImportedBackup(parsed, replaceMode) {
   Storage.addActivityEvent?.(Storage.buildActivityEvent?.('backup_imported', null, { itemCount: mergedBooks.length, activityCount: mergedActivity.length, mode: replaceMode ? 'replace' : 'merge' }, 'import'));
 
   Storage.updateOnboarding({ imported: true });
-  Utils.toast(replaceMode ? 'Library replaced from backup' : 'Library merged from backup', 'success');
+  Utils.toast(replaceMode ? 'Your library was replaced with the backup' : 'The backup is merged into your library', 'success');
   try {
     Navigation.updateBadges?.();
     Navigation.renderCurrentPage?.();
@@ -488,7 +488,7 @@ function confirmDangerAction(options) {
 export async function clearLocalCache() {
   const confirmed = await confirmDangerAction({
     title: 'Clear local cache?',
-    body: 'This will remove this device\'s local cache only. It will not delete your cloud library or account.',
+    body: 'This removes the library saved on this device. The one in your account stays, and so does your account.',
     prompt: 'Type CLEAR CACHE to continue',
     expected: 'CLEAR CACHE',
     actionLabel: 'Clear cache',

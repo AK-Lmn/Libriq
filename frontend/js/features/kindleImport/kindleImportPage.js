@@ -138,7 +138,7 @@ export function createKindleImportPage({
       return;
     }
     setState('reading');
-    renderMessage('Reading your clippings…', 'Building a read-only preview. Nothing has been imported.', 'processing');
+    renderMessage('Reading your clippings…', 'Looking for your highlights and notes. Nothing has been added yet.', 'processing');
     try {
       const text = await file.text();
       if (request !== revision) return;
@@ -193,7 +193,7 @@ export function createKindleImportPage({
         if (request !== revision) return;
         importing = false;
         if (result !== false) {
-          renderMessage('Import complete', 'Your clippings have been added to your private library.', 'complete');
+          renderMessage('Import complete', 'Your highlights and notes are with their books.', 'complete');
           close();
         } else renderExecutionError();
       } catch (error) {
@@ -209,12 +209,12 @@ export function createKindleImportPage({
     const preview = getDocument()?.getElementById?.('kindleImportPreview');
     if (!preview) return;
     const values = [
-      ['kindleBooksMatched', 'Books matched', importPlan.booksMatched],
-      ['kindleBooksToCreate', 'Books to create', importPlan.booksCreated],
-      ['kindleHighlightsDetected', 'Highlights detected', importPlan.totalHighlights],
-      ['kindleNotesDetected', 'Notes detected', importPlan.totalNotes],
-      ['kindleQuotesToImport', 'Quotes to import', quoteImportPlan.importedQuotes],
-      ['kindleQuotesSkipped', 'Quotes skipped as duplicates', quoteImportPlan.skippedQuotes],
+      ['kindleBooksMatched', 'Books you already have', importPlan.booksMatched],
+      ['kindleBooksToCreate', 'Books to add', importPlan.booksCreated],
+      ['kindleHighlightsDetected', 'Highlights found', importPlan.totalHighlights],
+      ['kindleNotesDetected', 'Notes found', importPlan.totalNotes],
+      ['kindleQuotesToImport', 'Quotes to add', quoteImportPlan.importedQuotes],
+      ['kindleQuotesSkipped', 'Quotes you already have', quoteImportPlan.skippedQuotes],
     ];
     setState('preview');
     preview.innerHTML = `
@@ -238,7 +238,7 @@ export function createKindleImportPage({
     const preview = getDocument()?.getElementById?.('kindleImportPreview');
     if (preview) preview.innerHTML = `
       <div class="import-message import-message--error" id="kindleImportError" role="alert">
-        <div><h3>Could not complete the import</h3><p>Some changes may already have been applied. Check your library before retrying this import.</p></div>
+        <div><h3>The import stopped partway</h3><p>Some quotes may already be in your library. You can import the file again: quotes you already have are skipped.</p></div>
       </div>${preview.innerHTML}`;
     setState('error');
     setContinueEnabled(true);
@@ -257,12 +257,12 @@ export function createKindleImportPage({
 
   function renderEmpty() {
     setState('empty');
-    renderMessage('No clippings found', 'The selected file is empty. Choose a populated My Clippings.txt file.', 'empty');
+    renderMessage('No clippings found', 'That file is empty. Choose My Clippings.txt from your Kindle’s documents folder.', 'empty');
   }
 
   function renderError() {
     setState('error');
-    renderMessage('Could not read this clippings file', 'Choose a valid My Clippings.txt file and try again.', 'error');
+    renderMessage('We couldn’t read that file', 'Choose My Clippings.txt from your Kindle’s documents folder.', 'error');
   }
 
   function renderMessage(title, body, state) {

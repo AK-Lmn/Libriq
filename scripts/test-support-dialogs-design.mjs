@@ -57,28 +57,28 @@ async function render(page, kind, theme, state) {
       const cloud = kind.startsWith('cloud');
       const merge = kind === 'cloud-merge';
       const count = state === 'empty' ? 0 : 24;
-      const title = cloud ? merge ? 'Review before merging' : 'Review before restoring' : 'Import Backup Preview';
+      const title = cloud ? merge ? 'Review before merging' : 'Review before restoring' : 'Check your backup';
       const subtitle = cloud ? merge
-        ? "Merge adds safe cloud-only items without replacing local conflicts. Export a JSON copy first if you want a safety copy."
-        : 'Cloud restore replaces the library on this device. Export a JSON copy first if you want a safety copy.'
-        : 'Choose how to apply this backup to your local library.';
+        ? "Merge adds the books missing from this device. If a book is different in both places, this device’s version stays. Save your library as a file first if you want a copy to go back to."
+        : 'Restoring replaces the library on this device with the cloud backup. Save your library as a file first if you want a copy to go back to.'
+        : 'Choose whether it replaces your library or adds to it.';
       document.getElementById('backupImportTitle').textContent = title;
       document.getElementById('backupImportSubtitle').textContent = subtitle;
       const summary = (label, counts, metadata = []) => `<section class="whats-new-item"><h3 class="whats-new-item-title">${label}</h3><dl class="backup-review-summary">${counts.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl><dl class="backup-review-metadata">${metadata.map(([label, value]) => `<div><dt>${label}</dt><dd>${Utils.sanitize(value)}</dd></div>`).join('')}</dl></section>`;
       const cloudCounts = [['Books', count], ['Reading', count ? 8 : 0], ['Finished', count ? 12 : 0], ['Notes', count ? 10 : 0], ['Quotes', count ? 32 : 0], ['Activity', count ? 48 : 0]];
       const metadata = [['Last updated', 'Oct 12, 2026'], ['Backup version', '4.7.0'], ['App version', '4.7.0'], ['Schema', '1'], ['Device ID', `fixture-device${long}`]];
-      const context = `<div class="backup-review-context"><span>${cloud ? 'Cloud backup' : 'Local JSON file'}</span><span>${Utils.sanitize(cloud ? 'This device' : `reading-backup.json${long}`)}</span></div>`;
+      const context = `<div class="backup-review-context"><span>${cloud ? 'Cloud backup' : 'Backup file'}</span><span>${Utils.sanitize(cloud ? 'This device' : `reading-backup.json${long}`)}</span></div>`;
       let sections = cloud
-        ? summary('Local library', cloudCounts) + summary('Cloud backup', cloudCounts, metadata)
-        : summary('Contents', [['Books in backup', count], ['Current local books', count ? 12 : 0], ['Backup activity events', count ? 48 : 0]]) + summary('Backup details', [], [['Exported', 'Oct 12, 2026'], ['Version', `4.7.0${long}`]]);
-      sections += `<section class="whats-new-item"><h3 class="whats-new-item-title">${cloud ? merge ? 'Merge result preview' : 'Warning' : 'What happens next'}</h3><p>${cloud ? merge
-        ? `New books to add from cloud: ${count}<br>Local books kept: 12<br>Duplicates skipped: 4<br>Possible conflicts: 2<br>Notes to add safely: 6<br>Quotes to add safely: 8<br>Items unchanged: 4<br>Some items looked different on this device and in your cloud backup. LibriQ kept this device's version for now.`
+        ? summary('On this device', cloudCounts) + summary('Cloud backup', cloudCounts, metadata)
+        : summary('Contents', [['Books in backup', count], ['Books on this device', count ? 12 : 0], ['Activity in backup', count ? 48 : 0]]) + summary('Backup details', [], [['Exported', 'Oct 12, 2026'], ['Version', `4.7.0${long}`]]);
+      sections += `<section class="whats-new-item"><h3 class="whats-new-item-title">${cloud ? merge ? 'What will change' : 'Warning' : 'What happens next'}</h3><p>${cloud ? merge
+        ? `Books to add: ${count}<br>Books that stay as they are: 12<br>Already on this device: 4<br>Different in both places: 2<br>Notes to add: 6<br>Quotes to add: 8<br>Nothing to change: 4<br>Some items looked different on this device and in your cloud backup. LibriQ kept this device's version for now.`
         : 'This cloud backup may be older than your current library.'
         : 'Replace swaps your local library with the backup. Merge keeps your current data and combines obvious duplicates safely.'}</p></section>`;
       if (kind === 'legacy-backup') sections = '<section class="whats-new-item"><div class="whats-new-item-title">Backup details</div><p>Exported: Oct 12, 2026<br>Version: 4.7.0</p></section><section class="whats-new-item"><div class="whats-new-item-title">Contents</div><p>24 books in backup<br>12 current local books<br>48 backup activity events</p></section><section class="whats-new-item"><div class="whats-new-item-title">What happens next</div><p>Replace swaps your local library with the backup. Merge keeps your current data and combines obvious duplicates safely.</p></section>';
       document.getElementById('backupImportBody').innerHTML = `${kind === 'legacy-backup' ? '' : context}<div class="whats-new-list">${sections}</div>`;
-      document.getElementById('backupImportMerge').textContent = cloud ? merge ? 'Merge cloud with this device' : 'Export local JSON first' : 'Merge with current library';
-      document.getElementById('backupImportReplace').textContent = cloud ? merge ? 'Export local JSON first' : 'Restore cloud backup' : 'Replace local library';
+      document.getElementById('backupImportMerge').textContent = cloud ? merge ? 'Merge into this device' : 'Save a file first' : 'Merge with my library';
+      document.getElementById('backupImportReplace').textContent = cloud ? merge ? 'Save a file first' : 'Restore cloud backup' : 'Replace my library';
       Utils.show(document.getElementById('backupImportModal'));
     } else if (kind.startsWith('danger-')) {
       const variant = kind.slice(7);
@@ -95,9 +95,9 @@ async function render(page, kind, theme, state) {
       const options = {
         remove: [`Remove "The Midnight Library${long}" from your library?`, { title: 'Remove book?', confirmLabel: 'Remove book' }],
         quote: ['Delete this private quote?', { title: 'Delete private quote?', confirmLabel: 'Delete quote' }],
-        restore: ["Restoring will replace this device's current library with the cloud backup. Continue?", { title: 'Restore cloud backup?', confirmLabel: 'Continue' }],
-        merge: ["Merge cloud with this device? LibriQ will add safe cloud-only items and keep this device's version for conflicts.", { title: 'Merge cloud backup?', confirmLabel: 'Continue', tone: 'default' }],
-        'export-first': ['This cloud restore will overwrite your local library. Export first if you want a safety copy. Restore now?', { title: 'Review before restoring', confirmLabel: 'Restore now' }],
+        restore: ["This replaces the library on this device with your cloud backup. Continue?", { title: 'Restore cloud backup?', confirmLabel: 'Continue' }],
+        merge: ["This adds the books missing from this device. If a book is different in both places, this device’s version stays.", { title: 'Merge cloud backup?', confirmLabel: 'Continue', tone: 'default' }],
+        'export-first': ['The library on this device will be replaced. Save your library as a file first if you want a copy to go back to. Restore now?', { title: 'Review before restoring', confirmLabel: 'Restore now' }],
       }[kind];
       window.fixtureResult = confirmAction(...options);
     }
