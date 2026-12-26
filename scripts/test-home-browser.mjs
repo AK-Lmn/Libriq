@@ -217,6 +217,30 @@ async function theWall() {
   await context.close();
 }
 
+// The third day you save a page is enough to say when you will finish.
+async function finishDate() {
+  const { context, page, errors, ids } = await open({ width: 390, height: 844, books: [{ title: 'Paced', author: 'Someone', status: 'reading', pageCount: 272, coverUrl: cover(1) }] });
+  await page.evaluate(id => {
+    const { addActivityEvent, buildActivityEvent, getBookById, updateBook } = window.LibriqStorage;
+    updateBook(id, { currentPage: 88 });
+    for (const [days, currentPage] of [[6, 20], [3, 88]]) {
+      addActivityEvent({ ...buildActivityEvent('progress_updated', getBookById(id), { currentPage }), timestamp: new Date(Date.now() - days * 86400000).toISOString() });
+    }
+  }, ids[0]);
+  assert.equal(await page.locator('.home-finish').count(), 0, 'two days are not enough');
+  await page.locator('[data-action="edit-page"]').click();
+  await page.locator('#homePageInput').fill('140');
+  await page.locator('#homePageSave').click();
+  // 120 pages in 6 days leaves 132 pages, or 6.6 days.
+  const when = await page.evaluate(() => new Date(Date.now() + 6.6 * 86400000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+  const line = `At your pace, you’ll finish around ${when}.`;
+  assert.equal(await page.locator('#homePanel .home-finish').innerText(), line);
+  await page.evaluate(id => window.Library.showDetailsModal(id), ids[0]);
+  assert.equal(await page.locator('#bookDetailsModal .home-finish').innerText(), line, 'the book’s own page says the same');
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
 async function colorsAreRemembered() {
   const { context, page, sampled } = await open({ width: 390, height: 844, books: [reading[1]] });
   await page.waitForFunction(() => localStorage.getItem('libriq_cover_colors'));
@@ -244,7 +268,7 @@ try {
     ['pale-cover', 390, 844, 'light', [{ ...reading[0], coverUrl: cover(3) }]],
     ['many', 1440, 900, 'dark', Array.from({ length: 9 }, (_, i) => ({ ...reading[i % 2], title: `Reading ${i}`, coverUrl: cover(1 + (i % 4)) }))],
   ];
-  const jobs = [readingFlow, theWall, colorsAreRemembered, ...cases.map(c => () => looks(c))];
+  const jobs = [readingFlow, theWall, finishDate, colorsAreRemembered, ...cases.map(c => () => looks(c))];
   const failures = [];
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (jobs.length) { const job = jobs.shift(); await job().catch(error => failures.push(error)); }

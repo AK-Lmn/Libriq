@@ -139,6 +139,7 @@ html[data-theme] body #dashboardPage {
 .home-progress { height: 5px; margin-top: 18px; border-radius: 3px; background: color-mix(in srgb, var(--room-ink) 24%, transparent); overflow: hidden; }
 .home-progress span { display: block; height: 100%; border-radius: inherit; background: var(--room-ink); }
 .home-pages { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; color: var(--room-soft); font: 400 14px/1.4 var(--font-sans); font-variant-numeric: tabular-nums; }
+.home-finish { margin: 6px 0 0; color: var(--room-ink); font: 400 14px/1.45 var(--font-sans); font-variant-numeric: tabular-nums; }
 .home-btn {
   display: flex;
   align-items: center;

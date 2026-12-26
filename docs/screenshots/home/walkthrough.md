@@ -39,3 +39,9 @@ The words stand to the left and the books you are reading stand together on one 
 
 ![Home on a desktop, dark theme](desktop-dark.png)
 ![Home on a desktop, light theme](desktop-light.png)
+
+## When you will finish
+
+Under the pages left, Home and the book's own page say when you will finish at your pace. The pace comes from the page updates of the last three weeks, and days without reading count too. It needs updates on three different days, and goes quiet after ten days without one.
+
+![Home with a finish date under the reading progress](finish-date.png)

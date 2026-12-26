@@ -3,6 +3,7 @@ import { motionAllowed } from '../../motion.js';
 import { bindBookTurn } from '../../shared/book3dTurn.js';
 import { knownCoverColor, readCoverColor } from '../../shared/coverColor.js';
 import { fitCoverShape } from '../../shared/coverShape.js';
+import { finishLine } from '../../shared/finishEstimate.js';
 import { coverStatusBar, paintWalls, uncoverStatusBar, wallColor } from '../../shared/roomPaint.js';
 import { watchScroll } from '../../shared/scrolledBar.js';
 import { playOpening } from './bookDetailsMotion.js';
@@ -79,7 +80,7 @@ export function createBookDetailsPage({
 
     const opening = !isOpen(modal) || shown?.id !== book.id;
 
-    body.innerHTML = renderDetails(book, { utils, sources: sourceNames(book) });
+    body.innerHTML = renderDetails(book, { utils, sources: sourceNames(book), finish: finishLine(book, storage.getActivityLog?.()) });
     const find = id => body.querySelector(`#${id}`);
     const on = (id, handler) => find(id)?.addEventListener('click', handler);
     const fresh = () => storage.getBookById(book.id);

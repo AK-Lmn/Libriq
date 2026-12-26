@@ -98,13 +98,14 @@ function renderRating(book) {
     </div>`;
 }
 
-function renderProgress(book) {
+function renderProgress(book, finish, esc) {
   const line = progressLine(book);
   if (!line) return '';
   return `
     <section class="book-details-progress" aria-label="Reading progress">
       <div class="home-progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${line.percent}"><span style="width:${line.percent}%"></span></div>
       <p class="home-pages"><span>${line.at}</span><span>${line.left}</span></p>
+      ${finish ? `<p class="home-finish">${esc(finish)}</p>` : ''}
     </section>`;
 }
 
@@ -120,7 +121,7 @@ function renderActions(book) {
     </div>`;
 }
 
-export function renderDetails(book, { utils, sources = [] }) {
+export function renderDetails(book, { utils, sources = [], finish = '' }) {
   const esc = utils.sanitize;
   const quotes = book.quotes || [];
   const tags = Array.isArray(book.tags) ? book.tags : [];
@@ -144,7 +145,7 @@ export function renderDetails(book, { utils, sources = [] }) {
           </div>
           ${renderRating(book)}
         </div>
-        ${renderProgress(book)}
+        ${renderProgress(book, finish, esc)}
         ${renderActions(book)}
       </div>
     </section>

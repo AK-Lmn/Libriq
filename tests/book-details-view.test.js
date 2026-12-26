@@ -93,3 +93,10 @@ test('any book can be edited, and one you are reading can be set aside', () => {
   assert.doesNotMatch(draw({ status: 'wishlist' }), /bookDetailsSetAsideBtn/);
   assert.match(draw({ status: 'dnf' }), /data-next="start"[^>]*>Pick it up again</);
 });
+
+test('a book you are reading says when you will finish it, once that is known', () => {
+  const line = 'At your pace, you’ll finish around Jan 5.';
+  assert.match(renderDetails(base, { utils, finish: line }), /class="home-finish">At your pace/);
+  assert.doesNotMatch(draw(), /home-finish/);
+  assert.doesNotMatch(renderDetails({ ...base, status: 'finished' }, { utils, finish: line }), /home-finish/);
+});

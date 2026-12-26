@@ -17,6 +17,7 @@ const GUIDE = [
   ]],
   ['Pages, notes and quotes', [
     ['How do I save the page I am on?', '<p>On Home, tap Update page under the book you are reading.</p>'],
+    ['When does LibriQ say when I’ll finish?', '<p>After you have saved your page on three different days in the last three weeks. The date comes from the pages you read a day, counting the days you don’t read, and it goes away after ten days without an update.</p>'],
     ['Why does the percentage look wrong?', '<p>It counts from the pages of the edition in LibriQ, and yours may have more or fewer. Open the book, tap Edit book and type the number of pages yours has.</p>'],
     ['Where do quotes and notes go?', '<p>They are kept with the book, in its details. All your quotes are also together under Quotes in the Library.</p>'],
     ['Can I bring my Kindle highlights?', '<p>Yes. Copy the My Clippings file from your Kindle, then in Settings open Import and export and choose Import from Kindle.</p>'],

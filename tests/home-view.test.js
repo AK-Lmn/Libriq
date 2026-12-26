@@ -165,3 +165,11 @@ test('a finished book off the shelf offers its details, not a fresh start', () =
 test('a spine takes its book off the shelf', () => {
   assert.match(renderHome(homeModel([...reading, ...others])), /class="home-spine"[^>]*data-action="pull-book" data-book-id="d"/);
 });
+
+test('the finish date stands under the pages left, and never as an empty line', () => {
+  const line = 'At your pace, you’ll finish around Jan 5.';
+  assert.match(renderPanel(reading[0], null, line), /class="home-finish">At your pace, you’ll finish around Jan 5\.</);
+  assert.match(renderHome(homeModel(reading), { finish: line }), /home-finish/);
+  assert.doesNotMatch(renderPanel(reading[0]), /home-finish/);
+  assert.doesNotMatch(renderPanel(reading[0], { page: 300 }, line), /home-finish/, 'not while the page is being changed');
+});

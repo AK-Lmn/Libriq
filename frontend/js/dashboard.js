@@ -1,4 +1,5 @@
 import { chosenGoal } from './shared/chosenGoal.js';
+import { finishLine } from './shared/finishEstimate.js';
 import { Storage } from './storage.js';
 import { homeModel, renderHome } from './features/dashboard/homeView.js';
 import { homeWall } from './features/dashboard/homeWall.js';
@@ -20,16 +21,17 @@ export const Dashboard = {
     // A redraw (a sync finishing, say) keeps the focus where the reader had it.
     const focused = focusedOnHome();
     const model = homeModel(Storage.getBooks(), homeState.frontId, homeState.pulledId);
+    const activity = Storage.getActivityLog?.();
     const wall = homeWall({
       total: model.total,
       stats: Storage.getStats(),
       goals: chosenGoal(Storage.getGoals(), Storage.getOnboarding?.()),
       streak: Storage.getStreak(),
-      activity: Storage.getActivityLog?.(),
+      activity,
       onboarding: Storage.getOnboarding?.(),
     });
     const scrolled = main.querySelector?.('.home-spines')?.scrollLeft;
-    main.innerHTML = renderHome(model, { edit: homeState.edit, notice: syncNotice(), wall });
+    main.innerHTML = renderHome(model, { edit: homeState.edit, notice: syncNotice(), wall, finish: finishLine(model.front, activity) });
     if (scrolled) main.querySelector('.home-spines').scrollLeft = scrolled;
     if (focused) main.querySelector?.(focused)?.focus({ preventScroll: true });
   },

@@ -4,6 +4,7 @@ import { Storage } from '../../storage.js';
 import { knownCoverColor, readCoverColor } from '../../shared/coverColor.js';
 import { motionAllowed } from '../../motion.js';
 import { fitCoverShape } from '../../shared/coverShape.js';
+import { finishLine } from '../../shared/finishEstimate.js';
 import { spineColors } from '../../shared/roomColor.js';
 import { paintWalls, setStatusBar, wallColor } from '../../shared/roomPaint.js';
 import { clearScene, playScene, startScene, stopScene } from './homeMotion.js';
@@ -99,7 +100,7 @@ export function mountHome(root, actions = {}) {
 
   const showPanel = () => {
     const { front, pulled } = model();
-    if (front) panel.innerHTML = pulled ? renderPulled(pulled) : renderPanel(front, homeState.edit);
+    if (front) panel.innerHTML = pulled ? renderPulled(pulled) : renderPanel(front, homeState.edit, finishLine(front, Storage.getActivityLog?.()));
   };
 
   const bringToFront = id => {

@@ -58,7 +58,8 @@ export function saveLabel(page, pageCount) {
   return pageCount > 0 && page >= pageCount ? 'Finish the book' : `Save page ${page}`;
 }
 
-export function renderPanel(book, edit = null) {
+// `finish` is when you will finish it, in words, or nothing when that isn't known yet.
+export function renderPanel(book, edit = null, finish = '') {
   const pages = pageCountOf(book);
   const current = pages ? Math.min(currentPageOf(book), pages) : currentPageOf(book);
   if (edit) {
@@ -90,6 +91,7 @@ export function renderPanel(book, edit = null) {
     <p class="home-author">${esc(book.author || 'Unknown author')}</p>
     ${pages ? `<div class="home-progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${where}"><span style="width:${pct}%"></span></div>` : ''}
     <div class="home-pages"><span>${where}</span>${pages ? `<span>${left} ${left === 1 ? 'page' : 'pages'} left</span>` : ''}</div>
+    ${finish ? `<p class="home-finish">${esc(finish)}</p>` : ''}
     <button class="home-btn" type="button" data-action="edit-page" data-book-id="${esc(book.id)}">Update page</button>
     <button class="home-link home-details" type="button" data-action="show-book-details" data-book-id="${esc(book.id)}">See details</button>`;
 }
@@ -173,7 +175,7 @@ const NOTICES = {
   'sync-error': 'Your last changes haven’t synced. <button class="home-link" type="button" data-action="navigate" data-route="settings">See sync settings</button>',
 };
 
-export function renderHome(model, { edit = null, notice = '', wall = null } = {}) {
+export function renderHome(model, { edit = null, notice = '', wall = null, finish = '' } = {}) {
   const editing = edit && model.front && edit.bookId === model.front.id ? edit : null;
   const spines = model.shelf.slice(0, MAX_SPINES).map(book => renderSpine(book, { out: book === model.pulled })).join('');
   return `
@@ -184,7 +186,7 @@ export function renderHome(model, { edit = null, notice = '', wall = null } = {}
         <div class="home-ledge" aria-hidden="true"></div>
         <div class="home-panel">
           ${NOTICES[notice] ? `<p class="home-notice" role="status">${NOTICES[notice]}</p>` : ''}
-          <div id="homePanel">${model.pulled ? renderPulled(model.pulled) : model.front ? renderPanel(model.front, editing) : renderInvite(model)}</div>
+          <div id="homePanel">${model.pulled ? renderPulled(model.pulled) : model.front ? renderPanel(model.front, editing, finish) : renderInvite(model)}</div>
         </div>
         <p class="sr-only" id="homeSaid" role="status"></p>
       </section>
