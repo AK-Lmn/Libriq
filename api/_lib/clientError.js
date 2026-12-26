@@ -9,6 +9,7 @@
 // whose count goes up on repeats. Previews use the same Firebase project and
 // are not stored.
 import { createHash } from 'node:crypto';
+import { createRateLimiter } from './writeLimits.js';
 import { scrub } from '../../frontend/js/shared/errorReporting.js';
 
 const MAX_BODY = 8000;
@@ -49,6 +50,7 @@ export function createClientErrorHandler({
   store = null,
   env = process.env,
   now = Date.now,
+  allow = createRateLimiter(),
 } = {}) {
   return async function clientError(req, res) {
     if (req.method !== 'POST') {
@@ -56,6 +58,7 @@ export function createClientErrorHandler({
       return res.status(405).end();
     }
     res.setHeader('Cache-Control', 'no-store');
+    if (!allow(req)) return res.status(429).end();
     const { tooLarge, value } = parseBody(req.body);
     if (tooLarge) return res.status(413).end();
     if (!value || typeof value !== 'object' || !KINDS.has(value.kind) || !value.message) return res.status(400).end();

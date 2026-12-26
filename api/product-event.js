@@ -1,8 +1,10 @@
 // Vercel serverless function: POST /api/product-event (see _lib/productEvent.js).
 // Uses the same Firebase Admin credentials as /api/delete-account.
 import { createProductEventHandler } from './_lib/productEvent.js';
+import { createDailyBudget } from './_lib/writeLimits.js';
 import { readAdminCredentials } from './_lib/adminCredentials.js';
 
+const spendWrite = createDailyBudget();
 let dbPromise = null;
 
 async function loadDb() {
@@ -17,7 +19,7 @@ async function loadDb() {
 async function increment(name, day) {
   if (!dbPromise) dbPromise = loadDb().catch(error => { dbPromise = null; throw error; });
   const admin = await dbPromise;
-  if (!admin) return;
+  if (!admin || !(await spendWrite(admin.db))) return;
   await admin.db.doc(`metrics/events-${day}`).set(
     { [name]: admin.FieldValue.increment(1), updatedAt: admin.FieldValue.serverTimestamp() },
     { merge: true },
