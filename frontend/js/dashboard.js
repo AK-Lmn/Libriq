@@ -1,5 +1,6 @@
 import { chosenGoal } from './shared/chosenGoal.js';
 import { finishLine } from './shared/finishEstimate.js';
+import { rememberPlace } from './shared/samePlace.js';
 import { Storage } from './storage.js';
 import { homeModel, renderHome } from './features/dashboard/homeView.js';
 import { homeWall } from './features/dashboard/homeWall.js';
@@ -19,7 +20,8 @@ export const Dashboard = {
     main.style.opacity = '';
 
     // A redraw (a sync finishing, say) keeps the focus where the reader had it.
-    const focused = focusedOnHome();
+    const active = document.activeElement;
+    const findFocused = active?.closest?.('#dashboardPage') ? rememberPlace(active) : null;
     const model = homeModel(Storage.getBooks(), homeState.frontId, homeState.pulledId);
     const activity = Storage.getActivityLog?.();
     const wall = homeWall({
@@ -33,18 +35,9 @@ export const Dashboard = {
     const scrolled = main.querySelector?.('.home-spines')?.scrollLeft;
     main.innerHTML = renderHome(model, { edit: homeState.edit, notice: syncNotice(), wall, finish: finishLine(model.front, activity) });
     if (scrolled) main.querySelector('.home-spines').scrollLeft = scrolled;
-    if (focused) main.querySelector?.(focused)?.focus({ preventScroll: true });
+    findFocused?.()?.focus({ preventScroll: true });
   },
 };
-
-function focusedOnHome() {
-  const el = document.activeElement;
-  if (!el?.closest?.('#dashboardPage')) return null;
-  if (el.id) return `#${el.id}`;
-  const { action, bookId } = el.dataset;
-  if (!action) return null;
-  return `[data-action="${action}"]${bookId ? `[data-book-id="${CSS.escape(bookId)}"]` : ''}`;
-}
 
 // Home only mentions saving when something is wrong with it.
 function syncNotice() {

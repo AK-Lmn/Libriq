@@ -1,4 +1,5 @@
 import { pageHistory } from '../../shared/pageHistory.js';
+import { rememberPlace } from '../../shared/samePlace.js';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -28,6 +29,7 @@ export class AccessibleDialog {
   #initialFocus;
   #returnFocus;
   #previousFocus = null;
+  #findPreviousFocus = null;
   #nestedParent = null;
   #nestedParentAriaHidden = null;
   #asleep = null;
@@ -73,6 +75,7 @@ export class AccessibleDialog {
     if (this.#isOpen) return;
     this.#isOpen = true;
     this.#previousFocus = trigger instanceof HTMLElement ? trigger : document.activeElement;
+    this.#findPreviousFocus = rememberPlace(this.#previousFocus);
     this.#nestedParent = AccessibleDialog.#openDialogs.at(-1) || null;
     if (this.#nestedParent) {
       this.#nestedParentAriaHidden = this.#nestedParent.#element.getAttribute('aria-hidden');
@@ -124,12 +127,20 @@ export class AccessibleDialog {
     AccessibleDialog.#unlockPage();
 
     const focusTarget = this.#previousFocus;
+    const findAgain = this.#findPreviousFocus;
     if (restoreFocus && focusTarget) {
       requestAnimationFrame(() => {
+        // The page can redraw behind a dialog, which swaps the button that opened it for a new copy.
         if (focusTarget.isConnected) focusTarget.focus?.({ preventScroll: true });
+        // Checked after focusing: leaving a field in the dialog can itself make the page redraw.
+        if (focusTarget.isConnected) return;
+        // The browser can still count a field in the closed dialog as focused here.
+        const focused = document.activeElement;
+        if (!focused || focused === document.body || this.#element.contains(focused)) findAgain()?.focus({ preventScroll: true });
       });
     }
     this.#previousFocus = null;
+    this.#findPreviousFocus = null;
   }
 
   destroy() {
