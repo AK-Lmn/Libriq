@@ -179,7 +179,20 @@ export const Storage = (() => {
       if (key?.startsWith(prefix)) owned.push(key);
     }
     owned.forEach(key => localStorage.removeItem(key));
+    _forgetSyncFingerprints(nextUid);
     return true;
+  }
+
+  // Sync keeps every account's record under one key, so take out only this account's part.
+  function _forgetSyncFingerprints(uid) {
+    try {
+      const { [uid]: removed, ...others } = JSON.parse(localStorage.getItem(STORAGE_KEYS.SYNC_FINGERPRINTS) || '{}') || {};
+      if (!removed) return;
+      if (Object.keys(others).length) localStorage.setItem(STORAGE_KEYS.SYNC_FINGERPRINTS, JSON.stringify(others));
+      else localStorage.removeItem(STORAGE_KEYS.SYNC_FINGERPRINTS);
+    } catch {
+      localStorage.removeItem(STORAGE_KEYS.SYNC_FINGERPRINTS); // unreadable: sync builds a new one
+    }
   }
 
   function getDeviceId() {

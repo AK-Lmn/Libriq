@@ -14,6 +14,8 @@ export const STORAGE_KEYS = Object.freeze({
   ACTIVE_ACCOUNT_UID: 'libriq_active_account_uid',
   SYNC_BETA_ENABLED: 'libriq_sync_beta_enabled',
   SYNC_DELETE_TOMBSTONES: 'libriq_sync_delete_tombstones',
+  // One record for every account on the device: { uid: { bookId: hash } }.
+  SYNC_FINGERPRINTS: 'libriq_sync_fingerprints',
   DEVICE_ID: 'libriq_device_id',
   INSTALLED: 'libriq_installed',
   ONBOARDING_DISMISSED: 'libriq_onboarding_dismissed',

@@ -48,6 +48,13 @@ try {
     await page.locator('#dangerConfirmAction').click();
   };
 
+  // What the account leaves on this device: saved covers and its sync record.
+  await page.evaluate(async () => {
+    const covers = await caches.open('libriq-covers-v1');
+    await covers.put('/cover-test.jpg', new Response('img'));
+    localStorage.setItem('libriq_sync_fingerprints', JSON.stringify({ 'reauth-user': { a: '1' }, 'other-user': { b: '2' } }));
+  });
+
   // Password account: dialog appears, is labelled, focuses the field, and
   // only enables the button once something is typed.
   await setup({ method: 'password' });
@@ -67,6 +74,9 @@ try {
   assert.deepEqual(await page.evaluate(() => window.__reauth.reauth), ['correct horse']);
   await page.waitForFunction(() => [...document.querySelectorAll('#toastContainer .toast')].some(t => /Account deleted/.test(t.textContent)));
   assert.equal(await dialog.count(), 0, 'dialog removed');
+  assert.equal(await page.evaluate(() => caches.has('libriq-covers-v1')), false, 'saved covers are gone');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('libriq_sync_fingerprints'))),
+    { 'other-user': { b: '2' } }, 'only the deleted account loses its sync record');
 
   // Cancel: no re-check, no second delete, no "deleted" toast.
   await page.goto(`${baseUrl}/?libriq_e2e_test_mode=1`, { waitUntil: 'domcontentloaded' });

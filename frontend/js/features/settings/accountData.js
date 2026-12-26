@@ -506,6 +506,14 @@ export async function clearLocalCache() {
 // Saved book covers are shared by every account on the device, so they go too.
 const COVER_CACHE = 'libriq-covers-v1';
 
+async function clearSavedCovers() {
+  try {
+    await globalThis.caches?.delete(COVER_CACHE);
+  } catch (err) {
+    console.warn('[Libriq] Cover cache cleanup failed:', err);
+  }
+}
+
 export async function signOutAndRemoveDeviceData() {
   const uid = LibriqFirebase.getState().user?.uid;
   if (!uid) return;
@@ -535,11 +543,7 @@ export async function signOutAndRemoveDeviceData() {
   // listener catches up writes defaults back under the removed account.
   Storage.clearActiveAccountScope?.();
   Storage.clearAccountScopedData?.(uid);
-  try {
-    await globalThis.caches?.delete(COVER_CACHE);
-  } catch (err) {
-    console.warn('[Libriq] Cover cache cleanup failed:', err);
-  }
+  await clearSavedCovers();
   Navigation.setSessionPreference?.('prompt');
   Navigation.clearAccountResume?.();
   Utils.toast('Signed out. Your data was removed from this device.', 'success');
@@ -598,6 +602,7 @@ export async function confirmDeleteAccount() {
     }
     Storage.clearAccountScopedData?.(firebase.user.uid);
     Storage.clearActiveAccountScope?.();
+    await clearSavedCovers();
     Navigation.goTo('session');
     Utils.toast('Account deleted.', 'success');
   } catch (err) {

@@ -33,6 +33,7 @@ try {
     window.LibriqE2E.addBook({ title: 'A book', author: 'A', status: 'reading' });
     const covers = await caches.open('libriq-covers-v1');
     await covers.put('/cover-test.jpg', new Response('img'));
+    localStorage.setItem('libriq_sync_fingerprints', JSON.stringify({ 'reader-a': { a: '1' }, 'reader-b': { b: '2' } }));
   });
   assert.ok((await keysFor('reader-a')).length > 0, 'reader A has data on the device');
   const readerBKeys = await keysFor('reader-b');
@@ -50,6 +51,8 @@ try {
   await page.waitForFunction(async () => !(await caches.has('libriq-covers-v1')));
   assert.deepEqual(await keysFor('reader-a'), [], "reader A's data is gone from the device");
   assert.deepEqual(await keysFor('reader-b'), readerBKeys, "reader B's data stays");
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('libriq_sync_fingerprints'))),
+    { 'reader-b': { b: '2' } }, "only reader A's sync record is gone");
 
   // Cancelling leaves everything in place.
   await signInAs('reader-a');

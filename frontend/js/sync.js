@@ -104,7 +104,7 @@ export const LibriqSyncBeta = (() => {
     Storage.saveSyncTombstones?.(tombstones || {});
   }
 
-  const SYNC_FINGERPRINT_KEY = 'libriq_sync_fingerprints';
+  const SYNC_FINGERPRINT_KEY = STORAGE_KEYS.SYNC_FINGERPRINTS;
 
   function readFingerprints() {
     try {
