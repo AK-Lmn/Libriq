@@ -36,7 +36,7 @@ const render = createRecommendationsPage({
   bookApi: {
     ...context.bookApi, buildSourceBadgeData: () => ({}),
     searchBySubject: async (subject, options) => {
-      assert.equal(options.limit, 12, 'enough for Show others');
+      assert.ok(options.limit > 12, 'enough for Show others, and to share with the other shelves');
       return [{ id: 'alpha', title: 'Alpha', author: 'Author' }, { id: 'alpha-copy', title: 'Alpha', author: 'Author' }, saved];
     },
     searchCuratedClassics: async () => [],

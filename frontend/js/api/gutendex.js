@@ -12,7 +12,7 @@ export const GutendexAPI = (() => {
     if (!navigator.onLine) return [];
     _lastFetchFailed = false;
 
-    const limit = Math.min(Math.max(Number(options.limit) || 8, 1), 12);
+    const limit = Math.min(Math.max(Number(options.limit) || 8, 1), 48);
     // Only the plain popular list: any other filter can keep the site busy for a minute.
     const params = new URLSearchParams({ languages: 'en', sort: 'popular' });
 

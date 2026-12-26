@@ -4,6 +4,9 @@ import { countGenres, genreNames } from '../../shared/bookWords.js';
 import { createNextPicker } from './nextPicker.js';
 
 const ON_SHELF = 6;
+const PER_SHELF = ON_SHELF * 2; // the rest wait behind "Show others"
+// Genres share their best known books, so ask for enough to fill four shelves.
+const ASK_FOR = PER_SHELF * 4;
 const CLASSICS = { subjectKey: 'gutenberg-classics', label: 'Free on Project Gutenberg' };
 
 // The three genres you read and like most.
@@ -67,11 +70,13 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
     await Promise.all(shelves.map(async shelf => {
       const found = await searchFor(shelf);
       if (!current()) return;
-      shelf.books = found.filter(book => {
-        if (!book || placed.some(other => bookApi.isSameBook(other, book))) return false;
+      shelf.books = [];
+      for (const book of found) {
+        if (shelf.books.length === PER_SHELF) break;
+        if (!book || placed.some(other => bookApi.isSameBook(other, book))) continue;
         placed.push(book);
-        return true;
-      });
+        shelf.books.push(book);
+      }
       const section = [...(root?.children || [])].find(el => el.dataset.subject === shelf.subjectKey);
       if (!section) return;
       if (shelf.books.length) section.outerHTML = renderShelf(shelf);
@@ -87,8 +92,8 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
   async function searchFor({ subjectKey }) {
     try {
       const found = await (subjectKey === CLASSICS.subjectKey
-        ? bookApi.searchCuratedClassics({ limit: ON_SHELF * 2 })
-        : bookApi.searchBySubject(subjectKey, { limit: ON_SHELF * 2 }));
+        ? bookApi.searchCuratedClassics({ limit: ASK_FOR })
+        : bookApi.searchBySubject(subjectKey, { limit: ASK_FOR }));
       return Array.isArray(found) ? found : [];
     } catch { return []; }
   }

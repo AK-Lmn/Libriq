@@ -118,7 +118,7 @@ export const OpenLibraryAPI = (() => {
   async function searchBySubject(subjectKey, options = {}) {
     const key = _normalizeSubjectKey(subjectKey);
     if (!key || !navigator.onLine) return [];
-    const limit = Math.min(Math.max(Number(options.limit) || 8, 1), 12);
+    const limit = Math.min(Math.max(Number(options.limit) || 8, 1), 48);
     try {
       const data = await _fetch(`${BASE_SUBJECT}/${encodeURIComponent(key)}.json?limit=${limit}`);
       const works = Array.isArray(data?.works) ? data.works : [];
@@ -142,7 +142,7 @@ export const OpenLibraryAPI = (() => {
   // backup: it answers scripts from a cache that browsers never reach, and keeps them waiting.
   async function searchFreeClassics({ limit = 12 } = {}) {
     if (!navigator.onLine) return [];
-    const params = new URLSearchParams({ q: 'id_project_gutenberg:* language:eng subject:classics', sort: 'editions', fields: SHELF_FIELDS, limit: String(limit * 2) });
+    const params = new URLSearchParams({ q: 'id_project_gutenberg:* language:eng subject:classics', sort: 'editions', fields: SHELF_FIELDS, limit: String(limit + 12) });
     try {
       const data = await _fetch(`${BASE_SEARCH}?${params}`);
       // Some works are filed under their first title, in Russian or Sanskrit.

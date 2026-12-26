@@ -13,6 +13,7 @@ let subjectLoader = async () => failSubjects ? Promise.reject(new Error('unavail
 let subjectCalls = 0;
 let classicCalls = 0;
 let classicsWait = null;
+let classicsLoader = null;
 const calls = [];
 const sanitize = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const render = createRecommendationsPage({
@@ -21,8 +22,8 @@ const render = createRecommendationsPage({
   bookApi: {
     isSameBook: (left, right) => left.id === right.id || left.olid && left.olid === right.olid,
     buildSourceBadgeData: book => ({ sourceBadges: book.sourceBadges || [], sources: book.sources || [] }),
-    searchBySubject: (...args) => { subjectCalls++; assert.deepEqual(args[1], { limit: 12 }); return subjectLoader(args[0]); },
-    searchCuratedClassics: async options => { classicCalls++; await classicsWait; assert.deepEqual(options, { limit: 12 }); if (failClassics) throw new Error('unavailable'); return [{ id: 'classic', title: 'A Free Classic', author: 'Classic Author', gutenbergId: 1, sources: ['gutendex'], sourceBadges: ['Project Gutenberg'] }]; },
+    searchBySubject: (...args) => { subjectCalls++; return subjectLoader(...args); },
+    searchCuratedClassics: async options => { classicCalls++; await classicsWait; if (classicsLoader) return classicsLoader(options); if (failClassics) throw new Error('unavailable'); return [{ id: 'classic', title: 'A Free Classic', author: 'Classic Author', gutenbergId: 1, sources: ['gutendex'], sourceBadges: ['Project Gutenberg'] }]; },
   },
   utils: { sanitize, formatDisplayName: value => String(value), buildCover: book => '<div class="book-cover">' + sanitize(book.title) + '</div>' },
   constants: { STATUS: { READING: 'reading', WISHLIST: 'wishlist', FINISHED: 'finished' } },
@@ -83,6 +84,19 @@ assert.equal(row.scrollLeft, 0);
 showOthers();
 assert.match(row.innerHTML, /Number 0/);
 subjectLoader = async () => { if (failSubjects) throw new Error('unavailable'); return [pick]; };
+
+// Genres share their best known books. Each shelf takes twelve at most, so the last still fills.
+const popular = ({ limit }) => Array.from({ length: limit }, (_, i) => ({ id: `p${i}`, title: `Popular ${i}`, author: 'A' }));
+books = [{ ...saved, genres: ['Fantasy', 'Romance', 'Horror'] }];
+subjectLoader = async (key, options) => popular(options);
+classicsLoader = async options => popular(options);
+await render();
+assert.deepEqual(root.innerHTML.split('<section').slice(1).map(shelf => [(shelf.match(/class="shelf-book"/g) || []).length, /show-others/.test(shelf)]), Array(4).fill([6, true]), 'four full shelves with others to show');
+assert.equal(new Set(root.innerHTML.match(/Popular \d+/g)).size, 24, 'and no book on two of them');
+books = [saved];
+classicsLoader = null;
+subjectLoader = async () => { if (failSubjects) throw new Error('unavailable'); return [pick]; };
+subjectCalls = classicCalls = 2;
 
 // One slow book site does not hold back the others.
 let releaseClassics;

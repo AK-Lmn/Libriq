@@ -27,6 +27,13 @@ test('a genre is asked for by its own name, punctuation and all', async () => {
 
 const docs = [{ key: '/works/OL1W', title: 'Emma', author_name: ['Jane Austen'], cover_i: 5 }, { key: '/works/OL2W', title: 'Братья Карамазовы', author_name: ['F. D.'] }, { key: '/works/OL3W', title: 'Dracula', author_name: ['Bram Stoker'] }];
 
+test('a shelf can ask for enough books to share with the others', async () => {
+  const many = Array.from({ length: 60 }, (_, i) => ({ key: `/works/OL${i}W`, title: `Book ${i}`, author_name: ['A'] }));
+  start(url => { const list = many.slice(0, Number(url.searchParams.get('limit'))); return { works: list, docs: list }; });
+  assert.equal((await BookAPI.searchBySubject('fantasy', { limit: 48 })).length, 48);
+  assert.equal((await BookAPI.searchCuratedClassics({ limit: 48 })).length, 48);
+});
+
 test('free classics come from Open Library, without waiting for Gutendex', async () => {
   start(() => ({ docs }));
   const found = await BookAPI.searchCuratedClassics({ limit: 12 });
