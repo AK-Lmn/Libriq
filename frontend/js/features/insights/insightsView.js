@@ -89,7 +89,7 @@ function renderGoal({ goal, year, shelf, recap }, editing) {
   const finished = shelf.length;
   const set = goal && goal.yearly > 0;
   const spots = goalSpots(finished, set ? goal.yearly : 0);
-  const pace = !set ? '' : !goal.left ? 'You reached your goal.' : goal.behind ? `${many(goal.behind, 'book')} behind your pace.` : 'You’re right on track.';
+  const pace = !set ? '' : !goal.left ? 'You reached your goal.' : !finished ? 'The first book you finish stands here.' : goal.behind ? `${many(goal.behind, 'book')} behind your pace.` : 'You’re right on track.';
   const percent = set ? Math.min(100, Math.round(finished / goal.yearly * 100)) : 0;
   const spines = shelf.slice(-MAX_SPOTS).map((book, i) => {
     const pages = Number(book.pageCount) || 300;

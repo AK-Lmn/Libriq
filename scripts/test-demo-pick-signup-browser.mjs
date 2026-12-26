@@ -24,7 +24,9 @@ try {
     await page.waitForSelector('#sessionDemoInput', { timeout: 30000 });
     await page.evaluate(async () => {
       const { BookAPI } = await import('./js/api/index.js');
-      BookAPI.searchBooks = async () => [{ id: 'ol-phm', title: 'Project Hail Mary', author: 'Andy Weir', pageCount: 496, source: 'openlibrary' }];
+      BookAPI.searchBooks = async () => [{ id: 'ol-phm', title: 'Project Hail Mary', author: 'Andy Weir', source: 'openlibrary' }];
+      BookAPI.enrichBook = async book => book;
+      BookAPI.enrichBookLinks = async book => ({ ...book, pageCount: 496 });
     });
 
     // Search and pick from the demo, signed out.
@@ -67,6 +69,9 @@ try {
     assert.equal(result.book.status, 'wishlist', `${width}: on Want to Read`);
     assert.equal(result.book.author, 'Andy Weir');
     assert.equal(result.pending, null, `${width}: the pick is used up`);
+    assert.equal(await page.locator('#toastContainer .toast').count(), 1, `${width}: one message, about the book`);
+    await page.waitForFunction(() => window.LibriqStorage.getBooks()[0].pageCount === 496, null, { timeout: 10000 });
+    assert.match(await page.locator('#dashboardPage').innerText(), /Start a book you’ve saved/, `${width}: a saved book is not one being read`);
 
     await page.evaluate(() => window.LibriqNavigation.goTo('wishlist'));
     await page.waitForFunction(() => document.querySelector('#mainContent')?.textContent.includes('Project Hail Mary'), null, { timeout: 10000 });

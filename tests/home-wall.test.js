@@ -55,12 +55,17 @@ test('a new account sees three first steps, ticked off as they are done', () => 
   assert.equal((html.match(/data-done="true"/g) || []).length, 0);
   assert.match(html, /data-action="dismiss-onboarding"[^>]*aria-label="Hide getting started"/);
   assert.match(html, /data-action="open-search"/);
-  const later = renderWall(homeWall({ ...fresh, total: 1, onboarding: { goalSet: true } }));
+  const later = renderWall(homeWall({ ...fresh, total: 1, stats: { reading: 1 }, onboarding: { goalSet: true } }));
   assert.equal((later.match(/data-done="true"/g) || []).length, 2);
 });
 
+test('a book saved for later is not one you are reading yet', () => {
+  const wall = homeWall({ ...full, total: 1, stats: { reading: 0, finished: 0, wishlist: 1 }, onboarding: {} });
+  assert.deepEqual(wall.steps[0], { text: 'Start a book you’ve saved', route: 'wishlist', done: false });
+});
+
 test('the steps leave once hidden, all done, or the shelf has three books', () => {
-  const base = { ...full, onboarding: { dismissed: false, goalSet: true, imported: true } };
+  const base = { ...full, stats: { ...full.stats, finished: 1 }, onboarding: { dismissed: false, goalSet: true, imported: true } };
   assert.equal(homeWall({ ...full, total: 3, onboarding: {} }).kind, 'facts');
   assert.equal(homeWall({ ...base, total: 1 }).kind, 'facts');
   assert.equal(homeWall({ ...full, total: 1, onboarding: { dismissed: true } }).kind, 'facts');

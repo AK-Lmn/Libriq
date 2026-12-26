@@ -33,8 +33,11 @@ function latelyFrom(activity) {
 }
 
 export function homeWall({ total = 0, stats, goals, streak, activity, onboarding } = {}) {
+  const started = count(stats?.reading) + count(stats?.finished) > 0;
   const steps = [
-    { text: 'Add what you’re reading', action: 'open-search', done: total > 0 },
+    total > 0 && !started
+      ? { text: 'Start a book you’ve saved', route: 'wishlist', done: false }
+      : { text: 'Add what you’re reading', action: 'open-search', done: total > 0 },
     { text: 'Set a goal for the year', route: 'goals', done: Boolean(onboarding?.goalSet) },
     { text: 'Bring in Goodreads or Kindle', route: 'settings', done: Boolean(onboarding?.imported) },
   ];

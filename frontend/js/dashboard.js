@@ -1,3 +1,4 @@
+import { chosenGoal } from './shared/chosenGoal.js';
 import { Storage } from './storage.js';
 import { homeModel, renderHome } from './features/dashboard/homeView.js';
 import { homeWall } from './features/dashboard/homeWall.js';
@@ -22,7 +23,7 @@ export const Dashboard = {
     const wall = homeWall({
       total: model.total,
       stats: Storage.getStats(),
-      goals: Storage.getGoals(),
+      goals: chosenGoal(Storage.getGoals(), Storage.getOnboarding?.()),
       streak: Storage.getStreak(),
       activity: Storage.getActivityLog?.(),
       onboarding: Storage.getOnboarding?.(),

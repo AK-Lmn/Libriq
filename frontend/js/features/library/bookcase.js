@@ -2,6 +2,7 @@
 // searching. bookcaseView.js draws; bookcaseMotion.js plays the way from one view to the next.
 import { fitCoverShape } from '../../shared/coverShape.js';
 import { readCoverColor } from '../../shared/coverColor.js';
+import { pageHistory } from '../../shared/pageHistory.js';
 import { MIN_SEARCH_LENGTH } from '../../shared/searchQuery.js';
 import { clearSidebarSearch } from '../../sidebarSearch.js';
 import { clearStatusBar, paintRoom, tintStatusBar, watchSpines, watchTheme } from '../dashboard/homeRoom.js';
@@ -289,6 +290,7 @@ export function createBookcase({ storage, actions = {} }) {
       state.arranging = true;
       doc.body.append(sheet);
       sheet.showModal();
+      pageHistory().dialogOpened();
     };
 
     const arrange = async (name, value) => {

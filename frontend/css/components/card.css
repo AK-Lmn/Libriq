@@ -157,7 +157,13 @@
   white-space: nowrap;
 }
 
-@container (max-width: 90px) {
+@container (min-width: 58px) and (max-width: 90px) {
+  .book-cover-placeholder { padding: 9% 8%; }
+  .book-cover-placeholder .cover-title { -webkit-line-clamp: 6; font-size: 11px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+  .book-cover-placeholder .cover-author { display: none; }
+}
+
+@container (max-width: 57.9px) {
   .book-cover-placeholder { align-items: center; justify-content: center; padding: 8%; }
   .book-cover-placeholder .cover-initial { display: block; font: 400 clamp(20px, 44cqw, 36px) / 1 var(--font-serif); }
   .book-cover-placeholder :is(.cover-title, .cover-author) {

@@ -228,6 +228,12 @@ const RELEASE_KEY = 'libriq_seen_version';
       Utils.toast?.(`"${claimed.book.title}" is waiting in Want to Read.`, 'success');
       Navigation.updateBadges?.();
       Navigation.renderCurrentPage?.();
+      // A pick can be only a title and an author: look up its cover and pages, as adding a book does.
+      const { id, coverUrl, pageCount, description } = claimed.book;
+      if (coverUrl && pageCount && description) return;
+      Library.refreshMetadata(id).then(result => {
+        if (result?.status === 'updated') Navigation.renderCurrentPage?.();
+      }).catch(error => console.warn('[Libriq] Metadata refresh failed:', error));
     }
   }
 

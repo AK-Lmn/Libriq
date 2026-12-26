@@ -27,6 +27,18 @@ test('the goal says how far along you are for the time of year', () => {
   assert.equal(make({ goals: { yearly: 0 } }).goal.yearly, 0);
 });
 
+test('nobody is behind before they start: no goal chosen, or no book finished yet', async () => {
+  const { chosenGoal } = await import('../frontend/js/shared/chosenGoal.js');
+  assert.equal(chosenGoal({ yearly: 12, year: 2026 }, { goalSet: false }).yearly, 0, 'the default is not a goal');
+  assert.equal(chosenGoal({ yearly: 12 }, { goalSet: true }).yearly, 12);
+  assert.equal(chosenGoal({ yearly: 30 }, { goalSet: false }).yearly, 30, 'a goal from before the flag counts');
+  const unset = renderInsights(make({ books: [], goals: chosenGoal({ yearly: 12 }, {}) }));
+  assert.doesNotMatch(unset, /behind|to go/);
+  assert.match(unset, /Set a goal/);
+  assert.doesNotMatch(renderInsights(make({ books: [] })), /behind/);
+  assert.match(renderInsights(make()), /4 books behind your pace/);
+});
+
 test('an earlier year shows its books and has no goal to change', () => {
   const past = make({ year: 2024 });
   assert.equal(past.goal, null);

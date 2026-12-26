@@ -220,7 +220,6 @@ export function renderSessionChoicePage() {
       await LibriqFirebase.signInWithGoogle();
       Navigation.setSessionPreference('google');
       window.LibriqSyncBeta?.maybeAutoEnable?.('google-sign-in');
-      Utils.toast('Sync is on. Your books will update across signed-in devices.', 'success');
       Navigation.goTo('dashboard');
     } catch (err) {
       console.warn('[Libriq] Google sign-in failed:', {
@@ -315,7 +314,6 @@ export function renderSessionChoicePage() {
       }
       Navigation.setSessionPreference('account');
       window.LibriqSyncBeta?.maybeAutoEnable?.(mode === 'signup' ? 'email-sign-up' : 'email-sign-in');
-      Utils.toast('Sync is on. Your books will update across signed-in devices.', 'success');
       Navigation.goTo('dashboard');
     } catch (err) {
       console.warn('[Libriq] Email auth failed:', { code: err?.code || '', message: err?.message || '' });

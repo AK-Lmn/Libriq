@@ -13,6 +13,7 @@ import { initSidebarSearch, resetSidebarSearch } from './sidebarSearch.js';
 import { clearStatusBar, paintRoom } from './features/dashboard/homeRoom.js';
 import { authCopy, renderBoot } from './features/session/sessionView.js';
 import { peekPendingBook } from './services/pendingIntents.js';
+import { pageHistory } from './shared/pageHistory.js';
 import { createDashboardPage } from './features/dashboard/dashboardPage.js';
 import { createLibraryPage, shelfReadyMessage } from './features/library/libraryPage.js';
 import { createHelpPage } from './features/help/helpPage.js';
@@ -521,8 +522,8 @@ export const Navigation = (() => {
     root: () => getMainContentRoot('router'),
     initialRoute: _currentPage,
     beforeNavigate: ({ name }) => {
-      const signedOut = page => page === 'boot' || page === 'session';
-      if (signedOut(_currentPage) && !signedOut(name)) clearStatusBar(document);
+      if (isSignedOutPage(_currentPage) && !isSignedOutPage(name)) clearStatusBar(document);
+      if (name !== _currentPage && !isSignedOutPage(_currentPage)) pageHistory().leaving();
       _currentPage = name;
       applyAuthShellStateForPage(name);
       applyNavigationChrome(name);
@@ -541,9 +542,9 @@ export const Navigation = (() => {
       // Home and the signed-out page paint their own walls.
       if (name !== 'dashboard' && name !== 'session') paintRoom();
       LibriqCloudBackup.refresh();
-      if (root) root.scrollTop = 0;
+      if (previousRoute !== name) window.scrollTo?.({ top: 0, behavior: 'instant' });
       window.dispatchEvent(new CustomEvent('libriq:page-changed', { detail: { page: name } }));
-      syncUrlForRoute(name);
+      syncUrlForRoute(name, previousRoute);
       announceRoute(root, name, _hasNavigated && previousRoute !== name);
       if (_hasNavigated && previousRoute !== name) Motion.enterPage(root);
       _hasNavigated = true;
@@ -577,29 +578,29 @@ export const Navigation = (() => {
     heading.focus({ preventScroll: true });
   }
 
-  function syncUrlForRoute(name) {
+  const isSignedOutPage = name => name === 'boot' || name === 'session';
+
+  function urlForRoute(name) {
+    const { pathname, search, hash } = window.location;
+    if (name === 'dashboard') return pathname + search;
+    return `${pathname}${search}${name === 'help' && hash?.startsWith('#help') ? hash : `#${name}`}`;
+  }
+
+  function syncUrlForRoute(name, previousRoute) {
     if (typeof window === 'undefined' || !window.location || typeof history === 'undefined' || typeof history.replaceState !== 'function') return;
-    if (name === 'boot' || name === 'session') return;
+    if (isSignedOutPage(name)) return;
+    pageHistory().opened(urlForRoute(name), { fresh: !_hasNavigated || name === previousRoute || isSignedOutPage(previousRoute) });
+  }
 
-    const currentHash = window.location.hash || '';
-    if (name === 'dashboard') {
-      if (currentHash) {
-        history.replaceState(null, '', window.location.pathname + window.location.search);
-      }
-      return;
-    }
-
-    if (name === 'help') {
-      if (!currentHash || (!currentHash.startsWith('#help') && !currentHash.startsWith('#help-section-'))) {
-        history.replaceState(null, '', window.location.pathname + window.location.search + '#help');
-      }
-      return;
-    }
-
-    const expectedHash = `#${name}`;
-    if (currentHash !== expectedHash) {
-      history.replaceState(null, '', window.location.pathname + window.location.search + expectedHash);
-    }
+  // Back and Forward, and an address typed by hand.
+  function followUrl(event) {
+    if (isSignedOutPage(_currentPage)) return;
+    const target = getRouteFromHash();
+    const samePage = target === _currentPage;
+    if (event.type === 'popstate' && pageHistory().back(event, { samePage, here: urlForRoute(_currentPage) })) return;
+    if (samePage) return;
+    pageHistory().travel(() => goTo(target));
+    if (event.state?.y) window.scrollTo?.({ top: event.state.y, behavior: 'instant' });
   }
 
   function getRouteFromHash(rawHash = (typeof window !== 'undefined' ? window.location?.hash : '')) {
@@ -818,12 +819,9 @@ export const Navigation = (() => {
     updateBadges();
     updateDesktopStatusPill();
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-      window.addEventListener('hashchange', () => {
-        const target = getRouteFromHash();
-        if (target && target !== _currentPage) {
-          goTo(target);
-        }
-      });
+      if (typeof history !== 'undefined' && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+      window.addEventListener('popstate', followUrl);
+      window.addEventListener('hashchange', followUrl);
     }
     const tryResume = () => {
     const firebase = LibriqFirebase.getState();

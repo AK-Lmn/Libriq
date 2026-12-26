@@ -55,7 +55,7 @@ globalThis.Storage = {
     monthlyPages: Array(12).fill(0),
   }),
   getStreak: () => ({ current: 3, longest: 5 }),
-  getOnboarding: () => ({ dismissed: true }),
+  getOnboarding: () => ({ dismissed: true, goalSet: true }),
   getActivityLog: () => [],
   getGoals: () => ({ yearly: 12 }),
   getProfile: () => ({ name: 'Module Reader' }),

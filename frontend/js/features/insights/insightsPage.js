@@ -1,4 +1,5 @@
 // Wires the Insights page: the year, the goal, books or pages, sharing the shelf and the log.
+import { chosenGoal } from '../../shared/chosenGoal.js';
 import { openShelfShare } from '../../shared/shelfShare.js';
 import { ProductEvents } from '../../shared/productEvents.js';
 import { createActivityLog } from '../activity/activityLog.js';
@@ -22,7 +23,7 @@ export function createInsightsPage({ storage, utils, actions = {}, documentRoot,
     // What was typed into the goal outlives a redraw behind it.
     const typed = state.editing ? find('#yearlyGoalInput')?.value : undefined;
     model = insightsModel({
-      books: storage.getBooks(), stats: storage.getStats(), goals: storage.getGoals(), streak: storage.getStreak(),
+      books: storage.getBooks(), stats: storage.getStats(), goals: chosenGoal(storage.getGoals(), storage.getOnboarding?.()), streak: storage.getStreak(),
       year: Number.parseInt(session?.getItem?.(YEAR_KEY) || '', 10),
     });
     main.innerHTML = renderInsights(model, { ...state, activity: log.render() });

@@ -1,3 +1,5 @@
+import { pageHistory } from '../../shared/pageHistory.js';
+
 const FOCUSABLE_SELECTOR = [
   'a[href]',
   'area[href]',
@@ -87,6 +89,7 @@ export class AccessibleDialog {
     this.#element.addEventListener('click', this.#onBackdropClick);
     document.addEventListener('keydown', this.#onKeyDown, true);
     AccessibleDialog.#lockPage(this.#element);
+    pageHistory().dialogOpened();
 
     queueMicrotask(() => {
       const target = this.#resolveElement(initialFocus)
