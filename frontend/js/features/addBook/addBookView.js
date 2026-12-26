@@ -1,5 +1,5 @@
 // Draws adding a book: the results on their shelves, the book you chose, a book added by hand,
-// and changing your page. Markup and form rules only; addBookPage.js and search.js listen.
+// editing a book you have, and changing your page. Markup and form rules only; addBookPage.js and search.js listen.
 import { clampPage, saveLabel } from '../dashboard/homeView.js';
 import { STAR, safeLink, shelfName } from '../bookDetails/bookDetailsView.js';
 
@@ -48,10 +48,15 @@ const renderHeading = (book, esc, line = '') => `
     ${line ? `<p class="add-line">${esc(line)}</p>` : ''}
   </div>`;
 
-// Which shelf, and the one thing that shelf asks for: your page, or your stars.
-function renderShelfChoice(book, status, options, esc) {
+// Which shelf, and what that shelf asks for: your page or your stars, and when editing, the days.
+function renderShelfChoice(book, status, options, esc, days = null) {
   const rating = count(book.rating);
   const tags = Array.isArray(book.tags) ? book.tags.join(', ') : '';
+  const dayField = (name, label, value, shown) => `
+    <div class="add-asks" id="${name}Group"${shown ? '' : ' hidden'}>
+      <label for="${name}Input">${label}</label>
+      <input class="add-field add-day" type="date" id="${name}Input" name="${name === 'started' ? 'dateStarted' : 'dateFinished'}" value="${value}" max="${days.today}">
+    </div>`;
   return `
     <fieldset class="add-shelves">
       <legend>Which shelf?</legend>
@@ -70,6 +75,8 @@ function renderShelfChoice(book, status, options, esc) {
       </div>
       <input type="hidden" name="rating" id="ratingInput" value="${rating || ''}">
     </div>
+${days ? `${dayField('started', 'Started', days.dateStarted, status !== 'wishlist')}${dayField('finished', 'Finished', days.dateFinished, status === 'finished')}
+    <div class="add-actions"><button class="home-btn" type="submit" id="addBookSubmit">Save changes</button></div>` : `
     <div class="add-actions">
       <button class="home-btn" type="submit" id="addBookSubmit">${addLabel(status)}</button>
       <button class="home-link" type="button" data-action="show-add-tags" aria-expanded="${Boolean(tags)}" aria-controls="addTagsField"${tags ? ' hidden' : ''}>Add tags</button>
@@ -78,7 +85,7 @@ function renderShelfChoice(book, status, options, esc) {
       <label for="tagsInput">Tags</label>
       <input class="add-field" type="text" id="tagsInput" name="tags" value="${esc(tags)}" aria-describedby="addTagsHint" autocomplete="off">
       <p class="add-line" id="addTagsHint">Put a comma between tags.</p>
-    </div>`;
+    </div>`}`;
 }
 
 export function renderChosen(book, { utils }) {
@@ -93,35 +100,49 @@ export function renderChosen(book, { utils }) {
     </div>`;
 }
 
+// The paper you write a book on. `values` are the words in its fields.
+function renderPaper(values, esc, { folded, note = '' }) {
+  const field = (id, name, label, attrs = 'type="text"') => `
+    <div class="add-paper-field"><label for="${id}">${label}</label><input id="${id}" name="${name}" value="${esc(values[name])}" autocomplete="off" ${attrs}></div>`;
+  return `
+        <div class="book-details-paper add-paper">
+          ${field('manualTitleInput', 'title', 'Title', 'type="text" required')}
+          ${field('manualAuthorInput', 'author', 'Author', 'type="text" required')}
+          ${field('manualPageCountInput', 'pageCount', 'Pages', 'type="number" inputmode="numeric" min="1" step="1"')}
+          <button class="add-paper-link" type="button" data-action="show-add-more" aria-expanded="${!folded}" aria-controls="addMoreFields"${folded ? '' : ' hidden'}>Cover, year and more</button>
+          <div class="add-more" id="addMoreFields"${folded ? ' hidden' : ''}>
+            ${field('manualCoverInput', 'coverUrl', 'Link to a cover picture', 'type="url" inputmode="url"')}
+            ${field('manualYearInput', 'publishYear', 'Year', 'type="number" inputmode="numeric" step="1"')}
+            ${field('manualGenreInput', 'genres', 'Genre')}
+            ${field('manualPublisherInput', 'publisher', 'Publisher')}
+            ${field('manualLanguageInput', 'language', 'Language')}
+            <div class="add-paper-field add-paper-field--wide"><label for="manualDescriptionInput">What it is about</label><textarea id="manualDescriptionInput" name="description" rows="3">${esc(values.description)}</textarea></div>
+          </div>
+          ${note}
+        </div>`;
+}
+
+const bookOnPaper = (book, status, utils, form) => `
+    ${renderSide({ ...book, title: book.title || '', author: book.author || '' }, status, utils)}
+    <div class="book-details-main">
+      <form id="addBookForm" class="add-form" novalidate>${form}</form>
+    </div>`;
+
 export function renderByHand(book, { utils }) {
   const esc = utils.sanitize;
   const status = BY_HAND.includes(book.status) ? book.status : 'wishlist';
-  const genres = Array.isArray(book.genres) ? book.genres.join(', ') : '';
-  const folded = ![book.coverUrl, book.publishYear, book.publisher, book.language, genres, book.description].some(Boolean);
-  const field = (id, name, label, value, attrs = 'type="text"') => `
-    <div class="add-paper-field"><label for="${id}">${label}</label><input id="${id}" name="${name}" value="${esc(value || '')}" autocomplete="off" ${attrs}></div>`;
-  return `
-    ${renderSide({ ...book, title: book.title || '', author: book.author || '' }, status, utils)}
-    <div class="book-details-main">
-      <form id="addBookForm" class="add-form" novalidate>
-        <div class="book-details-paper add-paper">
-          ${field('manualTitleInput', 'title', 'Title', book.title, 'type="text" required')}
-          ${field('manualAuthorInput', 'author', 'Author', book.author, 'type="text" required')}
-          ${field('manualPageCountInput', 'pageCount', 'Pages', count(book.pageCount), 'type="number" inputmode="numeric" min="1" step="1"')}
-          <button class="add-paper-link" type="button" data-action="show-add-more" aria-expanded="${!folded}" aria-controls="addMoreFields"${folded ? '' : ' hidden'}>Cover, year and more</button>
-          <div class="add-more" id="addMoreFields"${folded ? ' hidden' : ''}>
-            ${field('manualCoverInput', 'coverUrl', 'Link to a cover picture', book.coverUrl, 'type="url" inputmode="url"')}
-            ${field('manualYearInput', 'publishYear', 'Year', book.publishYear, 'type="number" inputmode="numeric" min="0" step="1"')}
-            ${field('manualGenreInput', 'genres', 'Genre', genres)}
-            ${field('manualPublisherInput', 'publisher', 'Publisher', book.publisher)}
-            ${field('manualLanguageInput', 'language', 'Language', book.language)}
-            <div class="add-paper-field add-paper-field--wide"><label for="manualDescriptionInput">What it is about</label><textarea id="manualDescriptionInput" name="description" rows="3">${esc(book.description || '')}</textarea></div>
-          </div>
-          <p class="add-paper-note">Only the title and author are needed.</p>
-        </div>
-        ${renderShelfChoice(book, status, BY_HAND, esc)}
-      </form>
-    </div>`;
+  const values = editValues(book);
+  const folded = !['coverUrl', 'publishYear', 'publisher', 'language', 'genres', 'description'].some(name => values[name]);
+  return bookOnPaper(book, status, utils, `${renderPaper(values, esc, { folded, note: '<p class="add-paper-note">Only the title and author are needed.</p>' })}
+        ${renderShelfChoice(book, status, BY_HAND, esc)}`);
+}
+
+export function renderEdit(book, { utils, now = new Date() }) {
+  const esc = utils.sanitize;
+  const values = editValues(book);
+  const { status, currentPage, dateStarted, dateFinished } = values;
+  return bookOnPaper(book, status, utils, `${renderPaper(values, esc, { folded: true })}
+        ${renderShelfChoice({ rating: book.rating, currentPage }, status, BY_HAND, esc, { dateStarted, dateFinished, today: localDay(now) })}`);
 }
 
 export function renderUpdatePage(book, { utils }) {
@@ -189,4 +210,86 @@ export function readAddForm(values, { byHand = false, pageCount = 0 } = {}) {
       description: text('description') || null,
     },
   };
+}
+
+// A day as a date field wants it. Imports keep some days without a time; those stay as they are.
+function localDay(value) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const at = new Date(value || NaN);
+  if (Number.isNaN(at.getTime())) return '';
+  return [String(at.getFullYear()).padStart(4, '0'), at.getMonth() + 1, at.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+}
+
+// Midday, so the day stays the same day when the reader travels. Today is now, never later.
+const dayToDate = (day, now) => (day === localDay(now) ? now : new Date(`${day}T12:00:00`)).toISOString();
+
+// A book as the words in the form.
+export function editValues(book) {
+  const status = BY_HAND.includes(book.status) ? book.status : 'wishlist';
+  const words = value => String(value ?? '').trim();
+  const genres = book.genres?.length ? book.genres : (book.subjects || []).slice(0, 3); // what the page behind shows
+  return {
+    status,
+    title: words(book.title),
+    author: words(book.author),
+    pageCount: words(count(book.pageCount) || ''),
+    coverUrl: words(book.coverUrl),
+    publishYear: words(book.publishYear),
+    genres: genres.join(', '),
+    publisher: words(book.publisher),
+    language: words(book.language),
+    description: plain(book.description),
+    // Finishing moved the page to the end, so a book that goes back to reading starts over.
+    currentPage: String(status === 'finished' ? 0 : count(book.currentPage)),
+    rating: words(count(book.rating) || ''),
+    dateStarted: localDay(book.dateStarted),
+    dateFinished: localDay(book.dateFinished),
+  };
+}
+
+// What to save after editing: only what changed, so a field you never touched can't lose
+// anything. Moving to another shelf takes the page and the days with it.
+export function readEditForm(values, book, now = new Date()) {
+  const before = editValues(book);
+  const text = name => String(values[name] ?? '').trim();
+  const changed = name => text(name) !== before[name];
+  const { fields, problems: found } = readAddForm(values, { byHand: true });
+  const problems = found.filter(([id]) => id !== 'manualCoverInput' || changed('coverUrl'));
+
+  const { status } = fields;
+  const moved = status !== before.status;
+  const started = status === 'wishlist' ? '' : text('dateStarted');
+  const finished = status === 'finished' ? text('dateFinished') : '';
+  const today = localDay(now);
+  if (started > today) problems.push(['startedInput', 'This day hasn’t come yet.']);
+  if (finished > today) problems.push(['finishedInput', 'This day hasn’t come yet.']);
+  else if (finished && started && finished < started) problems.push(['finishedInput', 'This is before the day you started.']);
+  else if (status === 'finished' && !finished && before.dateFinished) problems.push(['finishedInput', 'Choose the day you finished it.']);
+  if (problems.length) return { problems, patch: {} };
+
+  const patch = {};
+  for (const name of ['title', 'author', 'pageCount', 'coverUrl', 'publishYear', 'publisher', 'genres', 'description']) {
+    if (changed(name)) patch[name] = fields[name];
+  }
+  if (changed('language')) patch.language = text('language') || null;
+  if ('description' in patch) patch.shortDescription = patch.description;
+  if ('genres' in patch && !patch.genres.length && book.subjects?.length) patch.subjects = [];
+  if (moved) patch.status = status;
+
+  const pages = 'pageCount' in patch ? patch.pageCount : count(book.pageCount);
+  const had = count(book.currentPage);
+  let page = had;
+  if (status === 'reading') page = fields.currentPage;
+  else if (status === 'finished') page = (moved || 'pageCount' in patch) && pages ? pages : had;
+  else if (status === 'wishlist' && before.status === 'finished') page = 0;
+  else if (pages) page = Math.min(had, pages);
+  if (page !== had) patch.currentPage = page;
+
+  if (status === 'finished' && (fields.rating || null) !== (count(book.rating) || null)) patch.rating = fields.rating;
+
+  if (started !== before.dateStarted) patch.dateStarted = started ? dayToDate(started, now) : null;
+  else if (moved && status === 'reading' && !started) patch.dateStarted = now.toISOString();
+  if (finished !== before.dateFinished) patch.dateFinished = finished ? dayToDate(finished, now) : null;
+  else if (moved && status === 'finished' && !finished) patch.dateFinished = now.toISOString();
+  return { problems, patch };
 }

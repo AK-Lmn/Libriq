@@ -86,3 +86,10 @@ test('a long description is folded, a short one is not, and markup is dropped', 
   assert.match(renderDescription('Long. '.repeat(100), esc), /class="book-details-desc-text is-folded"[\s\S]*<button[^>]*aria-expanded="false"[^>]*>Read more</);
   assert.equal(renderDescription('', esc), '');
 });
+
+test('any book can be edited, and one you are reading can be set aside', () => {
+  for (const status of ['reading', 'wishlist', 'finished', 'dnf']) assert.match(draw({ status }), /id="editBookBtn"[^>]*>Edit book</, status);
+  assert.match(draw({}), /id="bookDetailsSetAsideBtn"[^>]*>Set aside</);
+  assert.doesNotMatch(draw({ status: 'wishlist' }), /bookDetailsSetAsideBtn/);
+  assert.match(draw({ status: 'dnf' }), /data-next="start"[^>]*>Pick it up again</);
+});

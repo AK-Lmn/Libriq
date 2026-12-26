@@ -62,7 +62,7 @@ test('the best of the year lists a book once, with every reason it is there', ()
 
 test('every number the old pages had is still on the page', () => {
   const html = renderInsights(make());
-  for (const text of ['Pages read', 'Average rating', 'Busiest month', 'You read most', 'Reading streak', 'Books in your library', 'Finished', 'Did not finish', 'Favorites', 'Want to read', 'Longest streak', 'Fantasy', '3 of 12 books', '4 books behind']) assert.ok(html.includes(text), text);
+  for (const text of ['Pages read', 'Average rating', 'Busiest month', 'You read most', 'Reading streak', 'Books in your library', 'Finished', 'Set aside', 'Favorites', 'Want to read', 'Longest streak', 'Fantasy', '3 of 12 books', '4 books behind']) assert.ok(html.includes(text), text);
   assert.match(html, /role="progressbar"[^>]*aria-valuenow="25"/);
   assert.match(html, /<h1[^>]*>Insights<\/h1>/);
 });

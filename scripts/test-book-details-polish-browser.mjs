@@ -86,7 +86,7 @@ try {
       window.Library.showDetailsModal(book.id);
       return book.id;
     });
-    const shelf = page.locator('.book-details-shelf');
+    const shelf = page.locator('#bookDetailsModal .book-details-shelf > span');
     assert.equal((await shelf.textContent()).trim(), 'Want to read');
     assert.equal((await page.locator('#bookDetailsModal .modal-close').textContent()).trim(), 'Home');
     // The phone's status bar keeps this page's color when the page behind it redraws.

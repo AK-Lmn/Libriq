@@ -109,10 +109,12 @@ function renderProgress(book) {
 function renderActions(book) {
   if (book.status === 'finished') return '';
   const reading = book.status === 'reading';
+  const start = book.status === 'dnf' ? 'Pick it up again' : 'Start reading';
   return `
     <div class="book-details-actions">
-      <button class="home-btn" type="button" id="bookDetailsPrimaryBtn" data-next="${reading ? 'progress' : 'start'}">${reading ? 'Update page' : 'Start reading'}</button>
+      <button class="home-btn" type="button" id="bookDetailsPrimaryBtn" data-next="${reading ? 'progress' : 'start'}">${reading ? 'Update page' : start}</button>
       <button class="home-link" type="button" id="bookDetailsFinishBtn">${reading ? 'Mark finished' : 'I’ve read it'}</button>
+      ${reading ? '<button class="home-link" type="button" id="bookDetailsSetAsideBtn">Set aside</button>' : ''}
     </div>`;
 }
 
@@ -131,7 +133,7 @@ export function renderDetails(book, { utils, sources = [] }) {
           ${utils.buildCover(book, 'cover-xl', { threeD: true, spineText: true })}
         </div>
       </div>
-      <div class="book-details-shelf"><span>${shelfName(book.status)}</span></div>
+      <div class="book-details-shelf"><span>${shelfName(book.status)}</span><button class="book-details-edit" type="button" id="editBookBtn">Edit book</button></div>
       <div class="book-details-words">
         <div class="book-details-heading">
           <div>

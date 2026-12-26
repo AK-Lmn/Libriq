@@ -9,7 +9,7 @@ import { playArrival } from '../bookDetails/bookDetailsMotion.js';
 import { safeLink, shelfName } from '../bookDetails/bookDetailsView.js';
 import { clampPage, saveLabel } from '../dashboard/homeView.js';
 import { playShelfChange } from './addBookMotion.js';
-import { addLabel, readAddForm, renderByHand, renderChosen, renderUpdatePage } from './addBookView.js';
+import { addLabel, readAddForm, readEditForm, renderByHand, renderChosen, renderEdit, renderUpdatePage } from './addBookView.js';
 
 const SETTLE = 600; // ms without typing before the cover and the wall take their colour
 
@@ -20,7 +20,7 @@ export function createAddBookPage({ utils, actions = {}, documentRoot } = {}) {
   const find = selector => modal().querySelector(selector);
   const moves = () => motionAllowed(win);
 
-  let shown = null; // { kind, book, onAdded }
+  let shown = null; // { kind, book, onAdded, onClosed, onSaved }
   let boundModal = null;
   let settling = 0;
 
@@ -38,8 +38,10 @@ export function createAddBookPage({ utils, actions = {}, documentRoot } = {}) {
   // However it closes: the way back, Escape, or saving.
   function leave() {
     win.clearTimeout(settling);
+    const closed = shown?.onClosed;
     shown = null;
     uncoverStatusBar(doc);
+    closed?.();
   }
 
   function close() {
@@ -48,10 +50,10 @@ export function createAddBookPage({ utils, actions = {}, documentRoot } = {}) {
     utils.hide(modal());
   }
 
-  function open(kind, book, html, { title, back, focus, from = null, onAdded = null }) {
+  function open(kind, book, html, { title, back, focus, from = null, onAdded = null, onClosed = null, onSaved = null }) {
     const el = modal();
     bind(el);
-    shown = { kind, book, onAdded };
+    shown = { kind, book, onAdded, onClosed, onSaved };
     doc.getElementById('addBookModalTitle').textContent = title;
     doc.getElementById('addBookBody').innerHTML = html;
     const place = back || actions.placeName?.() || 'Back';
@@ -70,6 +72,7 @@ export function createAddBookPage({ utils, actions = {}, documentRoot } = {}) {
     const book = { title: '', author: '', ...known }; // the wall and the blank cover share a colour
     open('hand', book, renderByHand(book, { utils }), { ...options, title: 'Add a book by hand', focus: '#manualTitleInput' });
   };
+  const openEdit = (book, options = {}) => open('edit', book, renderEdit(book, { utils }), { ...options, title: `Edit ${book.title}`, focus: '#manualTitleInput' });
   const openUpdatePage = (book, options = {}) => open('page', book, renderUpdatePage(book, { utils }), { ...options, title: `Update page: ${book.title}`, focus: '#progressPageInput' });
 
   function pickShelf(status) {
@@ -77,8 +80,11 @@ export function createAddBookPage({ utils, actions = {}, documentRoot } = {}) {
       doc.getElementById('addShelfName').textContent = shelfName(status);
       doc.getElementById('pageProgressGroup').hidden = status !== 'reading';
       doc.getElementById('ratingGroup').hidden = status !== 'finished';
-      doc.getElementById('addBookSubmit').textContent = addLabel(status);
-      clearFieldErrors([doc.getElementById('currentPageInput')]);
+      if (shown.kind === 'edit') {
+        doc.getElementById('startedGroup').hidden = status === 'wishlist';
+        doc.getElementById('finishedGroup').hidden = status !== 'finished';
+      } else doc.getElementById('addBookSubmit').textContent = addLabel(status);
+      clearFieldErrors(['currentPageInput', 'startedInput', 'finishedInput'].map(id => doc.getElementById(id)).filter(Boolean));
     };
     if (moves()) playShelfChange(modal(), change);
     else change();
@@ -144,17 +150,26 @@ export function createAddBookPage({ utils, actions = {}, documentRoot } = {}) {
     actions.savePage?.(id, page);
   }
 
+  function pointAt(problems) {
+    if (problems.some(([id]) => doc.getElementById(id).closest('#addMoreFields[hidden]'))) unfold(find('[data-action="show-add-more"]'));
+    showFieldErrors(problems.map(([id, message]) => [doc.getElementById(id), { message }]));
+  }
+
   function saveBook(form) {
-    const { kind, book, onAdded } = shown;
+    const { kind, book, onAdded, onSaved } = shown;
     const byHand = kind === 'hand';
     const values = Object.fromEntries(new win.FormData(form));
-    const { fields, problems } = readAddForm(values, { byHand, pageCount: book.pageCount });
-    if (problems.length) {
-      const more = find('[data-action="show-add-more"]');
-      if (problems.some(([id]) => doc.getElementById(id).closest('#addMoreFields[hidden]'))) unfold(more);
-      showFieldErrors(problems.map(([id, message]) => [doc.getElementById(id), { message }]));
+    if (kind === 'edit') {
+      const { patch, problems } = readEditForm(values, book);
+      if (problems.length) { pointAt(problems); return; }
+      const changed = Object.keys(patch).length > 0;
+      if (changed && !actions.saveEdit?.(book.id, patch)) return; // storage has said why
+      close();
+      if (changed) onSaved?.();
       return;
     }
+    const { fields, problems } = readAddForm(values, { byHand, pageCount: book.pageCount });
+    if (problems.length) { pointAt(problems); return; }
     const saved = actions.addBook?.(byHand ? fields : { ...book, ...fields }, { byHand });
     if (!saved) return; // storage has said why
     close();
@@ -197,5 +212,5 @@ export function createAddBookPage({ utils, actions = {}, documentRoot } = {}) {
     });
   }
 
-  return { openChosen, openByHand, openUpdatePage, close };
+  return { openChosen, openByHand, openEdit, openUpdatePage, close };
 }

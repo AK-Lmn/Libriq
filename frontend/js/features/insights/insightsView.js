@@ -169,7 +169,7 @@ function renderBest({ best, year }) {
 function renderAllTime({ stats, streak, total, setAside }) {
   const rows = [
     ['Books in your library', number(total)], ['Reading now', number(stats.reading)], ['Want to read', number(stats.wishlist)],
-    ['Finished', number(stats.finished)], ['Did not finish', number(setAside)], ['Favorites', number(stats.favorites)],
+    ['Finished', number(stats.finished)], ['Set aside', number(setAside)], ['Favorites', number(stats.favorites)],
     ['Pages read', number(stats.totalPages)], ['Average rating', stats.avgRating || 'None yet'], ['Longest streak', days(streak?.longest || 0)],
   ];
   const top = Math.max(1, ...stats.topGenres.map(([, count]) => count));

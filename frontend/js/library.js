@@ -86,13 +86,16 @@ export const Library = (() => {
 
   function setStatus(bookId, newStatus) {
     const updates = { status: newStatus };
+    const before = Storage.getBookById(bookId);
 
     if (newStatus === LIBRIQ.STATUS.READING) {
-      updates.dateStarted = updates.dateStarted || new Date().toISOString();
+      // Picking up a book you set aside: you started it the first time.
+      const pickedUp = before?.status === LIBRIQ.STATUS.DNF && before.dateStarted;
+      updates.dateStarted = pickedUp || new Date().toISOString();
     }
     if (newStatus === LIBRIQ.STATUS.FINISHED) {
       updates.dateFinished = new Date().toISOString();
-      updates.currentPage  = Storage.getBookById(bookId)?.pageCount || 0;
+      updates.currentPage  = before?.pageCount || 0;
       Storage.updateStreak();
     }
 
@@ -102,11 +105,26 @@ export const Library = (() => {
     if (newStatus === LIBRIQ.STATUS.FINISHED) {
       _logActivity('book_finished', book, { status: newStatus }, book?.source || 'system');
     }
-    Utils.toast(`Moved to "${Utils.statusLabel(newStatus)}"`, 'success');
+    Utils.toast(`Moved to ${shelfName(newStatus)}`, 'success');
     Navigation.updateBadges();
     return book;
   }
 
+  // Saves what was changed in the edit form (readEditForm has checked it).
+  function _saveEdit(bookId, patch) {
+    const book = Storage.updateBook(bookId, patch);
+    if (!book) return null;
+    const log = (type, payload) => _logActivity(type, book, payload, book.source || 'system');
+    const { FINISHED } = LIBRIQ.STATUS;
+    if (patch.status) log('status_changed', { status: patch.status });
+    if (patch.status === FINISHED && new Date(book.dateFinished).toDateString() === new Date().toDateString()) {
+      log('book_finished', { status: FINISHED });
+      Storage.updateStreak();
+    }
+    if (!patch.status) log('metadata_refreshed', { status: 'updated' });
+    Utils.toast('Changes saved', 'success');
+    return book;
+  }
 
   function setRating(bookId, rating) {
     const current = Storage.getBookById(bookId);
@@ -208,6 +226,10 @@ export const Library = (() => {
       refreshMetadata: bookId => refreshMetadata(bookId),
       autoEnrichDescription: bookId => _autoEnrichDescription(bookId),
       toggleFavorite: bookId => toggleFavorite(bookId),
+      editBook: (bookId, options) => {
+        const book = Storage.getBookById(bookId);
+        if (book) addBookFeature.openEdit(book, { ...options, back: 'Book' });
+      },
       updateBadges: () => globalThis.Navigation?.updateBadges?.(),
       renderCurrentPage: () => globalThis.Navigation?.renderCurrentPage?.(),
       placeName,
@@ -329,6 +351,7 @@ export const Library = (() => {
     actions: {
       placeName: () => placeName(),
       addBook: (fields, { byHand }) => _addBook(fields, byHand),
+      saveEdit: (bookId, patch) => _saveEdit(bookId, patch),
       savePage: (bookId, page) => {
         const updated = updateProgress(bookId, page);
         if (updated && updated.status !== LIBRIQ.STATUS.FINISHED) Utils.toast(`Page ${page} saved`, 'success');

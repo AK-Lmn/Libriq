@@ -69,15 +69,15 @@ export function createBookDetailsPage({
   }
 
   function render(bookId) {
+    shown?.keepNote(); // first, so the page is drawn with what you just wrote
     const book = storage.getBookById(bookId);
     const modal = getModal();
     const body = doc.getElementById('bookDetailsBody');
     if (!book || !modal || !body) return;
 
     const opening = !isOpen(modal) || shown?.id !== book.id;
-    if (shown) shown.keepNote();
 
-    body.innerHTML = renderDetails(storage.getBookById(bookId), { utils, sources: sourceNames(book) });
+    body.innerHTML = renderDetails(book, { utils, sources: sourceNames(book) });
     const find = id => body.querySelector(`#${id}`);
     const on = (id, handler) => find(id)?.addEventListener('click', handler);
     const fresh = () => storage.getBookById(book.id);
@@ -284,6 +284,17 @@ export function createBookDetailsPage({
         actions.showProgressModal?.(book.id);
       });
       on('bookDetailsFinishBtn', () => moveTo(STATUS.FINISHED, '#bookDetailsRating button'));
+      on('bookDetailsSetAsideBtn', () => moveTo(STATUS.DNF, '#bookDetailsPrimaryBtn'));
+
+      // The form opens over this page. However it closes, this page has its colours back.
+      on('editBookBtn', () => actions.editBook?.(book.id, {
+        onSaved: () => {
+          redrawPage();
+          render(book.id);
+          body.querySelector('#editBookBtn')?.focus({ preventScroll: true });
+        },
+        onClosed: () => { if (shown?.id === book.id && isOpen(modal)) paint(modal, fresh() || book); },
+      }));
 
       const stars = find('bookDetailsRating');
       stars?.addEventListener('click', event => {

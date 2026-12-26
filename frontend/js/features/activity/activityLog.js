@@ -19,7 +19,7 @@ const WHAT = Object.freeze({
   metadata_refreshed: 'Updated the book’s info', backup_exported: 'Exported a backup', backup_imported: 'Imported a backup',
   backup_cloud_saved: 'Backed up to the cloud', backup_cloud_restored: 'Restored a cloud backup', goodreads_imported: 'Imported from Goodreads', kindle_imported: 'Imported Kindle highlights',
 });
-const SHELF = { reading: 'Reading now', wishlist: 'Want to read', finished: 'Finished', dnf: 'Did not finish' };
+const SHELF = { reading: 'Reading now', wishlist: 'Want to read', finished: 'Finished', dnf: 'Set aside' };
 
 export function filterActivityEvents(events, filter) {
   const list = Array.isArray(events) ? [...events] : [];

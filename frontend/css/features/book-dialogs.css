@@ -98,6 +98,7 @@ html[data-theme] :is(#searchModal, .session-finds) .search-input:is(:focus, :foc
 .add-choice input:focus-visible + span { outline: 2px solid var(--room-ink); outline-offset: 3px; }
 
 #addBookModal .add-asks { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; min-height: 48px; margin-top: 18px; }
+html[data-theme] #addBookModal .add-asks .add-day { width: 172px; margin: 0; color-scheme: light; }
 #addBookModal .add-stars { display: flex; margin-right: -10px; }
 #addBookModal .add-stars svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 #addBookModal .add-stars .filled svg { fill: currentColor; }
@@ -112,6 +113,9 @@ html[data-theme] #addBookModal .add-paper .form-error { color: #9b1c1c; }
 #addBookModal .add-actions .home-link { margin-top: 6px; }
 #addBookModal .add-tags { margin-top: 18px; }
 #addBookModal .add-tags .add-line { margin-top: 6px; }
+
+/* Editing opens over Book details. */
+#addBookModal { z-index: 201; }
 
 /* By hand: a page of paper. */
 #addBookModal .add-paper { padding: 16px 16px 14px; }
