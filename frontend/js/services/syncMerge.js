@@ -88,12 +88,42 @@ export function mergeBooks({ localBooks, remoteBooks, fingerprint, normalize, me
   return { books, changed, conflicts, uploadNeeded, log };
 }
 
+// Details a reader can empty. Quotes and reviews are left out: they are the reader's own words,
+// and nothing in the record says whether the other device ever had them.
+const CLEARABLE = {
+  description: null, coverUrl: null, genres: [], subjects: [], publisher: null, publishYear: null, language: null,
+  rating: null, dateStarted: null, dateFinished: null,
+};
+const isEmpty = value => !value || (Array.isArray(value) && !value.length);
+
+/**
+ * Merging keeps our value where the other copy has none, so a detail emptied on another device
+ * would stay here and then be uploaded again. This empties it here too.
+ * - Only from a newer copy, and only for a field that copy really carries.
+ * - Not while this device has unsent changes to the book.
+ * - A note goes only if it was emptied after ours was written.
+ */
+export function followCleared(merged, local, remote, { unsent = false } = {}) {
+  if (compareTimes(remote.updatedAt, local.updatedAt) <= 0) return merged;
+  const cleared = {};
+  if (!unsent) {
+    for (const [field, empty] of Object.entries(CLEARABLE)) {
+      if (field in remote && isEmpty(remote[field]) && !isEmpty(local[field])) cleared[field] = Array.isArray(empty) ? [] : empty;
+    }
+    if ('description' in cleared) Object.assign(cleared, { shortDescription: null, descriptionCleared: true });
+  }
+  if (local.notes && remote.notes === '' && remote.notesUpdatedAt && compareTimes(remote.notesUpdatedAt, local.notesUpdatedAt) > 0) {
+    cleared.notes = '';
+  }
+  return { ...merged, ...cleared };
+}
+
 /**
  * The synced copy of a book has no room for "the reader emptied the description", so when the
  * synced library replaces the one on this device, that is carried over here.
  */
 export function keepCleared(books, localBooks) {
-  const cleared = new Set(localBooks.filter(book => book?.descriptionCleared).map(book => book.id));
+  const cleared = new Set(localBooks.filter(book => book?.descriptionCleared || book?.description).map(book => book.id));
   return books.map(book => (cleared.has(book.id) && !book.description ? { ...book, descriptionCleared: true } : book));
 }
 

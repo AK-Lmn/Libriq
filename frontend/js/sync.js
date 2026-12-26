@@ -5,7 +5,7 @@ import { Utils } from './utils.js';
 import { LibriqFirebase } from './firebase-client.js';
 import { LibriqCloudBackup } from './cloudBackup.js';
 import { commitInChunks } from './services/syncUpload.js';
-import { keepCleared, mergeBooks, supersededTombstoneIds } from './services/syncMerge.js';
+import { followCleared, keepCleared, mergeBooks, supersededTombstoneIds } from './services/syncMerge.js';
 import { STORAGE_KEYS } from './shared/storageKeys.js';
 import { syncWords } from './features/settings/settingsView.js';
 
@@ -793,12 +793,13 @@ export const LibriqSyncBeta = (() => {
 
   function applyRemoteBooks(remoteBooks) {
     const localBooks = Storage.getBooks();
+    const unsentIds = new Set(Storage.getSyncMeta?.()?.pendingBookIds || []);
     const result = mergeBooks({
       localBooks,
       remoteBooks,
       fingerprint: bookFingerprint,
       normalize: normalizeBookForSync,
-      mergeOne: _mergeRemoteIntoLocal,
+      mergeOne: (local, remote) => followCleared(_mergeRemoteIntoLocal(local, remote), local, remote, { unsent: unsentIds.has(local.id) }),
       toLocal: _toLocalBook,
     });
     result.log.forEach(([message, detail]) => debugLog(message, detail));

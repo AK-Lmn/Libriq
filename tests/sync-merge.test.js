@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { compareTimes, keepCleared, mergeBooks } from '../frontend/js/services/syncMerge.js';
+import { compareTimes, followCleared, keepCleared, mergeBooks } from '../frontend/js/services/syncMerge.js';
 
 // Simple stand-ins for the sync helpers: content equality by JSON, field merge
 // as a spread, local conversion as a copy.
@@ -103,4 +103,31 @@ test('a description emptied on purpose stays that way when the synced library re
   const local = [{ id: 'a', descriptionCleared: true }, { id: 'b' }, { id: 'c', descriptionCleared: true }];
   const remote = [{ id: 'a', description: null }, { id: 'b', description: null }, { id: 'c', description: 'Written on another device' }, { id: 'd', description: null }];
   assert.deepEqual(keepCleared(remote, local).map(b => [b.id, Boolean(b.descriptionCleared)]), [['a', true], ['b', false], ['c', false], ['d', false]]);
+});
+
+const NOTE = '2026-11-01T10:00:00.000Z';
+const mine = { id: 'a', description: 'Text', coverUrl: 'c', genres: ['x'], rating: 4, dateFinished: T1, notes: 'Mine', notesUpdatedAt: NOTE, quotes: [{ id: 'q' }], updatedAt: T1 };
+const emptied = { id: 'a', description: '', cover: null, coverUrl: null, genres: [], rating: null, dateFinished: null, notes: '', notesUpdatedAt: null, quotes: [], updatedAt: T2 };
+const follow = (remote, options) => followCleared({ ...mine, ...{ updatedAt: remote.updatedAt } }, mine, remote, options);
+
+test('a detail emptied on another device is emptied here', () => {
+  const book = follow(emptied);
+  assert.deepEqual([book.description, book.coverUrl, book.genres, book.rating, book.dateFinished, book.descriptionCleared], [null, null, [], null, null, true]);
+});
+
+test('nothing is emptied by a field that was never sent, a copy no newer than ours, or while we have unsent changes', () => {
+  assert.deepEqual(follow({ id: 'a', updatedAt: T2 }), { ...mine, updatedAt: T2 }, 'an old kind of record');
+  assert.equal(follow({ ...emptied, updatedAt: T1 }).description, 'Text');
+  assert.equal(follow(emptied, { unsent: true }).description, 'Text');
+});
+
+test('a note goes only when it was emptied after ours was written, and quotes are never emptied this way', () => {
+  assert.equal(follow(emptied).notes, 'Mine', 'the other device may never have seen the note');
+  assert.equal(follow({ ...emptied, notesUpdatedAt: T2 }).notes, '');
+  assert.equal(follow({ ...emptied, notesUpdatedAt: T2 }, { unsent: true }).notes, '');
+  assert.equal(follow({ ...emptied, notesUpdatedAt: T2 }).quotes.length, 1);
+});
+
+test('a description that is gone from the synced library is not looked up again here', () => {
+  assert.equal(keepCleared([{ id: 'a', description: null }], [{ id: 'a', description: 'Text' }])[0].descriptionCleared, true);
 });
