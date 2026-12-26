@@ -89,6 +89,7 @@ export function spinePose(book3d, spine) {
     y: from.top + from.height / 2 - (to.top + to.height / 2),
     sx: from.width / (depth * nearer),
     sy: from.height / (to.height * nearer),
+    nearer,
   };
 }
 export const posed = (pose, dy = 0) => ({ translate: `${pose.x}px ${pose.y + dy}px`, scale: `${pose.sx} ${pose.sy}` });
@@ -103,7 +104,7 @@ export function dressSpine(book3d, spine, title, pose, extras) {
   const wrap = spine.ownerDocument.defaultView.getComputedStyle(spine.firstElementChild).whiteSpace;
   // Laid out at the size it is seen and on a layer of its own: a thin book's spine is only a few
   // pixels wide before it is stretched, and a title drawn that small would smear.
-  label.style.cssText = `position:absolute;left:50%;top:50%;height:${spine.offsetHeight - 6}px;font-size:12px;white-space:${wrap};will-change:transform;transform:translate(-50%,-50%) scale(${1 / pose.sx},${1 / pose.sy})`;
+  label.style.cssText = `position:absolute;left:50%;top:50%;height:${spine.offsetHeight - 6}px;font-size:12px;white-space:${wrap};will-change:transform;transform:translate(-50%,-50%) scale(${1 / (pose.sx * pose.nearer)},${1 / (pose.sy * pose.nearer)})`;
   face.style.background = 'var(--spine)';
   for (const name of ['--spine', '--spine-ink']) face.style.setProperty(name, spine.style.getPropertyValue(name));
   face.append(label);
