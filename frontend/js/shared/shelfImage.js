@@ -17,6 +17,7 @@ const GAP = 28;
 const PLANK = 18;
 const HEADROOM = 40;
 const MAX_ROW = 520;
+const CAPTION = 150; // room under a lone shelf for its books' titles
 const EDGE = 0.5; // drawn page edge, as a share of the 3D book's depth
 const DEFAULT_RATIO = 2 / 3; // cover width over height, when there is no image to measure
 const MIN_RATIO = 0.5;
@@ -51,7 +52,8 @@ export function layoutShelfImage(books, { width = SHELF_IMAGE_SIZE.width, ratios
   const more = Math.max(0, (books || []).length - MAX_BOOKS);
   if (!list.length) return { rows: [], more, top: TOP, bottom: BOTTOM };
   const { rows, perRow } = rowsFor(list.length);
-  const maxRowH = Math.min(MAX_ROW, (BOTTOM - TOP) / rows);
+  const captions = rows === 1; // with so few books there is room to name them
+  const maxRowH = captions ? BOTTOM - TOP - CAPTION : Math.min(MAX_ROW, (BOTTOM - TOP) / rows);
   const shape = book => {
     const ratio = Math.min(MAX_RATIO, Math.max(MIN_RATIO, ratios.get(book) || DEFAULT_RATIO));
     return { book, ratio, edge: ratio * bookDepthRatio(book?.pageCount) * EDGE };
@@ -62,7 +64,8 @@ export function layoutShelfImage(books, { width = SHELF_IMAGE_SIZE.width, ratios
   const h = Math.floor(Math.min(maxRowH - PLANK - HEADROOM, ...fits));
   // A lone shelf is only as tall as its books, so it sits in the middle of the space.
   const rowH = rows === 1 ? h + PLANK + HEADROOM : maxRowH;
-  const top = TOP + ((BOTTOM - TOP) - rowH * rows) / 2;
+  const under = captions ? CAPTION : 0;
+  const top = TOP + ((BOTTOM - TOP) - rowH * rows - under) / 2;
 
   const out = chunks.map((chunk, r) => {
     const plankY = top + rowH * (r + 1) - PLANK;
@@ -76,7 +79,7 @@ export function layoutShelfImage(books, { width = SHELF_IMAGE_SIZE.width, ratios
     }
     return { plankY, books: placed };
   });
-  return { rows: out, more, top, bottom: top + rowH * rows };
+  return { rows: out, more, top, bottom: top + rowH * rows + under, captions };
 }
 
 function wrap(ctx, text, maxWidth, maxLines) {
@@ -107,11 +110,13 @@ function drawGeneratedCover(ctx, book, x, y, w, h) {
   const size = Math.max(12, Math.round(w * 0.13));
   ctx.font = `600 ${size}px Lora, Georgia, serif`;
   const lines = wrap(ctx, book.title, w * 0.8, 4);
-  lines.forEach((line, i) => ctx.fillText(line, x + w * 0.1, y + h * 0.55 + i * size * 1.15));
+  // A long title starts higher, so the author still fits above the shelf.
+  const start = y + Math.min(h * 0.55, h * 0.94 - lines.length * size * 1.15 - size * 0.95);
+  lines.forEach((line, i) => ctx.fillText(line, x + w * 0.1, start + i * size * 1.15));
   if (book.author) {
     ctx.globalAlpha = 0.8;
     ctx.font = `500 ${Math.round(size * 0.62)}px Inter, system-ui, sans-serif`;
-    ctx.fillText(wrap(ctx, book.author, w * 0.8, 1)[0] || '', x + w * 0.1, y + h * 0.55 + lines.length * size * 1.15 + size * 0.3);
+    ctx.fillText(wrap(ctx, book.author, w * 0.8, 1)[0] || '', x + w * 0.1, start + lines.length * size * 1.15 + size * 0.3);
     ctx.globalAlpha = 1;
   }
 }
@@ -178,6 +183,22 @@ function drawBook(ctx, p, img) {
   ctx.restore();
 }
 
+// The title and author under a book, on a shelf with only a few.
+function drawCaption(ctx, p, plankY, alone) {
+  const width = alone ? SHELF_IMAGE_SIZE.width - 2 * PAD_X : p.w + p.depth;
+  const x = p.x + (p.w + p.depth) / 2;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#f5f1e8';
+  ctx.font = '500 32px Lora, Georgia, serif';
+  const lines = wrap(ctx, p.book.title, width, 2);
+  lines.forEach((line, i) => ctx.fillText(line, x, plankY + PLANK + 58 + i * 38));
+  if (!p.book.author) return;
+  ctx.fillStyle = '#b8c0d4';
+  ctx.font = '500 24px Inter, system-ui, sans-serif';
+  ctx.fillText(wrap(ctx, p.book.author, width, 1)[0] || '', x, plankY + PLANK + 58 + lines.length * 38);
+}
+
 function drawPlank(ctx, plankY, width) {
   const g = ctx.createLinearGradient(0, plankY, 0, plankY + PLANK);
   g.addColorStop(0, '#4a3b2f');
@@ -216,6 +237,7 @@ export function drawShelfImage(ctx, layout, { images = new Map(), year, count, p
   for (const row of layout.rows) {
     drawPlank(ctx, row.plankY, width);
     for (const p of row.books) drawBook(ctx, p, images.get(p.book) || null);
+    if (layout.captions) row.books.forEach(p => drawCaption(ctx, p, row.plankY, row.books.length === 1));
   }
   if (layout.more) {
     ctx.textAlign = 'right';

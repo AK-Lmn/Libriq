@@ -1,4 +1,4 @@
-import { fetchJson } from '../shared/fetchClient.js';
+import { fetchJson, isNetworkFailure } from '../shared/fetchClient.js';
 
 export const InternetArchiveAPI = (() => {
   const BASE = 'https://archive.org';
@@ -12,12 +12,13 @@ export const InternetArchiveAPI = (() => {
     const identifiers = _collectArchiveIdentifiers(base);
     if (!identifiers.length) return base;
 
+    _lastFetchFailed = false;
     try {
       const metadata = await _fetchArchiveMetadata(identifiers);
       return _applyArchiveLinks(base, metadata);
     } catch (err) {
       console.warn('[Libriq/IA] Link enrichment failed:', err.message);
-      _lastFetchFailed = _isNetworkFailure(err);
+      _lastFetchFailed = isNetworkFailure(err);
       return base;
     }
   }
@@ -161,15 +162,6 @@ export const InternetArchiveAPI = (() => {
     const clean = String(value || '').trim();
     if (!clean) return '';
     return clean.replace(/^https?:\/\/archive\.org\/details\//i, '').replace(/^\/+/, '').replace(/\s+/g, '');
-  }
-
-  function _isNetworkFailure(err) {
-    const message = String(err?.message || '').toLowerCase();
-    return err?.name === 'AbortError'
-      || err?.name === 'TypeError'
-      || message.includes('failed to fetch')
-      || message.includes('networkerror')
-      || message.includes('network error');
   }
 
   return {

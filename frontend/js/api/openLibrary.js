@@ -1,5 +1,5 @@
 import { NormalizeBook } from './normalizeBook.js';
-import { fetchJson } from '../shared/fetchClient.js';
+import { fetchJson, isNetworkFailure } from '../shared/fetchClient.js';
 import { MIN_SEARCH_LENGTH } from '../shared/searchQuery.js';
 
 export const OpenLibraryAPI = (() => {
@@ -37,7 +37,7 @@ export const OpenLibraryAPI = (() => {
         .map(doc => NormalizeBook.fromOpenLibrary(doc))
         .filter(Boolean);
     } catch (err) {
-      _lastFetchFailed = _isNetworkFailure(err);
+      _lastFetchFailed = isNetworkFailure(err);
       return [];
     }
   }
@@ -73,7 +73,7 @@ export const OpenLibraryAPI = (() => {
 
       return NormalizeBook.fromOpenLibrary(doc);
     } catch (err) {
-      _lastFetchFailed = _isNetworkFailure(err);
+      _lastFetchFailed = isNetworkFailure(err);
       return null;
     }
   }
@@ -106,7 +106,7 @@ export const OpenLibraryAPI = (() => {
         authorRecords: Array.isArray(authorRecords) ? authorRecords.filter(Boolean) : [],
       });
     } catch (err) {
-      _lastFetchFailed = _isNetworkFailure(err);
+      _lastFetchFailed = isNetworkFailure(err);
       return base;
     }
   }
@@ -123,7 +123,7 @@ export const OpenLibraryAPI = (() => {
       if (_isExpectedAbort(err)) {
         return [];
       }
-      _lastFetchFailed = _isNetworkFailure(err);
+      _lastFetchFailed = isNetworkFailure(err);
       return [];
     }
   }
@@ -347,16 +347,6 @@ export const OpenLibraryAPI = (() => {
       if (clean) return clean;
     }
     return '';
-  }
-
-  function _isNetworkFailure(err) {
-    const message = String(err?.message || '').toLowerCase();
-    return err?.code === 'NETWORK_ERROR' || err?.code === 'TIMEOUT' // what fetchClient turns them into
-      || err?.name === 'AbortError'
-      || err?.name === 'TypeError'
-      || message.includes('failed to fetch')
-      || message.includes('networkerror')
-      || message.includes('network error');
   }
 
   function _isExpectedAbort(err) {

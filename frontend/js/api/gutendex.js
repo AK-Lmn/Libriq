@@ -1,6 +1,6 @@
 import * as BookIdentity from './bookIdentity.js';
 import { NormalizeBook } from './normalizeBook.js';
-import { fetchJson } from '../shared/fetchClient.js';
+import { fetchJson, isNetworkFailure } from '../shared/fetchClient.js';
 
 export const GutendexAPI = (() => {
   const BASE = 'https://gutendex.com/books';
@@ -36,7 +36,7 @@ export const GutendexAPI = (() => {
         return [];
       }
       console.warn('[Libriq/Gutendex] Discovery failed:', err.message);
-      _lastFetchFailed = _isNetworkFailure(err);
+      _lastFetchFailed = isNetworkFailure(err);
       return [];
     }
   }
@@ -147,15 +147,6 @@ export const GutendexAPI = (() => {
 
   function _normalizeTopic(value) {
     return String(value || '').toLowerCase().trim().replace(/\s+/g, '_').replace(/[^a-z0-9_]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
-  }
-
-  function _isNetworkFailure(err) {
-    const message = String(err?.message || '').toLowerCase();
-    return err?.name === 'AbortError'
-      || err?.name === 'TypeError'
-      || message.includes('failed to fetch')
-      || message.includes('networkerror')
-      || message.includes('network error');
   }
 
   function _isExpectedAbort(err) {

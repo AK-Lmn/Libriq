@@ -124,3 +124,15 @@ test('a single shelf sits in the middle of the space under the heading', () => {
   assert.ok(Math.abs((layout.top - 300) - (1240 - layout.bottom)) < 1);
   assert.ok(layout.top > layout.rows[0].books[0].y - 41, 'no tall empty strip above the books');
 });
+
+test('one to three books fill the space: big covers with their titles underneath', () => {
+  for (const n of [1, 2, 3]) {
+    const layout = layoutShelfImage(books(n));
+    const [row] = layout.rows;
+    assert.ok(layout.captions, `${n}: titles are written`);
+    assert.ok(layout.bottom - row.plankY >= 120, `${n}: room for them under the shelf`);
+    assert.ok(layout.bottom - layout.top >= 0.6 * 940, `${n}: at least 60% of the space is used`);
+  }
+  assert.ok(layoutShelfImage(books(1)).rows[0].books[0].h > 650);
+  assert.ok(!layoutShelfImage(books(4)).captions);
+});

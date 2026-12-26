@@ -1,5 +1,5 @@
 import { NormalizeBook } from './normalizeBook.js';
-import { fetchJson } from '../shared/fetchClient.js';
+import { fetchJson, isNetworkFailure } from '../shared/fetchClient.js';
 import { MIN_SEARCH_LENGTH } from '../shared/searchQuery.js';
 
 export const GoogleBooksAPI = (() => {
@@ -31,7 +31,7 @@ export const GoogleBooksAPI = (() => {
         .map(item => NormalizeBook.fromGoogleBooks(item))
         .filter(Boolean);
     } catch (err) {
-      _lastFetchFailed = _isNetworkFailure(err);
+      _lastFetchFailed = isNetworkFailure(err);
       return [];
     }
   }
@@ -54,7 +54,7 @@ export const GoogleBooksAPI = (() => {
       const item = data?.items?.[0];
       return item ? NormalizeBook.fromGoogleBooks(item) : null;
     } catch (err) {
-      _lastFetchFailed = _isNetworkFailure(err);
+      _lastFetchFailed = isNetworkFailure(err);
       return null;
     }
   }
@@ -67,16 +67,6 @@ export const GoogleBooksAPI = (() => {
     const config = window.LibriqConfig || window.__LIBRIQ_CONFIG__ || {};
     const candidate = config.googleBooksApiKey || config.googleBooksKey || config.GOOGLE_BOOKS_API_KEY || '';
     return String(candidate).trim();
-  }
-
-  function _isNetworkFailure(err) {
-    const message = String(err?.message || '').toLowerCase();
-    return err?.code === 'NETWORK_ERROR' || err?.code === 'TIMEOUT' // what fetchClient turns them into
-      || err?.name === 'AbortError'
-      || err?.name === 'TypeError'
-      || message.includes('failed to fetch')
-      || message.includes('networkerror')
-      || message.includes('network error');
   }
 
   return {

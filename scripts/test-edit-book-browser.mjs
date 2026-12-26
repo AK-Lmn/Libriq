@@ -97,6 +97,29 @@ await withPhone('test-edit-book-browser', async open => {
       assert.deepEqual(errors, []);
       await context.close();
     },
+    // A description emptied on purpose is not looked up again, unless you ask.
+    async () => {
+      const { page, errors, context, ids } = await open({ books });
+      const id = ids.Piranesi;
+      await show(page, id);
+      await page.locator('#editBookBtn').click();
+      await page.getByRole('button', { name: 'Cover, year and more' }).click();
+      await page.locator('#manualDescriptionInput').fill('');
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await page.locator('#addBookModal').waitFor({ state: 'hidden' });
+      const asked = [];
+      page.on('request', request => { if (/wikipedia|openlibrary\.org\/(search|works)|api\/|googleapis/.test(request.url())) asked.push(request.url()); });
+      await page.evaluate(() => window.Library.closeDetailsModal());
+      await show(page, id);
+      await page.waitForTimeout(1500);
+      assert.deepEqual(asked, []);
+      assert.equal((await book(page, id)).description, null);
+      await page.getByRole('button', { name: 'Look up details again' }).click();
+      await page.waitForTimeout(500);
+      assert.ok(asked.length > 0, 'asking for it still looks it up');
+      assert.deepEqual(errors, []);
+      await context.close();
+    },
   ];
   await Promise.all(flows.map(flow => flow()));
 });

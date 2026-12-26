@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { compareTimes, mergeBooks } from '../frontend/js/services/syncMerge.js';
+import { compareTimes, keepCleared, mergeBooks } from '../frontend/js/services/syncMerge.js';
 
 // Simple stand-ins for the sync helpers: content equality by JSON, field merge
 // as a spread, local conversion as a copy.
@@ -97,4 +97,10 @@ test('uploads drop superseded tombstones instead of deleting a restored book', a
   const sync = await readFile(new URL('../frontend/js/sync.js', import.meta.url), 'utf8');
   const upload = sync.slice(sync.indexOf('async function uploadLocalBooks'), sync.indexOf('async function uploadLocalBooks') + 4000);
   assert.ok(upload.includes('supersededTombstoneIds('), 'uploadLocalBooks checks for superseded tombstones');
+});
+
+test('a description emptied on purpose stays that way when the synced library replaces this one', () => {
+  const local = [{ id: 'a', descriptionCleared: true }, { id: 'b' }, { id: 'c', descriptionCleared: true }];
+  const remote = [{ id: 'a', description: null }, { id: 'b', description: null }, { id: 'c', description: 'Written on another device' }, { id: 'd', description: null }];
+  assert.deepEqual(keepCleared(remote, local).map(b => [b.id, Boolean(b.descriptionCleared)]), [['a', true], ['b', false], ['c', false], ['d', false]]);
 });

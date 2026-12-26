@@ -122,3 +122,14 @@ function delay(ms, signal) {
     }, { once: true });
   });
 }
+
+// Whether a request never got an answer, as opposed to getting a bad one.
+export function isNetworkFailure(err) {
+  const message = String(err?.message || '').toLowerCase();
+  return err?.code === 'NETWORK_ERROR' || err?.code === 'TIMEOUT' // what request() turns them into
+    || err?.name === 'AbortError'
+    || err?.name === 'TypeError'
+    || message.includes('failed to fetch')
+    || message.includes('networkerror')
+    || message.includes('network error');
+}

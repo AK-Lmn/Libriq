@@ -89,6 +89,15 @@ export function mergeBooks({ localBooks, remoteBooks, fingerprint, normalize, me
 }
 
 /**
+ * The synced copy of a book has no room for "the reader emptied the description", so when the
+ * synced library replaces the one on this device, that is carried over here.
+ */
+export function keepCleared(books, localBooks) {
+  const cleared = new Set(localBooks.filter(book => book?.descriptionCleared).map(book => book.id));
+  return books.map(book => (cleared.has(book.id) && !book.description ? { ...book, descriptionCleared: true } : book));
+}
+
+/**
  * Ids of local delete tombstones that no longer apply: the same book is in
  * the local library again with an edit newer than the delete (undo, or the
  * book was added back). Uploading such a tombstone would delete the book in

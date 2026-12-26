@@ -21,7 +21,7 @@ export const Library = (() => {
     try {
       if (typeof Storage === 'undefined' || typeof Storage.getBooks !== 'function') return;
       const books = Storage.getBooks();
-      const missing = books.filter(b => b && !b.description);
+      const missing = books.filter(b => b && !b.description && !b.descriptionCleared);
       if (missing.length === 0) return;
 
       let seq = Promise.resolve();
@@ -193,7 +193,7 @@ export const Library = (() => {
 
   async function _autoEnrichDescription(bookId) {
     const current = Storage.getBookById(bookId);
-    if (!current || current.description) return false;
+    if (!current || current.description || current.descriptionCleared) return false;
     try {
       const desc = await BookAPI.fetchBookDescription(current);
       if (desc) {

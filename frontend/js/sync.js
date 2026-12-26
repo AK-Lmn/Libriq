@@ -5,7 +5,7 @@ import { Utils } from './utils.js';
 import { LibriqFirebase } from './firebase-client.js';
 import { LibriqCloudBackup } from './cloudBackup.js';
 import { commitInChunks } from './services/syncUpload.js';
-import { mergeBooks, supersededTombstoneIds } from './services/syncMerge.js';
+import { keepCleared, mergeBooks, supersededTombstoneIds } from './services/syncMerge.js';
 import { STORAGE_KEYS } from './shared/storageKeys.js';
 import { syncWords } from './features/settings/settingsView.js';
 
@@ -833,9 +833,9 @@ export const LibriqSyncBeta = (() => {
       return;
     }
     lastRemoteFingerprint = JSON.stringify(remoteBooks.map(book => [book.id, book.updatedAt, book.deletedAt, book.deviceId]).sort());
-    const activeRemoteBooks = (Array.isArray(remoteBooks) ? remoteBooks : [])
+    const activeRemoteBooks = keepCleared((Array.isArray(remoteBooks) ? remoteBooks : [])
       .filter(book => book?.id && !book.deletedAt)
-      .map(_toLocalBook);
+      .map(_toLocalBook), Storage.getBooks());
     applyingRemoteChanges = true;
     suppressWriteUntil = Date.now() + 2000;
     const saved = Storage.saveBooks(activeRemoteBooks);

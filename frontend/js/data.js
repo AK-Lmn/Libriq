@@ -48,6 +48,7 @@ export function createBook(data) {
     publisher:    data.publisher    || null,
     description:  data.description  || null,
     shortDescription: data.shortDescription || data.description || null,
+    ...(data.descriptionCleared ? { descriptionCleared: true } : {}), // the reader emptied it: don't look it up again
     genres:       data.genres       || [],
     subjects:     data.subjects     || [],
     subjectPeople: data.subjectPeople || [],

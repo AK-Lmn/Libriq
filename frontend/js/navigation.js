@@ -33,7 +33,7 @@ import { applyNavigationChrome } from './navigationChrome.js';
 import { MIN_PASSWORD_LENGTH } from './shared/passwordPolicy.js';
 import { STORAGE_KEYS } from './shared/storageKeys.js';
 import { ProductEvents } from './shared/productEvents.js';
-import { openCloudRestorePreview, openCloudMergePreview, confirmAndRestoreCloud, exportData, backupToCloud, promptImportData, importDataFromFile, clearLocalCache, signOutAndRemoveDeviceData, confirmDeleteLibraryData, confirmDeleteAccount, clearAllData, summarizeLibrary } from './features/settings/accountData.js';
+import { openCloudRestorePreview, openCloudMergePreview, exportData, backupToCloud, promptImportData, importDataFromFile, clearLocalCache, signOutAndRemoveDeviceData, confirmDeleteLibraryData, confirmDeleteAccount, clearAllData } from './features/settings/accountData.js';
 import { renderSessionChoicePage, getDisplayNameForAccount, _friendlyAuthMessage } from './features/session/sessionPage.js';
 
 export function completeGoodreadsImport({ previewResult, storage, toast, rerender, showShelf } = {}) {
@@ -877,7 +877,6 @@ export const Navigation = (() => {
       LibriqCloudBackup.refresh();
       window.LibriqSyncBeta?.refresh?.();
       updateDesktopStatusPill();
-      maybeShowNewDeviceCloudPrompt();
     });
     window.addEventListener('libriq:profile:updated', () => {
       if (_currentPage === 'settings') settingsFeature();
@@ -986,60 +985,6 @@ function routeAfterAuthReady() {
   if (Navigation.currentPage !== 'session') Navigation.goTo('session');
   else renderSessionChoicePage();
   return true;
-}
-
-function _cloudRestoreDismissKey(uid) {
-  return uid ? `libriq_cloud_restore_dismissed_${uid}` : 'libriq_cloud_restore_dismissed';
-}
-
-async function maybeShowNewDeviceCloudPrompt() {
-  const firebase = LibriqFirebase.getState();
-  if (!firebase.user || !firebase.ready || !LibriqFirebase.hasFirestore()) return;
-  if (Storage.getBooks().length > 0) return;
-  if (Navigation.currentPage === 'session' || document.body.classList.contains('session-choice-active')) return;
-  if (Navigation.getSessionPreference?.() === 'offline') return;
-
-  const dismissKey = _cloudRestoreDismissKey(firebase.user.uid);
-  if (localStorage.getItem(dismissKey) === '1') return;
-
-  try {
-    const snap = await LibriqFirebase.readBackupDoc(['users', firebase.user.uid, 'backups', 'current']);
-    if (!snap?.exists?.()) return;
-    const docData = LibriqCloudBackup.normalizeBackup(snap.data());
-    if (!docData) return;
-
-    const main = document.getElementById('mainContent');
-    if (!main || !document.body.classList.contains('session-choice-active')) return;
-
-    const card = document.createElement('div');
-    card.className = 'session-backup-callout';
-    card.id = 'newDeviceCloudPrompt';
-    card.innerHTML = `
-      <div class="session-backup-heading">
-        <span class="session-card-icon" aria-hidden="true"><i class="ph ph-cloud-check" aria-hidden="true"></i></span>
-        <div>
-          <span class="session-eyebrow">A familiar reading space</span>
-          <h2>Cloud backup found</h2>
-          <p>We found a cloud backup for your account. Restore here or keep this device empty for now.</p>
-        </div>
-      </div>
-      <div class="session-backup-actions">
-        <button class="btn btn-primary btn-sm" id="newDeviceCloudRestoreBtn" type="button">Restore here</button>
-        <button class="btn btn-secondary btn-sm" id="newDeviceCloudDismissBtn" type="button">Keep this device empty for now</button>
-      </div>
-    `;
-    main.prepend(card);
-    document.getElementById('newDeviceCloudRestoreBtn')?.addEventListener('click', async () => {
-      card.remove();
-      await confirmAndRestoreCloud(docData, summarizeLibrary(Storage.getBooks(), Storage.getActivityLog?.() || []));
-    });
-    document.getElementById('newDeviceCloudDismissBtn')?.addEventListener('click', () => {
-      localStorage.setItem(dismissKey, '1');
-      card.remove();
-    });
-  } catch (err) {
-    console.warn('[Libriq] New-device cloud prompt failed:', err);
-  }
 }
 
 Navigation.exportData = exportData;

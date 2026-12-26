@@ -272,7 +272,10 @@ export function readEditForm(values, book, now = new Date()) {
     if (changed(name)) patch[name] = fields[name];
   }
   if (changed('language')) patch.language = text('language') || null;
-  if ('description' in patch) patch.shortDescription = patch.description;
+  if ('description' in patch) {
+    patch.shortDescription = patch.description;
+    if (!patch.description) patch.descriptionCleared = true;
+  }
   if ('genres' in patch && !patch.genres.length && book.subjects?.length) patch.subjects = [];
   if (moved) patch.status = status;
 

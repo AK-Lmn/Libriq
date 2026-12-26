@@ -7,10 +7,7 @@ import { chromium } from 'playwright';
 
 const root = path.resolve('frontend');
 const output = path.resolve(process.env.LIBRIQ_SESSION_ARTIFACTS || path.join(os.tmpdir(), 'libriq-session-design'));
-const source = await fs.readFile(path.join(root, 'js/navigation.js'), 'utf8');
 const sessionCSS = await fs.readFile(path.join(root, 'css/features/session.css'), 'utf8');
-const backupMarkup = source.match(/card\.id = 'newDeviceCloudPrompt';\s*card\.innerHTML = `([\s\S]*?)`;/)?.[1];
-assert.ok(backupMarkup, 'Backup fixture uses the exact production presentation');
 assert.doesNotMatch(sessionCSS, /--gold|rgba\(200,\s*148|rgba\(245,\s*158/);
 for (const [, url] of sessionCSS.matchAll(/url\(['"]?([^)'" ]+)/g)) {
   await fs.access(path.resolve(root, 'css/features', url));
@@ -33,7 +30,7 @@ const browser = await chromium.launch();
 const results = [];
 
 async function render(page, target, theme) {
-  await page.evaluate(async ({ target, theme, backupMarkup }) => {
+  await page.evaluate(async ({ target, theme }) => {
     document.documentElement.dataset.theme = theme;
     const { Storage } = await import('./js/storage.js');
     const { BookAPI } = await import('./js/api/index.js');
@@ -106,13 +103,6 @@ async function render(page, target, theme) {
       document.getElementById('sessionResetSubmit').click();
     }
     if (target.startsWith('discovery-')) { const input = document.getElementById('sessionDemoInput'); input.value = 'hail mary'; input.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(resolve => setTimeout(resolve, 450)); };
-    if (target === 'backup-found') {
-      // The existing opposing predicates make this callout dormant. Render only
-      // its production markup; never read, restore, or dismiss a real backup.
-      const card = document.createElement('div');
-      card.id = 'newDeviceCloudPrompt'; card.className = 'session-backup-callout'; card.innerHTML = backupMarkup;
-      document.querySelector('.session-room').replaceWith(card);
-    }
     if (target === 'install') {
       const { initInstallPrompt } = await import('./js/installPrompt.js');
       initInstallPrompt();
@@ -120,7 +110,7 @@ async function render(page, target, theme) {
       event.prompt = async () => { state.calls.push('install'); };
       window.dispatchEvent(event);
     }
-  }, { target, theme, backupMarkup });
+  }, { target, theme });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -173,7 +163,7 @@ async function inspect(page) {
 }
 
 try {
-  const targets = ['signin', 'signup', 'reset', 'boot', 'restoring', 'embedded', 'existing-account', 'invalid-credentials', 'auth-submitting', 'reset-invalid', 'reset-sent', 'network-fallback', 'service-fallback', 'discovery-results', 'discovery-empty', 'discovery-error', 'discovery-loading', 'discovery-long', 'backup-found', 'install'];
+  const targets = ['signin', 'signup', 'reset', 'boot', 'restoring', 'embedded', 'existing-account', 'invalid-credentials', 'auth-submitting', 'reset-invalid', 'reset-sent', 'network-fallback', 'service-fallback', 'discovery-results', 'discovery-empty', 'discovery-error', 'discovery-loading', 'discovery-long', 'install'];
   for (const [variant, width, theme, solid, noBackdrop] of [
     ['desktop-dark', 1440, 'dark', false], ['mobile-dark', 390, 'dark', false],
     ['desktop-light', 1440, 'light', false], ['mobile-light', 390, 'light', false],
@@ -213,12 +203,6 @@ try {
       assert.deepEqual(result.motion, [], `${name}: reduced motion`);
       assert.equal(result.signedInSuppressed, true, `${name}: existing account gate preserved`);
       assert.equal(result.restoringSuppressed, true, `${name}: restoring gate preserved`);
-      if (solid || noBackdrop) {
-        for (const surface of await page.locator('.session-backup-callout').all()) {
-          assert.equal(await surface.evaluate(el => Number(getComputedStyle(el).backgroundColor.match(/[\d.]+/g)?.[3] ?? 1)), 1, `${name}: opaque fallback`);
-          assert.equal(await surface.evaluate(el => getComputedStyle(el).backdropFilter), 'none', `${name}: no fallback blur`);
-        }
-      }
       if (target === 'signup') {
         assert.equal(await page.locator('#emailAuthForm').getAttribute('data-auth-mode'), 'signup', `${name}: first visit opens on Create account`);
         assert.equal(await page.locator('#sessionAuthTitle').textContent(), 'A shelf for every book you read');
@@ -310,11 +294,6 @@ try {
         assert.match(await page.locator('#googleContinueBtn').textContent(), /Continue as/);
         await page.locator('#switchAccountBtn').click();
         assert.deepEqual(await page.evaluate(() => sessionDesignFixture.calls), ['signout']);
-      }
-      if (target === 'backup-found') {
-        assert.ok(await page.locator('#newDeviceCloudRestoreBtn').isVisible());
-        assert.ok(await page.locator('#newDeviceCloudDismissBtn').isVisible());
-        assert.deepEqual(result.calls, []);
       }
       if (target === 'install') {
         assert.ok(await page.locator('#installPrompt').isVisible());

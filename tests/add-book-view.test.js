@@ -127,6 +127,7 @@ test('only what you changed is saved', () => {
   assert.deepEqual(patch({ publisher: '', publishYear: '', language: '', coverUrl: '' }), { coverUrl: null, publishYear: null, publisher: null, language: null });
   assert.deepEqual(patch({ description: 'New' }), { description: 'New', shortDescription: 'New' });
   assert.deepEqual(patch({ currentPage: '200' }), { currentPage: 200 });
+  assert.deepEqual(patch({ description: '' }), { description: null, shortDescription: null, descriptionCleared: true }, 'emptied on purpose, so it is not looked up again');
 });
 
 test('mistakes are pointed at', () => {

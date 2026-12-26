@@ -21,3 +21,9 @@ Pop-ups and messages are paper too. On a phone the pop-ups come up from the bott
 ![](quotes-desktop.png)
 
 ![](help-desktop.png)
+
+## Sharing a shelf with one to three books
+
+The books are bigger, and their titles stand under the shelf.
+
+![](share-few-books.png)
