@@ -17,7 +17,7 @@ const calls = [];
 const sanitize = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const render = createRecommendationsPage({
   storage: { getBooks: () => books, getBookById: id => books.find(book => book.id === id) || null },
-  library: { showDetailsModal: id => calls.push(['details', id]), showAddModal: book => calls.push(['add', book]) },
+  library: { setStatus: (id, status) => calls.push(['status', id, status]), showDetailsModal: id => calls.push(['details', id]), showAddModal: book => calls.push(['add', book]) },
   bookApi: {
     isSameBook: (left, right) => left.id === right.id || left.olid && left.olid === right.olid,
     buildSourceBadgeData: book => ({ sourceBadges: book.sourceBadges || [], sources: book.sources || [] }),
@@ -37,7 +37,9 @@ assert.match(main.innerHTML, /id="recommendationsPage"/);
 assert.match(main.innerHTML, /<h1 class="shelf-title">Discover<\/h1>/);
 assert.match(main.innerHTML, /data-subject="fantasy"/, 'the shelf is up before its books');
 assert.match(main.innerHTML, /class="discover-gap"/, 'empty places while the books are fetched');
-assert.match(main.innerHTML, /Waiting on your shelf[\s\S]*Saved &lt;Book&gt;/);
+assert.match(main.innerHTML, /What should I read next\?[\s\S]*Waiting on your shelf[\s\S]*Saved &lt;Book&gt;[\s\S]*subjectDiscoveryRoot/, 'your own books come before new ones');
+assert.match(main.innerHTML, /data-action="picker-start" data-book-id="saved"/);
+assert.doesNotMatch(main.innerHTML, /data-action="picker-(mood|others)"/, 'one book: nothing to choose between');
 await pending;
 assert.equal(subjectCalls, 1);
 assert.equal(classicCalls, 1);
@@ -49,7 +51,7 @@ assert.equal((root.innerHTML.match(/data-book-id="new"/g) || []).length, 1, 'a b
 assert.doesNotMatch(root.innerHTML, /Saved &lt;Book&gt;|discover-gap|Show others/, 'no book you have, no empty place, nothing more to show');
 assert.doesNotMatch(main.innerHTML + root.innerHTML, /onclick=|www.figma.com/);
 click('open-search');
-click('open-recommendation', { bookId: 'saved' });
+click('picker-details', { bookId: 'saved' });
 click('open-recommendation', { bookId: 'new' });
 assert.deepEqual(calls.slice(0, 2), [['search'], ['details', 'saved']]);
 assert.deepEqual(calls[2], ['add', { ...pick, description: 'No description available yet.', genres: [], subjects: [] }]);
@@ -58,6 +60,9 @@ books.push({ ...pick, id: 'saved-alias' });
 click('open-recommendation', { bookId: 'new' });
 assert.deepEqual(calls.at(-1), ['details', 'saved-alias']);
 books = [saved];
+// Starting one takes you Home, where it now stands.
+click('picker-start', { bookId: 'saved' });
+assert.deepEqual(calls.slice(-2), [['status', 'saved', 'reading'], ['navigate', 'dashboard']]);
 
 // Six stand on a shelf; "Show others" brings the rest, then starts again.
 subjectLoader = async () => Array.from({ length: 8 }, (_, i) => ({ id: `n${i}`, title: `Number ${i}`, author: 'A' }));
@@ -123,7 +128,7 @@ await stale;
 // A new reader gets shelves too, not an empty page.
 assert.match(main.innerHTML, /Some good places to start/);
 assert.match(root.innerHTML, /For fiction[\s\S]*For fantasy[\s\S]*For romance/);
-assert.doesNotMatch(main.innerHTML, /Waiting on your shelf/);
+assert.doesNotMatch(main.innerHTML, /Waiting on your shelf|What should I read next/);
 assert.doesNotMatch(root.innerHTML, /data-book-id="new"/);
 assert.equal(main.listeners.length, 1);
 console.log('Discover page tests passed (shelves, providers, show others, refresh, errors, offline, stale replies, new reader).');

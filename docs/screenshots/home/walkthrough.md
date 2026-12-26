@@ -45,3 +45,15 @@ The words stand to the left and the books you are reading stand together on one 
 Under the pages left, Home and the book's own page say when you will finish at your pace. The pace comes from the page updates of the last three weeks, and days without reading count too. It needs updates on three different days, and goes quiet after ten days without one.
 
 ![Home with a finish date under the reading progress](finish-date.png)
+
+## What to read next
+
+When you are not reading anything, Home offers "Help me choose". It opens Discover, where three books from Want to read stand on the top shelf. The one in front says why it was picked, and Start reading takes it Home. Every reason comes from the reader's own shelves, on the device. With more than three books waiting, the moods narrow them down, and a mood only shows when it leaves some books in and some out.
+
+| Home | Discover |
+|---|---|
+| ![Home with the Help me choose button](next-home.png) | ![Three books to choose from on a phone](next-phone.png) |
+
+![The picker on a desktop, with the words beside the books](next-desktop.png)
+
+Checked by `tests/next-book.test.js` (which books, and why) and `scripts/test-discover-design.mjs` (using it, at 320 to 1440 wide).

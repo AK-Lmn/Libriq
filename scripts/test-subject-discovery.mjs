@@ -37,7 +37,7 @@ context.window = context;
 vm.runInNewContext(
   [
     extract('function _buildSubjectDiscoveryState(books) {', 'function _subjectCandidatesFromBook(book) {'),
-    extract('function _subjectCandidatesFromBook(book) {', 'function _waitingBooks(books) {'),
+    extract('function _subjectCandidatesFromBook(book) {', 'function _resolveSavedBook(book) {'),
   ].join('\n'),
   context,
   { filename: 'navigation-subject-snippet.js' }

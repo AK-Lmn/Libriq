@@ -8,14 +8,51 @@
 .bookcase .discover-shelf .shelf-name { margin: 0; color: inherit; font: inherit; letter-spacing: 0; }
 .bookcase .discover-shelf .shelf-edge > button { position: relative; width: auto; flex: none; min-height: 44px; margin: -6px 0; padding: 0; justify-content: flex-end; font-weight: 500; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
 .discover-gap span { display: block; width: 94px; height: 140px; box-sizing: border-box; border: 1.5px dashed color-mix(in srgb, var(--room-ink) 34%, transparent); border-bottom: 0; border-radius: 3px 5px 0 0; }
+/* What to read next: three books on the wood, the one picked standing taller, its reason below. */
+.next { padding: 22px 0 14px; }
+.next > :is(.ins-title, .next-words) { margin-inline: var(--home-side); }
+.next .next-moods { flex-wrap: nowrap; margin-top: 8px; padding: 4px var(--home-side); overflow-x: auto; scrollbar-width: none; }
+.next-moods::-webkit-scrollbar { display: none; }
+.next-moods button { flex: none; }
+.next-shelf { margin-top: 14px; }
+.discover-page .discover-said { margin-inline: var(--home-side); }
+.bookcase .next .shelf-edge { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 var(--home-side); }
+.bookcase .next .shelf-edge > span { width: auto; padding: 0; }
+.bookcase .next .shelf-edge > button { width: auto; flex: none; min-height: 44px; margin: -6px 0; padding: 0; justify-content: flex-end; font-weight: 500; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.bookcase .next .shelf-row { gap: 14px; min-height: 184px; align-items: flex-end; overflow: visible; }
+.next .shelf-row > li { flex: 0 1 112px; min-width: 0; }
+.next .shelf-row .shelf-book { --bh: 164px; transform: scale(0.8); transform-origin: 50% 100%; transition: transform var(--duration-fast) var(--ease-out); }
+.next .shelf-row .shelf-book[aria-pressed="true"] { transform: none; }
+.next-words { margin-top: 18px; }
+.next-reason { margin: 10px 0 0; color: var(--room-ink); font: 400 16px/1.45 var(--font-sans); overflow-wrap: anywhere; }
+.next-do { display: flex; align-items: center; gap: 22px; }
+.next-do .home-btn { flex: 1; }
+.next-do .home-link { margin-top: 18px; white-space: nowrap; }
+
 .discover-message { padding: 36px var(--home-side) 20px; }
 .discover-message .home-btn { width: auto; min-width: 150px; }
 
 @media (min-width: 769px) {
   .discover-ask { max-width: 660px; }
+  .next { padding: 30px 0 18px; }
+  .next .next-moods { flex-wrap: wrap; }
+  .next-shelf { margin-top: 24px; }
+  .bookcase .next .shelf-row { gap: 34px; min-height: 262px; }
+  .next .shelf-row > li { flex-basis: 164px; }
+  .next .shelf-row .shelf-book { --bh: 236px; }
+  .next-words { max-width: 460px; }
+  .next-do .home-btn { flex: 0 1 220px; }
   .bookcase .discover-shelf .shelf-row { min-height: 280px; }
   .discover-gap span { width: 122px; height: 184px; }
+}
+/* Room beside the books: the words stand there, above the same wood. */
+@media (min-width: 1200px) {
+  .next { display: grid; grid-template-columns: calc(var(--home-side) + 600px) minmax(0, 1fr); }
+  .next > :is(.ins-title, .next-moods, .next-shelf) { grid-column: 1 / -1; }
+  .next-shelf { grid-row: 3; align-self: end; }
+  .next > .next-words { z-index: 1; grid-area: 3 / 2; align-self: end; margin: 24px var(--home-side) 86px 0; }
 }
 @media (min-width: 769px) and (max-width: 1240px) { .discover-shelf .shelf-row > li:nth-child(n + 6) { display: none; } }
 @media (min-width: 769px) and (max-width: 1040px) { .discover-shelf .shelf-row > li:nth-child(n + 5) { display: none; } }
 @media (min-width: 769px) and (max-width: 900px) { .discover-shelf .shelf-row > li:nth-child(n + 4) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .next .shelf-row .shelf-book { transition: none; } }

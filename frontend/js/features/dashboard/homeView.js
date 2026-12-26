@@ -160,8 +160,9 @@ function renderInvite(model) {
     return `
       <h2 class="home-title">What’s next?</h2>
       <p class="home-author">Mark a book as reading and it takes its place here.</p>
-      <button class="home-btn" type="button" data-action="navigate" data-route="${model.hasWishlist ? 'wishlist' : 'library'}">${model.hasWishlist ? 'Choose from Want to Read' : 'Choose from your library'}</button>
-      <button class="home-btn home-btn--quiet" type="button" data-action="open-search">Add a new book</button>`;
+      ${model.hasWishlist ? `<button class="home-btn" type="button" data-action="navigate" data-route="recommendations">Help me choose</button>
+      <button class="home-btn home-btn--quiet" type="button" data-action="navigate" data-route="wishlist">Choose from Want to Read</button>` : `<button class="home-btn" type="button" data-action="navigate" data-route="library">Choose from your library</button>
+      <button class="home-btn home-btn--quiet" type="button" data-action="open-search">Add a new book</button>`}`;
   }
   return `
     <h2 class="home-title">What are you reading?</h2>

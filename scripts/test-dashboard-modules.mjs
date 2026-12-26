@@ -1,3 +1,4 @@
+import { homeModel, renderHome } from '../frontend/js/features/dashboard/homeView.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
@@ -102,6 +103,10 @@ globalThis.LibriqSyncBeta = { getState: () => ({ status: 'synced', enabled: true
 books = books.filter(book => book.status !== 'reading');
 Dashboard.render();
 assert.match(main.innerHTML, /What’s next\?/);
+const idle = statuses => renderHome(homeModel(statuses.map((status, i) => ({ id: `idle-${i}`, title: `Idle ${i}`, status }))));
+assert.match(idle(['wishlist', 'finished']), /data-route="recommendations">Help me choose<[\s\S]*data-route="wishlist">Choose from Want to Read</, 'the picker first, then the whole shelf');
+assert.match(idle(['finished']), /data-route="library">Choose from your library<[\s\S]*Add a new book/);
+assert.doesNotMatch(idle(['finished']), /Help me choose/, 'nothing waiting to choose from');
 assert.doesNotMatch(main.innerHTML, /data-action="edit-page"|NaN|Infinity/);
 
 assert.equal(globalThis.Dashboard, undefined);

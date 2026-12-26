@@ -46,9 +46,13 @@ async function mount(page, theme, empty, longTitles = false) {
     const { LIBRIQ } = await import('./js/data.js');
     window.Utils = Utils;
     const saved = [
-      { id: 'saved-1', title: 'A Psalm for the Wild-Built', author: 'Becky Chambers', status: 'wishlist', coverUrl: '/fixture-cover-4.svg' },
-      { id: 'saved-2', title: 'The Left Hand of Darkness', author: 'Ursula K. Le Guin', status: 'wishlist', coverUrl: '/fixture-cover-5.svg' },
-      ...Array.from({ length: 40 }, (_, i) => ({ id: 'saved-' + (i + 3), title: 'Library signal ' + i, author: 'Reader favorite', status: 'finished', genres: [i % 2 ? 'Speculative' : 'Reflective'], rating: 4.2, isFavorite: i < 8 })),
+      ...[
+        ['A Psalm for the Wild-Built', 'Becky Chambers', 160, ['Reflective'], 2025],
+        ['The Left Hand of Darkness', 'Ursula K. Le Guin', 304, ['Speculative'], 2025],
+        ['The Old Wives’ Tale', 'Arnold Bennett', 640, [], 2024],
+        ['Averno', 'Louise Glück', 96, ['Poetry'], 2025],
+      ].map(([title, author, pageCount, genres, year], i) => ({ id: 'saved-' + (i + 1), title: longTitles ? 'VeryLongUnbrokenBookTitle'.repeat(4) + i : title, author, pageCount, genres, status: 'wishlist', dateAdded: year + '-03-0' + (i + 1) + 'T12:00:00', coverUrl: '/fixture-cover-' + (i + 2) + '.svg' })),
+      ...Array.from({ length: 40 }, (_, i) => ({ id: 'finished-' + i, title: 'Library signal ' + i, author: 'Reader favorite', status: 'finished', genres: [i % 2 ? 'Speculative' : 'Reflective'], rating: 4, isFavorite: i < 8 })),
     ];
     const books = empty ? [] : saved;
     const next = [
@@ -61,7 +65,7 @@ async function mount(page, theme, empty, longTitles = false) {
     window.providerCalls = 0;
     window.renderDiscover = createRecommendationsPage({
       storage: { getBooks: () => books, getBookById: id => books.find(book => book.id === id) },
-      library: { showAddModal: book => window.fixtureCalls.push(['add', book.title]), showDetailsModal: id => window.fixtureCalls.push(['details', id]) },
+      library: { showAddModal: book => window.fixtureCalls.push(['add', book.title]), showDetailsModal: id => window.fixtureCalls.push(['details', id]), setStatus: (id, status) => window.fixtureCalls.push(['status', id, status]) },
       bookApi: {
         isSameBook: (a, b) => a.id === b.id,
         buildSourceBadgeData: book => ({ sources: book.sources || [], sourceBadges: [] }),
@@ -75,6 +79,50 @@ async function mount(page, theme, empty, longTitles = false) {
     await window.renderDiscover();
     await document.fonts.ready;
   }, { theme, empty, longTitles });
+}
+
+// Three books, one in front; the words follow the book you tap, the mood and the next three.
+async function usePicker(page, name, mode) {
+  const picker = page.locator('#nextPicker');
+  const words = () => page.evaluate(() => ({
+    title: document.querySelector('#nextWords .home-title').textContent,
+    reason: document.querySelector('.next-reason').textContent,
+    front: document.querySelector('#nextPicker .shelf-book[aria-pressed="true"]').dataset.bookId,
+    books: [...document.querySelectorAll('#nextPicker .shelf-book')].map(el => el.dataset.bookId),
+    status: document.getElementById('discoverStatus').textContent,
+    focus: document.activeElement.dataset.mood || document.activeElement.dataset.action,
+  }));
+  let now = await words();
+  assert.deepEqual(now.books, ['saved-1', 'saved-2', 'saved-3'], name + ': two for your taste, then the longest wait');
+  assert.equal(now.front, 'saved-1');
+  assert.equal(now.reason, mode === 'long' ? now.reason : 'Reflective, like Library signal 0, one of your favorites.');
+  const places = await page.evaluate(() => {
+    const box = selector => document.querySelector(selector).getBoundingClientRect();
+    const books = [...document.querySelectorAll('#nextPicker .shelf-book')].map(el => el.getBoundingClientRect());
+    return { cut: books.filter(book => book.right > innerWidth || book.left < 0).length, moods: box('.next-moods').height, start: box('[data-action="picker-start"]').bottom, said: box('.discover-said').left - box('.room-ask').left };
+  });
+  assert.equal(places.cut, 0, name + ': all three books are in view');
+  assert.ok(Math.abs(places.said) < 1, name + ': the words line up with the search');
+  if (page.viewportSize().width < 768) assert.ok(places.moods < 60, name + ': the moods keep to one row');
+  if (page.viewportSize().width === 390 && mode !== 'long') assert.ok(places.start < 780, name + ': Start reading is above the menu bar, at ' + places.start);
+  await picker.locator('[data-book-id="saved-3"]').first().click();
+  now = await words();
+  assert.equal(now.front, 'saved-3');
+  assert.equal(now.reason, 'Waiting longest, since March 2024.');
+  assert.ok(now.status.endsWith(now.reason), name + ': a screen reader hears the reason');
+  await picker.getByRole('button', { name: 'Show others' }).click();
+  now = await words();
+  assert.deepEqual([now.books, now.focus], [['saved-4'], 'picker-others'], name + ': the rest, with the focus kept');
+  await picker.getByRole('button', { name: 'Short' }).click();
+  now = await words();
+  assert.deepEqual([now.books, now.reason, now.focus], [['saved-4', 'saved-1'], 'Only 96 pages.', 'short']);
+  await picker.getByRole('button', { name: 'Something different' }).click();
+  assert.equal((await words()).reason, 'You haven’t finished any Poetry here yet.');
+  await picker.getByRole('button', { name: 'Anything' }).click();
+  assert.deepEqual((await words()).books, ['saved-1', 'saved-2', 'saved-3']);
+  await picker.locator('.shelf-book[data-book-id="saved-2"]').click();
+  await picker.getByRole('button', { name: 'See details' }).click();
+  await picker.getByRole('button', { name: 'Start reading' }).click();
 }
 
 try {
@@ -96,10 +144,10 @@ try {
     const metrics = await page.evaluate(() => {
       const root = document.getElementById('recommendationsPage');
       const box = el => el.getBoundingClientRect();
-      const shelves = [...root.querySelectorAll('.discover-shelf')];
+      const shelves = [...root.querySelectorAll('.discover-shelf, .next-shelf')];
       return {
         overflow: document.documentElement.scrollWidth > innerWidth,
-        shelves: shelves.map(shelf => shelf.querySelector('.shelf-name').textContent),
+        shelves: shelves.map(shelf => shelf.querySelector('.shelf-edge > :first-child').textContent),
         gaps: root.querySelectorAll('.discover-gap').length,
         assets: [...root.querySelectorAll('img')].every(img => img.complete && img.naturalWidth > 0),
         // Every book stands on the wood of its own shelf, whatever the length of its title.
@@ -109,7 +157,7 @@ try {
     });
     assert.deepEqual(errors, [], name);
     assert.equal(metrics.overflow, false, name + ': horizontal overflow');
-    assert.deepEqual(metrics.shelves, mode === 'empty' ? ['Fiction'] : ['Reflective', 'Speculative', 'Waiting on your shelf'], name + ': only shelves with books on them');
+    assert.deepEqual(metrics.shelves, mode === 'empty' ? ['Fiction'] : ['Waiting on your shelf', 'Reflective', 'Speculative'], name + ': only shelves with books on them');
     assert.equal(metrics.gaps, 0, name + ': no empty places once the books are in');
     assert.ok(metrics.assets, name + ': covers');
     assert.deepEqual(metrics.floating, [], name + ': books stand on the shelf');
@@ -134,9 +182,11 @@ try {
     assert.deepEqual(failures, [], name + ': AA text contrast');
     await page.locator('#recommendationsPage [data-action="open-search"]').click();
     await page.locator('[data-book-id="new-0"]').click();
-    if (mode !== 'empty') await page.locator('[data-subject="waiting"] .shelf-book').first().click();
-    const pressed = await page.evaluate(() => window.fixtureCalls.map(call => call[0]));
-    assert.deepEqual(pressed, mode === 'empty' ? ['search', 'add'] : ['search', 'add', 'details'], name + ': search, add and details');
+    if (mode !== 'empty') await usePicker(page, name, mode);
+    const pressed = await page.evaluate(() => window.fixtureCalls.map(call => call.join(' ')).map((call, i) => i ? call : call.split(' ')[0]));
+    assert.equal(pressed[0], 'search', name);
+    assert.match(pressed[1], /^add /, name);
+    assert.deepEqual(pressed.slice(2), mode === 'empty' ? [] : ['details saved-2', 'status saved-2 reading', 'navigate dashboard'], name + ': details, then start and go Home');
     await page.mouse.move(0, 0);
     await page.evaluate(() => { document.activeElement?.blur(); scrollTo(0,0); });
     await page.screenshot({ path: path.join(output, name + '.png'), fullPage: true });

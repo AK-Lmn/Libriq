@@ -9,6 +9,7 @@ const GUIDE = [
   ['Your bookcase', [
     ['How does the bookcase work?', '<p>There is a shelf for books you are reading, want to read and have finished. Thicker books have more pages. Tap a shelf’s name to open it.</p><p>Use Arrange to change what each shelf stands for, the order of the books, or to show covers instead of spines.</p>'],
     ['How do I look at one book?', '<p>Tap it and it comes off the shelf with the next step beside it. See details opens everything about it. There you can drag the book or use the arrow keys to turn it around.</p>'],
+    ['How does LibriQ choose what I could read next?', '<p>In Discover, it looks at the books on Want to read. It puts forward those that share an author or a genre with books you liked or finished, and the one that has waited longest. The reason is always beside the book.</p><p>With more than three books waiting you can also ask for something short, long, like your favorites or different. This happens on your device.</p>'],
     ['What do the ribbon and the star mean?', '<p>The ribbon shows how much you have read. The star marks a favorite.</p>'],
     ['Can I correct a book’s details?', '<p>Yes. Open the book and tap Edit book, on the edge of its shelf. You can change the title, the author, the pages, the cover and the days you started and finished. If you marked the wrong shelf, change that there too.</p>'],
     ['What if I stop reading a book?', '<p>Open it and choose Set aside. LibriQ remembers your page. When you want it back, choose Pick it up again.</p>'],

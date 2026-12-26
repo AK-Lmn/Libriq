@@ -1,5 +1,7 @@
-// Discover: a shelf of new books for each subject you read, one of free classics, and the books
-// already waiting on your own shelf. Everything is picked from your library, on this device.
+// Discover: what to read next from your own shelf, then a shelf of new books for each subject you
+// read and one of free classics. Everything is picked from your library, on this device.
+import { createNextPicker } from './nextPicker.js';
+
 const ON_SHELF = 6;
 const CLASSICS = { subjectKey: 'gutenberg-classics', label: 'Free on Project Gutenberg' };
 
@@ -10,6 +12,7 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
   const pageDocument = documentRoot || globalThis.document;
   const recommendationBooks = new Map();
   const esc = utils.sanitize;
+  const picker = createNextPicker({ storage, library, utils, constants, actions, documentRoot: pageDocument, say });
   let boundMain = null;
   let renderVersion = 0;
   let shelves = []; // { subjectKey, label, books, from }: `from` is the first book shown
@@ -22,7 +25,7 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
     }
     const version = ++renderVersion;
     const books = (storage.getBooks() || []).filter(Boolean);
-    const waiting = _waitingBooks(books);
+    const next = picker.render();
     const online = actions.isOnline();
     recommendationBooks.clear();
     shelves = [..._buildSubjectDiscoveryState(books).rails, CLASSICS].map(rail => ({ ...rail, books: null, from: 0 }));
@@ -31,11 +34,10 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
         <header class="shelf-head"><div class="shelf-heading"><h1 class="shelf-title">Discover</h1></div></header>
         <div class="discover-ask">
           <button class="room-ask" type="button" data-action="open-search"><span class="home-icon home-icon--search" aria-hidden="true"></span>Title, author or ISBN</button>
-          <p class="room-said">${books.length ? 'Picked from your shelves. Only you see this.' : 'Some good places to start. Add a few books and these shelves follow your taste.'}</p>
         </div>
-        <p class="sr-only" id="discoverStatus" role="status"></p>
-        <div id="subjectDiscoveryRoot" aria-busy="${online}">${online ? shelves.map(renderShelf).join('') : renderMessage('You are offline', waiting.length ? 'New books show here when you are connected. These are already on your shelf.' : 'New books show here when you are connected.')}</div>
-        ${waiting.length ? renderShelf({ subjectKey: 'waiting', label: 'Waiting on your shelf', books: waiting, from: 0 }) : ''}
+        <p class="sr-only" id="discoverStatus" role="status"></p>${next}
+        <p class="room-said discover-said">${books.length ? 'New books, picked from your shelves. Only you see this.' : 'Some good places to start. Add a few books and these shelves follow your taste.'}</p>
+        <div id="subjectDiscoveryRoot" aria-busy="${online}">${online ? shelves.map(renderShelf).join('') : renderMessage('You are offline', 'New books show here when you are connected.')}</div>
       </div>`;
     bindRecommendationActions(main);
     return online ? findBooks(books, version, main) : Promise.resolve();
@@ -135,11 +137,6 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
     return Array.from(new Set(values.map(value => String(value || '').trim()).filter(value => value && value.length <= 30 && !/[:=\d]/.test(value))));
   }
 
-  function _waitingBooks(books) {
-    const score = book => (book.isFavorite ? 10 : 0) + (Number(book.rating) || 0);
-    return books.filter(book => book.status === constants.STATUS.WISHLIST).sort((a, b) => score(b) - score(a)).slice(0, ON_SHELF);
-  }
-
   function _resolveSavedBook(book) {
     return storage.getBookById(book.id) || (storage.getBooks?.() || []).find(saved => bookApi.isSameBook(saved, book));
   }
@@ -173,6 +170,7 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
     main.addEventListener('click', event => {
       const trigger = event.target.closest?.('[data-action]');
       if (!trigger || (typeof main.contains === 'function' && !main.contains(trigger))) return;
+      picker.handle(trigger.dataset);
       if (trigger.dataset.action === 'open-search') actions.openSearch?.();
       if (trigger.dataset.action === 'refresh-recommendations') renderRecommendationsPage();
       if (trigger.dataset.action === 'show-others') showOthers(trigger);
