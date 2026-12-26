@@ -182,7 +182,7 @@ LibriQ includes favicon assets, app icons, Apple touch icons, maskable icons, in
 
 LibriQ supports dark and light themes across desktop, tablet, and mobile layouts. The Studio direction uses cooler surface cards, blue-tinted neutrals, restrained accent use, serif headings, clean sans-serif interface text, cover-forward cards, soft borders, subtle shadows, clear progress visuals, accessible contrast, focus states, touch targets, cards, modals, and mobile-friendly spacing.
 
-The bookmark-inspired “Q” icon was designed in Figma to connect the LibriQ name with reading and saving books. The icon system includes browser favicons, app icons, an Apple touch icon, PWA sizes, and maskable shortcut support. Its warm gold mark and deep brown/black background align with the calm reading-first interface.
+The bookmark-inspired “Q” icon was designed in Figma to connect the LibriQ name with reading and saving books. The icon system includes browser favicons, app icons, an Apple touch icon, PWA sizes, and maskable shortcut support. It shows a cream “Q” standing on an oak shelf against a navy wall, like the shelves in the app.
 
 ## Data Stored Locally
 

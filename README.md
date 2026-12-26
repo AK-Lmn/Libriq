@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="frontend/assets/icons/icon.svg" alt="LibriQ Logo" width="96" height="96" />
+<img src="frontend/assets/icons/favicon.svg" alt="LibriQ Logo" width="96" height="96" />
 
 # LibriQ
 

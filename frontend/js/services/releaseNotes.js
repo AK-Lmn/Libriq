@@ -8,7 +8,7 @@ export function getReleaseNotes() {
     subtitle: '3D Digital Bookshelf view, refreshed Ribbon Q identity, and UI polish.',
     sections: [
       ['3D Digital Bookshelf View', 'Experience your collection like a physical bookcase. Switch seamlessly between the classic cover grid and 3D spine shelves with realistic depth and paper thickness.'],
-      ['Refreshed Brand Identity', 'The signature Ribbon Q logo mark has been precision-upgraded in Deep Indigo & Slate across all navigation headers, favicons, and PWA app icons.'],
+      ['Refreshed Brand Identity', 'The Ribbon Q now stands on an oak shelf, like the books in your library, in browser tabs and on your home screen.'],
       ['Spine Hover Previews', 'Hovering or focusing on any spine brings it forward with an instant floating card showing book cover, author, and reading progress.'],
       ['Dark & Light Theme Harmony', 'Refined glass tokens and shelf planks adapt naturally between deep OLED dark mode and clean editorial paper light mode.'],
     ],

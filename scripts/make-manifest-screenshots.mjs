@@ -14,13 +14,20 @@ const port = 4175;
 const baseUrl = `http://127.0.0.1:${port}`;
 const outDir = path.join(process.cwd(), 'frontend', 'assets', 'screenshots');
 const BOOKS = [
-  { title: 'Middlemarch', author: 'George Eliot', status: 'reading', pageCount: 880, currentPage: 412, genre: 'Classics' },
-  { title: 'Moby-Dick', author: 'Herman Melville', status: 'reading', pageCount: 635, currentPage: 120, genre: 'Adventure' },
-  { title: 'Pride and Prejudice', author: 'Jane Austen', status: 'finished', pageCount: 432, currentPage: 432, rating: 5, genre: 'Classics' },
-  { title: 'Frankenstein', author: 'Mary Shelley', status: 'finished', pageCount: 280, currentPage: 280, rating: 4, genre: 'Gothic' },
-  { title: 'Jane Eyre', author: 'Charlotte Brontë', status: 'finished', pageCount: 532, currentPage: 532, rating: 5, genre: 'Classics' },
-  { title: 'The Odyssey', author: 'Homer', status: 'wishlist', pageCount: 541, currentPage: 0, genre: 'Epic' },
-  { title: 'Little Women', author: 'Louisa May Alcott', status: 'wishlist', pageCount: 759, currentPage: 0, genre: 'Classics' },
+  { title: 'Middlemarch', author: 'George Eliot', status: 'reading', pageCount: 880, currentPage: 412, genres: ['Classics'] },
+  { title: 'Moby-Dick', author: 'Herman Melville', status: 'reading', pageCount: 635, currentPage: 120, genres: ['Adventure'] },
+  { title: 'Pride and Prejudice', author: 'Jane Austen', status: 'finished', pageCount: 432, currentPage: 432, rating: 5, genres: ['Classics'] },
+  { title: 'Frankenstein', author: 'Mary Shelley', status: 'finished', pageCount: 280, currentPage: 280, rating: 4, genres: ['Gothic'] },
+  { title: 'Jane Eyre', author: 'Charlotte Brontë', status: 'finished', pageCount: 532, currentPage: 532, rating: 5, genres: ['Classics'] },
+  { title: 'Dracula', author: 'Bram Stoker', status: 'finished', pageCount: 418, currentPage: 418, genres: ['Gothic'] },
+  { title: 'Emma', author: 'Jane Austen', status: 'finished', pageCount: 474, currentPage: 474, genres: ['Classics'] },
+  { title: 'Walden', author: 'Henry David Thoreau', status: 'finished', pageCount: 352, currentPage: 352, genres: ['Nature'] },
+  { title: 'Great Expectations', author: 'Charles Dickens', status: 'finished', pageCount: 544, currentPage: 544, genres: ['Classics'] },
+  { title: 'Persuasion', author: 'Jane Austen', status: 'finished', pageCount: 249, currentPage: 249, genres: ['Classics'] },
+  { title: 'Treasure Island', author: 'Robert Louis Stevenson', status: 'finished', pageCount: 240, currentPage: 240, genres: ['Adventure'] },
+  { title: 'The Time Machine', author: 'H. G. Wells', status: 'finished', pageCount: 118, currentPage: 118, genres: ['Science fiction'] },
+  { title: 'The Odyssey', author: 'Homer', status: 'wishlist', pageCount: 541, currentPage: 0, genres: ['Epic'] },
+  { title: 'Little Women', author: 'Louisa May Alcott', status: 'wishlist', pageCount: 759, currentPage: 0, genres: ['Classics'] },
 ];
 
 const server = startE2EServer({ port, testName });
@@ -43,7 +50,7 @@ try {
       // A little recent history, newest last, so Recent Activity isn't empty.
       const S = window.LibriqStorage;
       const hour = 3600 * 1000;
-      [[added[3], 'book_finished', 30], [added[6], 'book_added', 20], [added[1], 'progress_updated', 3], [added[0], 'progress_updated', 1]]
+      [[added[3], 'book_finished', 30], [added.at(-1), 'book_added', 20], [added[1], 'progress_updated', 3], [added[0], 'progress_updated', 1]]
         .forEach(([book, type, hoursAgo]) => {
           const event = S.buildActivityEvent(type, book);
           const when = new Date(Date.now() - hoursAgo * hour).toISOString();
@@ -54,7 +61,7 @@ try {
     }, BOOKS);
     await page.waitForSelector('#dashboardPage');
     // Hide one-off prompts (poll, install, onboarding) so the shot shows the app.
-    await page.addStyleTag({ content: '.poll-card,[class*="poll"],.install-prompt,.onboarding-checklist,[class*="onboarding"],.toast-container{display:none!important}' });
+    await page.addStyleTag({ content: '.poll-card,[class*="poll"],.install-prompt,.onboarding-checklist,[class*="onboarding"],.toast-container{display:none!important}html{scrollbar-width:none;scrollbar-gutter:auto!important}html::-webkit-scrollbar{display:none}' });
     await page.waitForTimeout(800);
     const file = path.join(outDir, `dashboard-${name}.jpg`);
     await page.screenshot({ path: file, type: 'jpeg', quality: 85 });

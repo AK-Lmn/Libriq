@@ -70,3 +70,11 @@ test('manifest screenshots exist at their declared sizes, one wide and one narro
     else assert.ok(width > height, 'wide is landscape');
   }
 });
+
+// icon.svg is only the bare shape the in-app logo is cut from. In a browser tab it has no colours of its own to stand on.
+test('every page shows the app icon in its browser tab', async () => {
+  for (const page of ['404', 'goodreads-alternative', 'goodreads-import', 'index', 'kindle-highlights', 'privacy', 'private-reading-tracker', 'reading-goals-tracker', 'terms']) {
+    const icon = String(await read(`frontend/${page}.html`)).match(/<link rel="icon" type="image\/svg\+xml" href="([^"]+)"/)?.[1];
+    assert.match(icon, /assets\/icons\/favicon\.svg\?v=\d+$/, page);
+  }
+});
