@@ -173,7 +173,7 @@ async function performBackup(reason = 'manual', automatic = false) {
     } finally {
       suppressScheduling = false;
     }
-    setStatus(STATUS.BACKED_UP, formatLastSavedLabel(savedAt));
+    setStatus(STATUS.BACKED_UP, 'Cloud backup active');
     backupFailureCount = 0;
     return true;
   } catch (error) {

@@ -69,6 +69,8 @@ LibriqCloudBackup.init();
 assert.equal(storageReads, 0);
 
 assert.equal(await LibriqCloudBackup.runBackup('manual', false), true);
+// Settings shows the date on a line of its own, so the status must not repeat it.
+assert.doesNotMatch(LibriqCloudBackup.getState().message, /Last backed up/);
 assert.deepEqual(writes[0].path, ['users', 'user-a', 'backups', 'current']);
 assert.equal(writes[0].data.backupVersion, 4);
 assert.deepEqual(writes[0].data.data.profile, { name: 'Reader' });
