@@ -123,7 +123,6 @@ async function performBackup(reason = 'manual', automatic = false) {
     activityCount: payload.data.activity.length,
     data: payload.data,
     updatedAt: new Date().toISOString(),
-    backupMode: automatic ? 'automatic' : 'manual',
   };
   // Size guard: Firestore documents are capped at 1 MiB. Fail fast instead of
   // hammering the backend with oversized writes.

@@ -76,6 +76,14 @@ assert.deepEqual(writes[0].data.data.goals, { yearly: 12 });
 assert.deepEqual(writes[0].data.data.streak, { current: 2 });
 assert.equal(writes[0].data.data.activity.length, 1);
 
+// The rules refuse the whole backup when it carries a key they don't list, so check what is really sent.
+const rules = fs.readFileSync('firestore.rules', 'utf8');
+const backupRule = rules.slice(rules.indexOf('function isValidBackup('));
+const allowedKeys = new Set([...backupRule.slice(0, backupRule.indexOf('])')).matchAll(/'(\w+)'/g)].map(match => match[1]));
+assert.ok(allowedKeys.has('data') && allowedKeys.has('bookCount'));
+assert.equal(await LibriqCloudBackup.runBackup('automatic', true), true);
+for (const { data } of writes) assert.deepEqual(Object.keys(data).filter(key => !allowedKeys.has(key)), [], 'keys the backup rule refuses');
+
 const malformed = LibriqCloudBackup.normalizeBackup({ app: 'Other', data: { books: [] } });
 assert.equal(malformed, null);
 const backup = LibriqCloudBackup.normalizeBackup({

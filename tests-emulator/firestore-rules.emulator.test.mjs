@@ -130,6 +130,9 @@ test('cloud backup: full payload accepted, unknown top-level keys rejected', asy
     data: { books: [realBook('a', { quotes: [] }), realBook('b', { notes: '', quotes: [] })], profile: { displayName: 'Kim' }, goals: {}, streak: {}, activity: [{ id: 'act_1' }] },
   };
   await assertSucceeds(setDoc(doc(fs, 'users', ALICE, 'backups', 'current'), payload));
+  // The shorter document performBackup() in cloudBackup.js writes.
+  const { app, version, backupVersion, bookCount, activityCount, data, updatedAt } = payload;
+  await assertSucceeds(setDoc(doc(fs, 'users', ALICE, 'backups', 'current'), { app, version, backupVersion, bookCount, activityCount, data, updatedAt }));
   await assertFails(setDoc(doc(fs, 'users', ALICE, 'backups', 'current'), { ...payload, extra: 1 }));
   await assertFails(setDoc(doc(fs, 'users', ALICE, 'backups', 'current'), { ...payload, data: { ...payload.data, other: [] } }));
 });
