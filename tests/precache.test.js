@@ -21,7 +21,7 @@ test('the precache list covers the legal pages and leaves out local-only files',
   for (const needed of ['./privacy.html', './terms.html', './css/legal.css', './js/legal.js', './js/app.bundle.js', './css/icons.css']) {
     assert.ok(list.includes(needed), `${needed} is precached`);
   }
-  for (const excluded of ['./js/config.local.js', './vendor/phosphor/style.css', './assets/fonts/OFL-inter.txt']) {
+  for (const excluded of ['./js/config.local.js', './vendor/phosphor/style.css', './assets/fonts/OFL-instrumentsans.txt']) {
     assert.ok(!list.includes(excluded), `${excluded} is not precached`);
   }
   assert.equal(new Set(list).size, list.length, 'no duplicates');

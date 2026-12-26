@@ -13,7 +13,7 @@ export async function startBook3dFixture() {
   const page = source
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
     .replace('class="auth-booting session-choice-active"', 'class="book3d-fixture"')
-    .replace('</head>', '<style>body.book3d-fixture{display:block;min-height:100vh;background:var(--bg-base,#0b0f17);color:var(--text-body,#d6dbe6);font-family:var(--font-sans,Inter,system-ui,sans-serif)}#stage{padding:48px}</style></head>')
+    .replace('</head>', '<style>body.book3d-fixture{display:block;min-height:100vh;background:var(--bg-base,#0b0f17);color:var(--text-body,#d6dbe6);font-family:var(--font-sans,system-ui,sans-serif)}#stage{padding:48px}</style></head>')
     .replace(/<body[^>]*>[\s\S]*<\/body>/, `<body class="book3d-fixture"><main id="stage"></main>
 <script type="module">
   import { renderBook3D, bookDepthRatio, readFraction } from './js/shared/book3d.js';

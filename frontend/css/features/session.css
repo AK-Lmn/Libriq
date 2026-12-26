@@ -22,7 +22,7 @@ html[data-theme="light"] .session-page { --paper: #fffaf0; }
 .session-room { position: relative; }
 
 .session-top { position: absolute; z-index: 4; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; margin: 0; padding: calc(10px + env(safe-area-inset-top)) var(--side) 0; }
-.session-name { display: flex; align-items: center; min-height: 44px; color: var(--room-ink); font: 500 24px/1 var(--font-serif); letter-spacing: -0.3px; text-decoration: none; }
+.session-name { display: flex; align-items: center; min-height: 44px; color: var(--room-ink); font: 500 24px/1 var(--font-serif); font-variant-numeric: lining-nums; letter-spacing: -0.3px; text-decoration: none; }
 .session-top .home-link { min-width: 44px; font-size: 15px; }
 
 /* The shelf. Its boards are Book details' (book-details.css). */
@@ -35,7 +35,7 @@ html[data-theme="light"] .session-page { --paper: #fffaf0; }
 
 /* The form: one sheet of paper. */
 .session-door { box-sizing: border-box; max-width: 508px; margin-inline: auto; padding: 26px var(--side) 0; }
-.session-heading h1 { margin: 0; color: var(--room-ink); font: 500 30px/1.2 var(--font-serif); letter-spacing: -0.4px; text-wrap: balance; overflow-wrap: anywhere; }
+.session-heading h1 { margin: 0; color: var(--room-ink); font: 500 30px/1.2 var(--font-serif); font-variant-numeric: lining-nums; letter-spacing: -0.4px; text-wrap: balance; overflow-wrap: anywhere; }
 .session-heading p { margin: 8px 0 0; color: var(--room-soft); font: 400 16px/1.5 var(--font-sans); }
 .session-or { margin: 16px 0 14px; color: var(--room-soft); font: 400 15px/1.4 var(--font-sans); text-align: center; }
 .session-form { margin: 0; }
@@ -62,7 +62,7 @@ html[data-theme] .session-field input[aria-invalid="true"] { border-bottom: 2px 
 .session-more { padding: 44px 0 calc(40px + env(safe-area-inset-bottom)); }
 .session-finds { scroll-margin-top: 16px; }
 .session-finds > :not(ul), .session-facts, .session-guides { margin-inline: var(--side); }
-.session-more h2 { margin-block: 0; color: var(--room-ink); font: 500 20px/1.3 var(--font-serif); }
+.session-more h2 { margin-block: 0; color: var(--room-ink); font: 500 20px/1.3 var(--font-serif); font-variant-numeric: lining-nums; }
 .session-finds h2 { margin-bottom: 12px; font-size: 24px; }
 .session-find-status { margin-top: 12px; margin-bottom: 0; color: var(--room-soft); font: 400 15px/1.5 var(--font-sans); overflow-wrap: anywhere; }
 .session-find-status:empty { display: none; }
@@ -109,14 +109,14 @@ body.app-booting :is(.session-page, .session-boot) { min-height: calc(100dvh - v
 /* No connection. */
 .session-fallback-modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; overflow-y: auto; background: rgba(8, 6, 4, 0.66); }
 .session-fallback-card { position: relative; box-sizing: border-box; width: min(440px, 100%); padding: 28px 24px 20px; border-radius: 12px; background: var(--room-wall); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4); }
-.session-fallback-card h2 { margin: 0 44px 0 0; color: var(--room-ink); font: 500 26px/1.2 var(--font-serif); }
+.session-fallback-card h2 { margin: 0 44px 0 0; color: var(--room-ink); font: 500 26px/1.2 var(--font-serif); font-variant-numeric: lining-nums; }
 .session-fallback-card p { margin: 12px 0 0; color: var(--room-soft); font: 400 16px/1.5 var(--font-sans); }
 .session-fallback-card .home-link { display: block; margin: 8px auto 0; font-size: 15px; }
 .session-fallback-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--room-ink); cursor: pointer; }
 
 /* For crawlers and readers without JavaScript; the app removes it. */
 .seo-intro { max-width: 680px; margin: var(--space-8) auto var(--space-10); padding: 0 var(--space-5); color: var(--text-body); font: 400 15px/1.7 var(--font-ui); }
-.seo-intro h1 { margin: 0 0 var(--space-4); color: var(--text-strong); font: 1.75rem/1.25 var(--font-serif); letter-spacing: -.02em; }
+.seo-intro h1 { margin: 0 0 var(--space-4); color: var(--text-strong); font: 1.75rem/1.25 var(--font-serif); font-variant-numeric: lining-nums; letter-spacing: -.02em; }
 .seo-intro h2 { margin: var(--space-6) 0 var(--space-2); color: var(--text-strong); font: 600 1rem/1.4 var(--font-ui); }
 .seo-intro p { margin: 0 0 var(--space-3); }
 .seo-intro ul { margin: var(--space-5) 0 0; padding-left: var(--space-5); list-style: disc; }
@@ -127,7 +127,7 @@ body.app-booting :is(.session-page, .session-boot) { min-height: calc(100dvh - v
 .install-prompt { position: fixed; z-index: 90; right: 24px; bottom: calc(24px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; box-sizing: border-box; width: min(420px, calc(100% - 48px)); padding: 16px 60px 16px 18px; border-radius: 12px; background: var(--room-button); color: var(--room-button-ink); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); font-family: var(--font-sans); }
 .install-prompt[hidden] { display: none; }
 .install-prompt-copy { display: grid; flex: 1 1 180px; gap: 2px; min-width: 0; }
-.install-prompt-copy strong { font: 500 18px/1.3 var(--font-serif); }
+.install-prompt-copy strong { font: 500 18px/1.3 var(--font-serif); font-variant-numeric: lining-nums; }
 .install-prompt-copy span { font: 400 14px/1.45 var(--font-sans); }
 .install-prompt #installPromptAction { min-width: 84px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--room-button-ink); color: var(--room-button); font: 600 15px/1 var(--font-sans); cursor: pointer; }
 .install-prompt-dismiss { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; cursor: pointer; }

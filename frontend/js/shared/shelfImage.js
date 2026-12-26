@@ -122,14 +122,14 @@ function drawGeneratedCover(ctx, book, x, y, w, h) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   const size = Math.max(12, Math.round(w * 0.13));
-  ctx.font = `600 ${size}px Lora, Georgia, serif`;
+  ctx.font = `600 ${size}px "Young Serif", Georgia, serif`;
   const lines = wrap(ctx, book.title, w * 0.8, 4);
   // A long title starts higher, so the author still fits above the shelf.
   const start = y + Math.min(h * 0.55, h * 0.94 - lines.length * size * 1.15 - size * 0.95);
   lines.forEach((line, i) => ctx.fillText(line, x + w * 0.1, start + i * size * 1.15));
   if (book.author) {
     ctx.globalAlpha = 0.8;
-    ctx.font = `500 ${Math.round(size * 0.62)}px Inter, system-ui, sans-serif`;
+    ctx.font = `500 ${Math.round(size * 0.62)}px "Instrument Sans", system-ui, sans-serif`;
     ctx.fillText(wrap(ctx, book.author, w * 0.8, 1)[0] || '', x + w * 0.1, start + lines.length * size * 1.15 + size * 0.3);
     ctx.globalAlpha = 1;
   }
@@ -204,12 +204,12 @@ function drawCaption(ctx, p, plankY, alone, room) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = room.ink;
-  ctx.font = '500 32px Lora, Georgia, serif';
+  ctx.font = '500 32px "Young Serif", Georgia, serif';
   const lines = wrap(ctx, p.book.title, width, 2);
   lines.forEach((line, i) => ctx.fillText(line, x, plankY + PLANK + 58 + i * 38));
   if (!p.book.author) return;
   ctx.fillStyle = room.soft;
-  ctx.font = '500 24px Inter, system-ui, sans-serif';
+  ctx.font = '500 24px "Instrument Sans", system-ui, sans-serif';
   ctx.fillText(wrap(ctx, p.book.author, width, 1)[0] || '', x, plankY + PLANK + 58 + lines.length * 38);
 }
 
@@ -259,10 +259,10 @@ export function drawShelfImage(ctx, layout, { images = new Map(), year, count, p
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = room.ink;
-  ctx.font = '500 76px Lora, Georgia, serif';
+  ctx.font = '500 76px "Young Serif", Georgia, serif';
   ctx.fillText(`My ${year} in books`, width / 2, 160);
   ctx.fillStyle = room.soft;
-  ctx.font = '500 34px Inter, system-ui, sans-serif';
+  ctx.font = '500 34px "Instrument Sans", system-ui, sans-serif';
   const stats = [`${count} book${count === 1 ? '' : 's'}`];
   if (pages > 0) stats.push(`${pages.toLocaleString('en-US')} pages`);
   ctx.fillText(stats.join(' · '), width / 2, 222);
@@ -275,12 +275,12 @@ export function drawShelfImage(ctx, layout, { images = new Map(), year, count, p
   if (layout.more) {
     ctx.textAlign = 'right';
     ctx.fillStyle = room.soft;
-    ctx.font = '500 28px Inter, system-ui, sans-serif';
+    ctx.font = '500 28px "Instrument Sans", system-ui, sans-serif';
     ctx.fillText(`+ ${layout.more} more`, width - PAD_X, height - 48);
   }
   ctx.textAlign = 'center';
   ctx.fillStyle = room.soft;
-  ctx.font = '600 28px Inter, system-ui, sans-serif';
+  ctx.font = '600 28px "Instrument Sans", system-ui, sans-serif';
   ctx.fillText('libriq.app', width / 2, height - 48);
 }
 
@@ -298,7 +298,7 @@ function loadImage(src, { timeoutMs = 8000, doc = globalThis.document } = {}) {
 
 export async function renderShelfImage(books, { year, pages = 0, doc = globalThis.document } = {}) {
   const shown = (books || []).slice(0, MAX_BOOKS);
-  await Promise.all(['500 76px Lora', '600 20px Lora', '500 34px Inter', '600 28px Inter'].map(font => doc.fonts?.load?.(font).catch(() => null)));
+  await Promise.all(['500 76px "Young Serif"', '600 20px "Young Serif"', '500 34px "Instrument Sans"', '600 28px "Instrument Sans"'].map(font => doc.fonts?.load?.(font).catch(() => null)));
   // Covers first: the layout needs their shapes.
   const loaded = await Promise.all(shown.map(book => loadImage(exportCoverSrc(book.coverUrl), { doc })));
   const images = new Map(shown.map((book, i) => [book, loaded[i]]));

@@ -1,7 +1,8 @@
 :root {
 
-  --font-serif: 'Lora', Georgia, serif;
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-serif: 'Young Serif', Georgia, serif;
+  --font-quote: 'Lora', Georgia, serif;
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
   --font-display: var(--font-serif);
   --font-ui: var(--font-sans);
   --font-mono: 'IBM Plex Mono', 'Courier New', monospace;

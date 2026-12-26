@@ -1,23 +1,25 @@
+/* Young Serif has one weight. The range stops the browser from thickening it. */
 @font-face {
-  font-family: 'Lora';
+  font-family: 'Young Serif';
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url('./lora-latin.woff2') format('woff2');
+  src: url('./young-serif-latin.woff2') format('woff2');
 }
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./instrument-sans-latin.woff2') format('woff2');
+}
+/* For quotes: Young Serif has no italic. */
 @font-face {
   font-family: 'Lora';
   font-style: italic;
   font-weight: 400 700;
   font-display: swap;
   src: url('./lora-italic-latin.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('./inter-latin.woff2') format('woff2');
 }
 @font-face {
   font-family: 'IBM Plex Mono';

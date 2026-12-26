@@ -51,7 +51,7 @@
 
 .sidebar-logo { display: flex; align-items: center; gap: 10px; padding: 26px 6px 18px; }
 .logo-mark { width: 24px; height: 24px; background: currentColor; -webkit-mask: url('../assets/icons/icon.svg') center / contain no-repeat; mask: url('../assets/icons/icon.svg') center / contain no-repeat; }
-.logo-text { font: 500 25px/1.2 var(--font-serif); letter-spacing: -0.3px; }
+.logo-text { font: 500 25px/1.2 var(--font-serif); font-variant-numeric: lining-nums; letter-spacing: -0.3px; }
 
 .sidebar-add { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; border: 0; border-radius: 9px; background: #f6f0e4; color: #2b2118; font: 600 15px/1 var(--font-sans); cursor: pointer; transition: transform var(--duration-fast), background-color var(--duration-fast); }
 .sidebar-add:active { transform: scale(0.98); }

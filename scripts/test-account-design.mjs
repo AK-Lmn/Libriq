@@ -109,7 +109,7 @@ try {
         window.fixtureRender();
       }, { feature, theme, state, longName: variant === 'narrow' });
       // Ask for each font: a page only fetches the ones it draws with.
-      await page.evaluate(() => Promise.all(['Inter', 'Lora', 'IBM Plex Mono'].map(font => document.fonts.load(`14px "${font}"`))));
+      await page.evaluate(() => Promise.all(['Instrument Sans', 'Young Serif', 'IBM Plex Mono'].map(font => document.fonts.load(`14px "${font}"`))));
       await page.evaluate(() => document.fonts.ready);
       await page.waitForLoadState('networkidle');
       const rootSelector = `#${feature}Page`;
@@ -130,7 +130,7 @@ try {
           }).map(el => el.className),
           assets: [...root.querySelectorAll('img')].filter(img => !img.complete || !img.naturalWidth).map(img => img.src),
           icons: [...root.querySelectorAll('img[src*="/account/"]')].filter(img => img.getClientRects().length).map(img => ({ url: img.src, natural: [img.naturalWidth, img.naturalHeight], rendered: [img.offsetWidth, img.offsetHeight] })),
-          font: ['Inter', 'Lora', 'IBM Plex Mono'].every(font => document.fonts.check(`14px "${font}"`)),
+          font: ['Instrument Sans', 'Young Serif', 'IBM Plex Mono'].every(font => document.fonts.check(`14px "${font}"`)),
           reduced: matchMedia('(prefers-reduced-transparency: reduce)').matches,
           fill: getComputedStyle(surface).backgroundColor, blur: getComputedStyle(surface).backdropFilter,
           animation: getComputedStyle(root).animationName,

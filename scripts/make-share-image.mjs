@@ -15,16 +15,16 @@ const SPINES = [ // title, width, height, cloth, lettering
   ['Frankenstein', 48, 280, '#3f6b45', PAPER], ['Dracula', 52, 296, '#8c2f3f', PAPER], ['Persuasion', 42, 256, '#c9b8dc', '#2f2140'],
   ['Jane Eyre', 56, 308, '#a8641f', PAPER], ['Walden', 40, 268, '#dfe3ea', '#262b45'],
 ];
-const html = `<!doctype html><meta charset="utf-8"><style>${await font('Lora', 'lora-latin.woff2')}${await font('Inter', 'inter-latin.woff2')}
+const html = `<!doctype html><meta charset="utf-8"><style>${await font('Young Serif', 'young-serif-latin.woff2')}${await font('Instrument Sans', 'instrument-sans-latin.woff2')}
 *{box-sizing:border-box}
 body{position:relative;width:1200px;height:630px;margin:0;overflow:hidden;background:radial-gradient(circle at 76% 40%,#56629b,#2b3154 62%);color:${PAPER}}
-.logo{position:absolute;left:80px;top:66px;display:flex;align-items:center;gap:14px;margin-left:-10px;font:500 46px/1 Lora}
-h1{position:absolute;left:80px;top:178px;margin:0;font:500 74px/1.12 Lora;letter-spacing:-1px}
-p{position:absolute;left:80px;top:368px;width:500px;margin:0;color:#c9cfe6;font:400 26px/1.4 Inter}
+.logo{position:absolute;left:80px;top:66px;display:flex;align-items:center;gap:14px;margin-left:-10px;font:500 46px/1 "Young Serif"}
+h1{position:absolute;left:80px;top:188px;margin:0;font:500 66px/1.16 "Young Serif";letter-spacing:-1px}
+p{position:absolute;left:80px;top:368px;width:500px;margin:0;color:#c9cfe6;font:400 26px/1.4 "Instrument Sans"}
 .top{position:absolute;inset:540px 0 auto;height:22px;background:#a9774b}
-.front{position:absolute;inset:562px 0 0;padding:0 80px;background:#6e4527;font:500 24px/68px Inter}
+.front{position:absolute;inset:562px 0 0;padding:0 80px;background:#6e4527;font:500 24px/68px "Instrument Sans"}
 .books{position:absolute;right:80px;bottom:79px;display:flex;align-items:flex-end;gap:3px}
-.book{position:relative;display:grid;place-items:center;writing-mode:vertical-rl;border-radius:3px 3px 0 0;box-shadow:inset 7px 0 9px -5px #0006,inset -5px 0 8px -5px #fff3,3px 5px 9px #0004;font:500 23px/1 Lora}
+.book{position:relative;display:grid;place-items:center;writing-mode:vertical-rl;border-radius:3px 3px 0 0;box-shadow:inset 7px 0 9px -5px #0006,inset -5px 0 8px -5px #fff3,3px 5px 9px #0004;font:500 23px/1 "Young Serif"}
 .book:before,.book:after{content:"";position:absolute;left:0;right:0;height:2px;background:currentColor;opacity:.45}
 .book:before{top:16px}.book:after{bottom:16px}</style>
 <div class="logo"><svg width="56" height="56" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="${mark}"/></svg>LibriQ</div>

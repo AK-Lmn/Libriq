@@ -146,6 +146,7 @@
   overflow: hidden;
   color: inherit;
   font: 400 clamp(11px, 12cqw, 22px) / 1.2 var(--font-serif);
+  font-variant-numeric: lining-nums;
   text-wrap: balance;
 }
 
@@ -165,7 +166,7 @@
 
 @container (max-width: 57.9px) {
   .book-cover-placeholder { align-items: center; justify-content: center; padding: 8%; }
-  .book-cover-placeholder .cover-initial { display: block; font: 400 clamp(20px, 44cqw, 36px) / 1 var(--font-serif); }
+  .book-cover-placeholder .cover-initial { display: block; font: 400 clamp(20px, 44cqw, 36px) / 1 var(--font-serif); font-variant-numeric: lining-nums; }
   .book-cover-placeholder :is(.cover-title, .cover-author) {
     position: absolute;
     width: 1px;
