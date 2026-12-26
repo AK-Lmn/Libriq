@@ -24,6 +24,11 @@ export const BookAPI = (() => {
     networkFailure: false,
   };
 
+  async function searchCuratedClassics(options = {}) {
+    const found = await GutendexAPI.searchCuratedClassics(options);
+    return found.length ? found : OpenLibraryAPI.searchFreeClassics(options);
+  }
+
   async function searchBooks(query) {
     const q = (query || '').trim();
     if (q.length < MIN_SEARCH_LENGTH) return [];
@@ -173,7 +178,7 @@ export const BookAPI = (() => {
     searchOpenLibrary,
     searchGoogleBooks,
     searchBySubject: OpenLibraryAPI.searchBySubject,
-    searchCuratedClassics: GutendexAPI.searchCuratedClassics,
+    searchCuratedClassics,
     enrichBook: OpenLibraryAPI.enrichBook,
     enrichBookLinks: InternetArchiveAPI.enrichBookLinks,
     fetchBookDescription,

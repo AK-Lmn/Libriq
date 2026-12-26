@@ -14,7 +14,7 @@ globalThis.fetch = async () => ({
   },
 });
 
-const results = await GutendexAPI.searchCuratedClassics({ limit: 3, topic: 'classics' });
+const results = await GutendexAPI.searchCuratedClassics({ limit: 3 });
 assert.equal(results.length, 1);
 assert.equal(results[0].source, 'gutenberg');
 assert.equal(results[0].gutendexId, '123');

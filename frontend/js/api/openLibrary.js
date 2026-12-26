@@ -117,13 +117,27 @@ export const OpenLibraryAPI = (() => {
     if (!key || !navigator.onLine) return [];
     const limit = Math.min(Math.max(Number(options.limit) || 8, 1), 12);
     try {
-      const data = await _fetch(`${BASE_SUBJECT}/${key}.json?limit=${limit}`);
+      const data = await _fetch(`${BASE_SUBJECT}/${encodeURIComponent(key)}.json?limit=${limit}`);
       const works = Array.isArray(data?.works) ? data.works : [];
       return works.slice(0, limit).map(work => _normalizeSubjectResult(work, key)).filter(Boolean);
     } catch (err) {
       if (_isExpectedAbort(err)) {
         return [];
       }
+      _lastFetchFailed = isNetworkFailure(err);
+      return [];
+    }
+  }
+
+  // Classics that are free on Project Gutenberg, for when its own list does not answer.
+  async function searchFreeClassics({ limit = 12 } = {}) {
+    if (!navigator.onLine) return [];
+    const params = new URLSearchParams({ q: 'id_project_gutenberg:* language:eng subject:classics', sort: 'editions', fields: SEARCH_FIELDS, limit: String(limit * 2) });
+    try {
+      const data = await _fetch(`${BASE_SEARCH}?${params}`);
+      // Some works are filed under their first title, in Russian or Sanskrit.
+      return (Array.isArray(data?.docs) ? data.docs : []).filter(doc => /\p{Script=Latin}/u.test(doc?.title)).map(NormalizeBook.fromOpenLibrary).filter(Boolean).slice(0, limit);
+    } catch (err) {
       _lastFetchFailed = isNetworkFailure(err);
       return [];
     }
@@ -151,16 +165,19 @@ export const OpenLibraryAPI = (() => {
     return _fetch(`${BASE_AUTHOR}/${key}.json`);
   }
 
+  // These shelves are mostly novels that also have a comic version; "comics" holds the comics.
+  const BETTER_SHELF = { 'comics_&_graphic_novels': 'comics', graphic_novels: 'comics' };
+
+  // The site keeps a genre's own punctuation: "business_&_economics" has 37,612 books and
+  // "business_economics" has 17.
   function _normalizeSubjectKey(value) {
-    return String(value || '')
+    const key = String(value || '')
       .toLowerCase()
       .trim()
-      .replace(/^\/+/, '')
-      .replace(/^subjects\//, '')
-      .replace(/\s+/g, '_')
-      .replace(/[^a-z0-9_]+/g, '_')
-      .replace(/_+/g, '_')
+      .replace(/^\/*(subjects\/)?/, '')
+      .replace(/[\s/?#]+/g, '_')
       .replace(/^_+|_+$/g, '');
+    return BETTER_SHELF[key] || key;
   }
 
   function _normalizeSubjectResult(work, subjectKey) {
@@ -362,6 +379,7 @@ export const OpenLibraryAPI = (() => {
     lookupISBN,
     enrichBook,
     searchBySubject,
+    searchFreeClassics,
     hadNetworkFailure: () => _lastFetchFailed,
   };
 

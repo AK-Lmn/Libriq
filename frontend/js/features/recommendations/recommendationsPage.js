@@ -87,7 +87,7 @@ export function createRecommendationsPage({ storage, library, bookApi, utils, co
   async function searchFor({ subjectKey }) {
     try {
       const found = await (subjectKey === CLASSICS.subjectKey
-        ? bookApi.searchCuratedClassics({ limit: ON_SHELF * 2, topic: 'classics' })
+        ? bookApi.searchCuratedClassics({ limit: ON_SHELF * 2 })
         : bookApi.searchBySubject(subjectKey, { limit: ON_SHELF * 2 }));
       return Array.isArray(found) ? found : [];
     } catch { return []; }

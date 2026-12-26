@@ -22,7 +22,7 @@ const render = createRecommendationsPage({
     isSameBook: (left, right) => left.id === right.id || left.olid && left.olid === right.olid,
     buildSourceBadgeData: book => ({ sourceBadges: book.sourceBadges || [], sources: book.sources || [] }),
     searchBySubject: (...args) => { subjectCalls++; assert.deepEqual(args[1], { limit: 12 }); return subjectLoader(args[0]); },
-    searchCuratedClassics: async options => { classicCalls++; await classicsWait; assert.deepEqual(options, { limit: 12, topic: 'classics' }); if (failClassics) throw new Error('unavailable'); return [{ id: 'classic', title: 'A Free Classic', author: 'Classic Author', gutenbergId: 1, sources: ['gutendex'], sourceBadges: ['Project Gutenberg'] }]; },
+    searchCuratedClassics: async options => { classicCalls++; await classicsWait; assert.deepEqual(options, { limit: 12 }); if (failClassics) throw new Error('unavailable'); return [{ id: 'classic', title: 'A Free Classic', author: 'Classic Author', gutenbergId: 1, sources: ['gutendex'], sourceBadges: ['Project Gutenberg'] }]; },
   },
   utils: { sanitize, formatDisplayName: value => String(value), buildCover: book => '<div class="book-cover">' + sanitize(book.title) + '</div>' },
   constants: { STATUS: { READING: 'reading', WISHLIST: 'wishlist', FINISHED: 'finished' } },

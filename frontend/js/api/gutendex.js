@@ -4,8 +4,8 @@ import { languageName } from '../shared/bookWords.js';
 import { fetchJson, isNetworkFailure } from '../shared/fetchClient.js';
 
 export const GutendexAPI = (() => {
-  const BASE = 'https://gutendex.com/books';
-  const TIMEOUT_MS = 8000;
+  const BASE = 'https://gutendex.com/books/'; // without the last slash it often hangs
+  const TIMEOUT_MS = 5000; // then Open Library is asked instead
   let _lastFetchFailed = false;
 
   async function searchCuratedClassics(options = {}) {
@@ -13,24 +13,16 @@ export const GutendexAPI = (() => {
     _lastFetchFailed = false;
 
     const limit = Math.min(Math.max(Number(options.limit) || 8, 1), 12);
-    const params = new URLSearchParams({
-      page: '1',
-      copyright: 'false',
-      languages: 'en',
-      sort: 'popular',
-    });
-
-    const topic = _normalizeTopic(options.topic || 'classics');
-    if (topic) params.set('topic', topic);
-    const query = String(options.query || '').trim();
-    if (query) params.set('search', query);
+    // Only the plain popular list: any other filter can keep the site busy for a minute.
+    const params = new URLSearchParams({ languages: 'en', sort: 'popular' });
 
     try {
       const data = await _fetch(`${BASE}?${params}`);
       const results = Array.isArray(data?.results) ? data.results : [];
       return results
+        .filter(book => book && book.copyright !== true && !(book.subjects || []).some(subject => /dictionar|encyclop/i.test(subject)))
         .slice(0, limit)
-        .map(result => _normalizeGutendexBook(result, topic))
+        .map(result => _normalizeGutendexBook(result, 'classics'))
         .filter(Boolean);
     } catch (err) {
       if (_isExpectedAbort(err)) {
@@ -43,7 +35,7 @@ export const GutendexAPI = (() => {
   }
 
   async function _fetch(url) {
-    return fetchJson(url, { timeoutMs: TIMEOUT_MS, retries: 1 });
+    return fetchJson(url, { timeoutMs: TIMEOUT_MS });
   }
 
   function _normalizeGutendexBook(item, subjectKey = '') {
@@ -144,10 +136,6 @@ export const GutendexAPI = (() => {
   function _extractYear(authors) {
     const yearValue = Array.isArray(authors) ? authors.find(author => Number.isFinite(Number(author?.birth_year)))?.birth_year : null;
     return Number.isFinite(Number(yearValue)) ? Number(yearValue) : null;
-  }
-
-  function _normalizeTopic(value) {
-    return String(value || '').toLowerCase().trim().replace(/\s+/g, '_').replace(/[^a-z0-9_]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
   }
 
   function _isExpectedAbort(err) {
