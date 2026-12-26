@@ -25,8 +25,8 @@ export const BookAPI = (() => {
   };
 
   async function searchCuratedClassics(options = {}) {
-    const found = await GutendexAPI.searchCuratedClassics(options);
-    return found.length ? found : OpenLibraryAPI.searchFreeClassics(options);
+    const found = await OpenLibraryAPI.searchFreeClassics(options);
+    return found.length ? found : GutendexAPI.searchCuratedClassics(options);
   }
 
   async function searchBooks(query) {

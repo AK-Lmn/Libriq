@@ -4,8 +4,8 @@ import { languageName } from '../shared/bookWords.js';
 import { fetchJson, isNetworkFailure } from '../shared/fetchClient.js';
 
 export const GutendexAPI = (() => {
-  const BASE = 'https://gutendex.com/books/'; // without the last slash it often hangs
-  const TIMEOUT_MS = 5000; // then Open Library is asked instead
+  const BASE = 'https://gutendex.com/books/';
+  const TIMEOUT_MS = 5000; // it either answers at once or not at all
   let _lastFetchFailed = false;
 
   async function searchCuratedClassics(options = {}) {

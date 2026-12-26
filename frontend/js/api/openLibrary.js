@@ -19,6 +19,9 @@ export const OpenLibraryAPI = (() => {
     'first_publish_year', 'number_of_pages_median',
     'subject', 'isbn', 'publisher', 'language',
   ].join(',');
+  // What a book on a shelf needs. A classic has thousands of ISBNs and publishers: 567 KB a shelf
+  // with them, 18 KB without.
+  const SHELF_FIELDS = 'key,title,author_name,cover_i,cover_edition_key,first_publish_year,number_of_pages_median,subject';
 
   async function search(query) {
     if (!query || query.trim().length < MIN_SEARCH_LENGTH) return [];
@@ -129,14 +132,22 @@ export const OpenLibraryAPI = (() => {
     }
   }
 
-  // Classics that are free on Project Gutenberg, for when its own list does not answer.
+  // A search, not a page: the numbers Open Library has mix languages and recordings.
+  function _gutenbergSearch({ title, author }) {
+    const words = `${title.replace(/\[[^\]]*\]/g, '')} ${author}`.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim();
+    return `https://www.gutenberg.org/ebooks/search/?${new URLSearchParams({ query: `${words} l.en` })}`;
+  }
+
+  // Classics that are free on Project Gutenberg. Gutendex, which reads Gutenberg itself, is only the
+  // backup: it answers scripts from a cache that browsers never reach, and keeps them waiting.
   async function searchFreeClassics({ limit = 12 } = {}) {
     if (!navigator.onLine) return [];
-    const params = new URLSearchParams({ q: 'id_project_gutenberg:* language:eng subject:classics', sort: 'editions', fields: SEARCH_FIELDS, limit: String(limit * 2) });
+    const params = new URLSearchParams({ q: 'id_project_gutenberg:* language:eng subject:classics', sort: 'editions', fields: SHELF_FIELDS, limit: String(limit * 2) });
     try {
       const data = await _fetch(`${BASE_SEARCH}?${params}`);
       // Some works are filed under their first title, in Russian or Sanskrit.
-      return (Array.isArray(data?.docs) ? data.docs : []).filter(doc => /\p{Script=Latin}/u.test(doc?.title)).map(NormalizeBook.fromOpenLibrary).filter(Boolean).slice(0, limit);
+      return (Array.isArray(data?.docs) ? data.docs : []).filter(doc => /\p{Script=Latin}/u.test(doc?.title)).map(NormalizeBook.fromOpenLibrary).filter(Boolean).slice(0, limit)
+        .map(book => ({ ...book, readableSourceLinks: [_gutenbergSearch(book)] }));
     } catch (err) {
       _lastFetchFailed = isNetworkFailure(err);
       return [];

@@ -25,29 +25,35 @@ test('a genre is asked for by its own name, punctuation and all', async () => {
   }
 });
 
-test('free classics come from the plain popular list, which is the one that answers', async () => {
-  start(() => ({ results: [free(1, 'Emma'), free(2, 'Still owned', { copyright: true }), free(3, 'A Dictionary', { subjects: ['English language -- Dictionaries'] }), free(4, 'Dracula')] }));
-  assert.deepEqual(titles(await BookAPI.searchCuratedClassics({ limit: 12 })), ['Emma', 'Dracula']);
-  assert.equal(asked.length, 1);
-  assert.equal(asked[0].pathname, '/books/', 'without the last slash it hangs');
-  assert.deepEqual([...asked[0].searchParams.keys()].sort(), ['languages', 'sort']);
+const docs = [{ key: '/works/OL1W', title: 'Emma', author_name: ['Jane Austen'], cover_i: 5 }, { key: '/works/OL2W', title: 'Братья Карамазовы', author_name: ['F. D.'] }, { key: '/works/OL3W', title: 'Dracula', author_name: ['Bram Stoker'] }];
+
+test('free classics come from Open Library, without waiting for Gutendex', async () => {
+  start(() => ({ docs }));
+  const found = await BookAPI.searchCuratedClassics({ limit: 12 });
+  assert.deepEqual(titles(found), ['Emma', 'Dracula']);
+  assert.equal(found[0].author, 'Jane Austen');
+  assert.deepEqual(asked.map(url => url.hostname), ['openlibrary.org']);
+  assert.match(asked[0].searchParams.get('q'), /id_project_gutenberg/, 'only books that are free there');
+  assert.doesNotMatch(asked[0].searchParams.get('fields'), /isbn|publisher|language/, 'half a megabyte for books with thousands of editions');
 });
 
-test('the limit counts the books that are left', async () => {
-  start(() => ({ results: [free(1, 'Owned', { copyright: true }), free(2, 'Emma'), free(3, 'Dracula'), free(4, 'Hamlet')] }));
-  assert.deepEqual(titles(await BookAPI.searchCuratedClassics({ limit: 2 })), ['Emma', 'Dracula']);
+test('a free classic keeps its genres and says where to read it', async () => {
+  start(() => ({ docs: [{ key: '/works/OL4W', title: 'Wuthering Heights [a novel]', author_name: ['Emily Brontë'], subject: ['Fiction, romance, historical'] }] }));
+  const [book] = await BookAPI.searchCuratedClassics({ limit: 12 });
+  assert.match(asked[0].searchParams.get('fields'), /subject/);
+  assert.deepEqual(book.genres, ['Fiction, romance, historical']);
+  const link = new URL(book.readableSourceLinks[0]);
+  assert.equal(link.origin + link.pathname, 'https://www.gutenberg.org/ebooks/search/');
+  assert.equal(link.searchParams.get('query'), 'Wuthering Heights Emily Bronte l.en');
 });
 
-test('when that site is down Open Library fills the shelf', async () => {
-  const docs = [{ key: '/works/OL1W', title: 'Emma', author_name: ['Jane Austen'], cover_i: 5 }, { key: '/works/OL2W', title: 'Братья Карамазовы', author_name: ['F. D.'] }, { key: '/works/OL3W', title: 'Dracula', author_name: ['Bram Stoker'] }];
-  for (const broken of [new TypeError('Failed to fetch'), { results: [] }]) {
-    start(url => (url.hostname === 'gutendex.com' ? broken : { docs }));
-    const found = await BookAPI.searchCuratedClassics({ limit: 12 });
-    assert.deepEqual(titles(found), ['Emma', 'Dracula']);
-    assert.equal(found[0].author, 'Jane Austen');
-    assert.equal(asked.filter(url => url.hostname === 'gutendex.com').length, 1, 'no second wait for a site that is down');
-    assert.match(asked.at(-1).searchParams.get('q'), /id_project_gutenberg/, 'still only books that are free there');
-  }
+test('when Open Library has none, Gutendex fills the shelf from its plain popular list', async () => {
+  const results = [free(1, 'Owned', { copyright: true }), free(2, 'A Dictionary', { subjects: ['English language -- Dictionaries'] }), free(3, 'Emma'), free(4, 'Dracula'), free(5, 'Hamlet')];
+  start(url => (url.hostname === 'gutendex.com' ? { results } : { docs: [] }));
+  assert.deepEqual(titles(await BookAPI.searchCuratedClassics({ limit: 2 })), ['Emma', 'Dracula'], 'the limit counts the books that are left');
+  const request = asked.at(-1);
+  assert.equal(request.pathname, '/books/');
+  assert.deepEqual([...request.searchParams.keys()].sort(), ['languages', 'sort']);
 });
 
 test('with both down, or offline, there is just no shelf', async () => {
