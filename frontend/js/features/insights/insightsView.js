@@ -5,6 +5,7 @@ import { LIBRIQ } from '../../data.js';
 import { chartBarAttrs, chartDataTable, chartGroupAttrs } from '../../shared/chartTable.js';
 import { knownCoverColor } from '../../shared/coverColor.js';
 import { spineColors } from '../../shared/roomColor.js';
+import { besideLastYear, howYouRead } from './howYouRead.js';
 import { buildYearlyRecap, getRecapYears } from '../statistics/statisticsCalculations.js';
 
 const MAX_SPOTS = 60; // on the goal's shelf; more than this and a phone can't show them apart
@@ -44,6 +45,9 @@ export function insightsModel({ books = [], stats, goals, streak, year, now = ne
     shelf: recap.finishedBooks,
     months: recap.months,
     best: bestOf(recap),
+    beside: besideLastYear(books, shown, now),
+    habits: howYouRead(books),
+    everFinished: books.some(book => book?.status === LIBRIQ.STATUS.FINISHED),
     total: books.length,
     setAside: books.filter(book => book?.status === LIBRIQ.STATUS.DNF).length,
   };
@@ -85,7 +89,7 @@ function renderGoalForm({ yearly }, year) {
       </form>`;
 }
 
-function renderGoal({ goal, year, shelf, recap }, editing) {
+function renderGoal({ goal, year, shelf, recap, beside }, editing) {
   const finished = shelf.length;
   const set = goal && goal.yearly > 0;
   const spots = goalSpots(finished, set ? goal.yearly : 0);
@@ -101,6 +105,7 @@ function renderGoal({ goal, year, shelf, recap }, editing) {
         <div class="ins-goal-words">
           <p class="ins-big">${set ? `${finished} of ${many(goal.yearly, 'book')}` : `${many(finished, 'book')} in ${year}`}</p>
           ${set ? `<div class="sr-only" role="progressbar" aria-label="Yearly reading goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"></div><p class="ins-soft">${pace}</p>` : ''}
+          ${beside ? `<p class="ins-soft">${beside}</p>` : ''}
           ${recap.missingFinishDates ? `<p class="ins-soft">${many(recap.missingFinishDates, 'book')} ${recap.missingFinishDates === 1 ? 'has' : 'have'} no finish date, so the month is a guess.</p>` : ''}
           ${goal && !editing ? `<button class="home-link" type="button" data-action="edit-goal">${set ? 'Change goal' : 'Set a goal'}</button>` : ''}
           ${goal && editing ? renderGoalForm(goal, year) : ''}
@@ -166,6 +171,19 @@ function renderBest({ best, year }) {
     </section>`;
 }
 
+// Each on its own slip of paper, with the numbers it comes from.
+function renderHabits({ habits, everFinished }) {
+  if (!everFinished && !habits.length) return '';
+  const row = ({ name, value, shown, books }, most) => `<div><dt>${esc(name)}<small>${many(books, 'book')}</small></dt><dd>${shown}</dd><i aria-hidden="true" style="width:${Math.max(2, Math.round(value / most * 100))}%"></i></div>`;
+  return `
+    <section class="ins-habits" data-part="habits" aria-labelledby="insHabits">
+      <h2 class="ins-title" id="insHabits">How you read</h2>
+      ${habits.length ? `<p class="ins-soft">From every book in your library, not only this year’s.</p><ul data-count="${habits.length}">${habits.map(({ key, says, note, rows, most }) => `
+        <li class="sheet" data-habit="${key}"><h3>${esc(says)}</h3>${rows.length ? `<dl>${rows.map(entry => row(entry, most)).join('')}</dl>` : ''}${note ? `<p>${esc(note)}</p>` : ''}</li>`).join('')}</ul>`
+    : '<p class="ins-soft">Finish and rate a few more books, and this tells you what you like best and how long a book takes you.</p>'}
+    </section>`;
+}
+
 function renderAllTime({ stats, streak, total, setAside }) {
   const rows = [
     ['Books in your library', number(total)], ['Reading now', number(stats.reading)], ['Want to read', number(stats.wishlist)],
@@ -194,6 +212,7 @@ export function renderInsights(model, { editing = false, measure = 'books', acti
       ${renderMonths(model, measure)}
       ${renderFacts(model)}
       ${renderBest(model)}
+      ${renderHabits(model)}
       ${renderAllTime(model)}
       ${activity}
     </div>`;

@@ -128,8 +128,12 @@ Statistics, Reading Goals and Activity share one page, Insights. It comes from s
 - Books or pages for each month
 - Pages read, average rating, busiest month and reading streak
 - Your highest-rated and longest books of the year
+- How this year compares with the same day last year
+- How you read: the genre and length you rate highest, how long a book takes you, an author you keep returning to, and where you set books aside
 - Totals since you started and the genres in your library
 - Earlier years, from the year menu, and a picture of your shelf to share
+
+Each line under "How you read" shows the numbers behind it and appears once there are enough books: at least three on each side of a rating comparison, and four with both a start and a finish date for reading time. Books started and finished on the same day are left out of reading time, because they were usually added afterwards.
 
 Private notes are not used in these numbers.
 

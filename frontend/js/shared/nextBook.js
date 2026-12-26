@@ -23,7 +23,7 @@ const isLoved = book => Boolean(book.isFavorite) || starsOf(book) >= LOVED;
 const likedOf = book => (book.isFavorite ? 4 : isLoved(book) ? starsOf(book) - 1 : 0);
 
 // The genres of a book, by their folded name.
-function genresOf(book) {
+export function clearGenres(book) {
   const names = genreNames([...(Array.isArray(book.genres) ? book.genres : []), ...(Array.isArray(book.subjects) ? book.subjects : [])]);
   return new Map(names.filter(name => name.length <= 30 && !/[:=\d]/.test(name) && !VAGUE.has(fold(name))).map(name => [fold(name), name]));
 }
@@ -66,14 +66,14 @@ const since = book => (addedOf(book) ? new Date(addedOf(book)).toLocaleDateStrin
 function survey(books) {
   const all = (Array.isArray(books) ? books : []).filter(Boolean);
   // A finished book with a low rating says what not to pick, so it is never a reason.
-  const done = all.filter(book => book.status === 'finished').map(book => ({ book, author: authorOf(book), genres: genresOf(book), liked: likedOf(book) }));
+  const done = all.filter(book => book.status === 'finished').map(book => ({ book, author: authorOf(book), genres: clearGenres(book), liked: likedOf(book) }));
   const read = done.filter(({ book }) => isLoved(book) || !starsOf(book)).sort((a, b) => b.liked - a.liked);
   const finished = new Set(done.flatMap(({ genres }) => [...genres.keys()]));
   const waiting = all.filter(book => book.status === 'wishlist').sort((a, b) => addedOf(a) - addedOf(b));
   const dated = waiting.filter(addedOf);
   const longest = dated.length > 1 && since(dated[0]) !== since(dated[1]) ? dated[0] : null;
   return waiting.map(book => {
-    const genres = genresOf(book);
+    const genres = clearGenres(book);
     const kin = kinship(book, genres, read);
     return {
       book,

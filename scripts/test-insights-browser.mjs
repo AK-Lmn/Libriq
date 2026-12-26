@@ -69,10 +69,31 @@ async function page(open, look) {
   await context.close();
 }
 
+// What the page works out about the reader, from enough books and from too few.
+async function habits(open, look) {
+  const day = (month, date) => `${year - 1}-0${month}-${String(date).padStart(2, '0')}T12:00:00.000Z`;
+  const read = (title, author, genre, rating, pageCount, month, days) => ({ title, author, genres: [genre], rating, pageCount, status: 'finished', dateStarted: day(month, 1), dateFinished: day(month, 1 + days) });
+  const shelf = [
+    read('Kindred', 'Octavia E. Butler', 'Science Fiction', 5, 264, 1, 7), read('Parable of the Sower', 'Octavia E. Butler', 'Science Fiction', 5, 345, 2, 8), read('Dawn', 'Octavia E. Butler', 'Science Fiction', 4, 248, 3, 7),
+    read('Middlemarch', 'George Eliot', 'Classics', 3, 880, 4, 27), read('Bleak House', 'Charles Dickens', 'Classics', 3, 960, 5, 29), read('The Overstory', 'Richard Powers', 'Literary Fiction', 3, 502, 6, 23),
+    ...[64, 80, 71].map((currentPage, i) => ({ title: `Left ${i}`, author: `Writer ${i}`, status: 'dnf', pageCount: 400, currentPage })),
+  ];
+  const { page, context, errors } = await open({ ...look, route: 'stats', books: shelf });
+  const name = `${look.width}-${look.theme}`;
+  assert.deepEqual(await page.locator('.ins-habits h3').allInnerTexts(), ['Science Fiction gets your best ratings.', 'You like shorter books more.', 'A book takes you about 16 days.', 'You keep coming back to Octavia E. Butler.', 'You set books aside around page 71.'], name);
+  const [best, rest] = await page.locator('[data-habit="genre"] dl i').evaluateAll(bars => bars.map(bar => bar.getBoundingClientRect().width));
+  assert.ok(best > rest && rest > 0, `${name}: the longer bar is the higher rating (${best}, ${rest})`);
+  assert.ok(await fits(page), `${name}: the slips fit`);
+  await page.locator('.ins-habits').screenshot({ path: `artifacts/ux/insights-habits-${name}.png` });
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
 async function nothingYet(open) {
   const { page, context, errors } = await open({ width: 320, height: 640, route: 'stats', books: [] });
   assert.doesNotMatch(await page.locator('#statsPage').innerText(), /NaN|Infinity|undefined|null/);
   assert.equal(await page.locator('[data-action="share-recap-shelf"]').count(), 0);
+  assert.equal(await page.locator('.ins-habits').count(), 0, 'nothing to say about how you read yet');
   assert.ok(await fits(page));
   await shot(page, 'empty-320');
   await page.getByRole('button', { name: 'Find a book' }).click();
@@ -85,5 +106,6 @@ await withPhone('insights-browser', async open => {
   const looks = [{ width: 1440, height: 900, theme: 'dark' }, { width: 390, height: 844, theme: 'light' }, { width: 320, height: 640, theme: 'dark' }];
   await Promise.all(looks.map(look => goal(open, look)));
   await Promise.all(looks.map(look => page(open, look)));
+  await Promise.all(looks.map(look => habits(open, look)));
   await nothingYet(open);
 });
