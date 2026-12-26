@@ -103,6 +103,16 @@ const FACTS = [
   ['Phone and computer', 'Your books stay in step, and open without internet too.'],
 ];
 
+// The public pages. Search engines index this screen once the app has drawn it, so it has to
+// say what LibriQ is and link to them, like the static copy in index.html.
+const GUIDES = [
+  ['./goodreads-import.html', 'Import from Goodreads'],
+  ['./kindle-highlights.html', 'Bring in Kindle highlights'],
+  ['./reading-goals-tracker.html', 'Reading goals and streaks'],
+  ['./goodreads-alternative.html', 'LibriQ or Goodreads?'],
+  ['./private-reading-tracker.html', 'What stays private'],
+];
+
 const DIALOG = `
   <div class="session-fallback-modal" id="sessionFallbackModal" role="dialog" aria-modal="true" aria-labelledby="sessionFallbackTitle" aria-describedby="sessionFallbackCopy" hidden>
     <div class="session-fallback-card">
@@ -152,6 +162,10 @@ export function renderSession({ form, accountName = '', unavailable = false, inA
             <ul class="add-results" id="sessionDemoResults" hidden></ul>
           </section>
           <div class="session-facts">${FACTS.map(([title, text]) => `<section><h2>${title}</h2><p>${text}</p></section>`).join('')}</div>
+          <nav class="session-guides" aria-labelledby="sessionGuidesTitle">
+            <h2 id="sessionGuidesTitle">More about this private reading tracker</h2>
+            <ul>${GUIDES.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join('')}</ul>
+          </nav>
         </div>
       </div>
       ${DIALOG}

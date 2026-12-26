@@ -1454,7 +1454,7 @@ html[data-theme] .session-field input[aria-invalid="true"] { border-bottom: 2px 
 /* Finding your own, and what an account gives you. */
 .session-more { padding: 44px 0 calc(40px + env(safe-area-inset-bottom)); }
 .session-finds { scroll-margin-top: 16px; }
-.session-finds > :not(ul), .session-facts { margin-inline: var(--side); }
+.session-finds > :not(ul), .session-facts, .session-guides { margin-inline: var(--side); }
 .session-more h2 { margin-block: 0; color: var(--room-ink); font: 500 20px/1.3 var(--font-serif); }
 .session-finds h2 { margin-bottom: 12px; font-size: 24px; }
 .session-find-status { margin-top: 12px; margin-bottom: 0; color: var(--room-soft); font: 400 15px/1.5 var(--font-sans); overflow-wrap: anywhere; }
@@ -1462,6 +1462,12 @@ html[data-theme] .session-field input[aria-invalid="true"] { border-bottom: 2px 
 .session-finds ul { margin: 24px 0 0; padding: 0; list-style: none; }
 .session-facts { display: grid; gap: 26px; margin-top: 40px; }
 .session-facts p { max-width: 46ch; margin: 6px 0 0; color: var(--room-soft); font: 400 16px/1.5 var(--font-sans); }
+
+.session-guides { margin-top: 40px; }
+.session-guides ul { margin: 6px 0 0; padding: 0; list-style: none; }
+@media (min-width: 768px) { .session-guides ul { display: flex; flex-wrap: wrap; column-gap: 24px; } }
+.session-guides a { display: inline-flex; align-items: center; min-height: 44px; color: var(--room-ink); font: 400 16px/1.4 var(--font-sans); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.session-guides a:hover { text-decoration-thickness: 2px; }
 
 /* Opening the app: one book on a shelf. */
 .session-boot { position: relative; display: flex; flex-direction: column; min-height: 100dvh; }

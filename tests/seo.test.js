@@ -123,3 +123,23 @@ test('feature pages are in the sitemap and llms.txt', async () => {
     assert.ok(llms.includes(`${ORIGIN}/${page}.html`), `llms.txt lists ${page}`);
   }
 });
+
+// The app replaces the crawler copy in index.html, and Google indexes what is there
+// afterwards. Whatever index.html links to has to be on the sign-in page too.
+test('the sign-in page links to every guide and says what LibriQ is', async () => {
+  const { renderSession } = await import('../frontend/js/features/session/sessionView.js');
+  const html = renderSession({ form: true, ring: [], front: 0, picked: null, utils: { sanitize: text => text, buildCover: () => '' } });
+  const guides = [...(await read('frontend/index.html')).match(/class="seo-intro"[\s\S]*?<\/section>/)[0].matchAll(/href="(\.\/[^"]+\.html)"/g)].map(match => match[1]);
+  assert.ok(guides.length >= 6);
+  for (const guide of guides) assert.ok(html.includes(`href="${guide}"`), guide);
+  assert.match(html, /<h2[^>]*>[^<]*private reading tracker/i);
+});
+
+test('a wrong address gets a LibriQ page that search engines skip', async () => {
+  const html = await read('frontend/404.html');
+  assert.match(html, /<meta name="robots" content="noindex" \/>/);
+  // Served at any depth (/a/b/c), so nothing may be relative.
+  assert.deepEqual([...html.matchAll(/(?:href|src)="(?!\/)([^"]+)"/g)].map(match => match[1]), []);
+  assert.match(html, /href="\/"/);
+  assert.ok(!(await read('frontend/sitemap.xml')).includes('404'));
+});

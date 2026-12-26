@@ -78,3 +78,6 @@ body[data-room="green"] { --wall: #0e4524; --glow: #2f7a4a; --soft: #bfdbc5; }
   .legal-link:hover, .legal-sheet a:hover { text-decoration-thickness: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* 404.html has no list of contents, so its sheet takes that column too. */
+.legal-room > .legal-sheet:only-child { grid-column: 1 / -1; width: 100%; max-width: 720px; }
