@@ -60,13 +60,15 @@ test('a hung batch times out instead of blocking sync forever', async () => {
   }), /timed out/);
 });
 
-test('sync.js uses batched commits and keeps snapshots that arrive mid-upload', async () => {
+test('sync.js reads before it writes, in chunks, and keeps snapshots that arrive mid-upload', async () => {
   const sync = await read('frontend/js/sync.js');
-  const upload = sync.slice(sync.indexOf('async function uploadLocalBooks'), sync.indexOf('function compareTimes'));
+  const upload = sync.slice(sync.indexOf('async function uploadLocalBooks'), sync.indexOf('function _cloudShape'));
   assert.ok(upload.includes('commitInChunks('), 'upload goes through commitInChunks');
-  assert.ok(upload.includes('LibriqFirebase.writeBatch('), 'each chunk is one writeBatch');
-  assert.ok(!upload.includes('Promise.all('), 'no unbounded parallel writes');
+  assert.ok(upload.includes('LibriqFirebase.runTransaction('), 'each chunk is one transaction');
+  assert.ok(upload.includes('transaction.get('), 'which reads the copies in the cloud');
+  assert.ok(upload.includes('navigator.onLine === false'), 'nothing is sent while offline');
   assert.ok(sync.includes('deferredSnapshot'), 'a snapshot during upload is kept, not dropped');
   const client = await read('frontend/js/firebase-client.js');
-  assert.match(client, /writeBatch: \(/, 'firebase-client exposes writeBatch');
+  assert.match(client, /runTransaction: \(/, 'firebase-client exposes runTransaction');
+  assert.doesNotMatch(sync, /writeBatch/, 'a batch made offline is sent later, stale');
 });

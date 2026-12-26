@@ -85,7 +85,7 @@ const publicMethods = [
   'getBackupMeta', 'saveBackupMeta',
   'getCloudBackupMeta', 'saveCloudBackupMeta',
   'getSyncMeta', 'saveSyncMeta', 'clearSyncMeta',
-  'getSyncTombstones', 'saveSyncTombstones',
+  'getSyncTombstones', 'saveSyncTombstones', 'getSyncAgreed', 'saveSyncAgreed',
   'getDeviceId', 'getSyncReadiness',
   'getGoals', 'saveGoals',
   'getStreak', 'updateStreak', 'saveStreak',

@@ -1,5 +1,6 @@
 // Two devices, one account: what you empty on one is emptied on the other, and the other's next
-// upload does not bring it back. A device with an old copy can't wipe notes or quotes.
+// upload does not bring it back. That goes for the last quote too. An old app version can't wipe
+// notes or quotes.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { closePlaywright, startE2EServer, stopE2EServer, waitForAppReady, waitForServer } from './e2e-test-utils.mjs';
@@ -67,11 +68,26 @@ try {
   check(await book(phone, id), 'on the phone');
   assert.equal((await book(laptop, id)).quotes.length, 1, 'quotes are untouched');
 
-  // A copy without your note and quotes, saved later, does not wipe them.
+  // The last quote, deleted on the phone, goes everywhere and stays gone.
+  await update(phone, id, { title: 'No quotes', quotes: [] });
+  await has(laptop, id, 'No quotes');
+  assert.deepEqual((await book(laptop, id)).quotes, [], 'the last quote is deleted on the laptop');
+  await sent(phone);
+  await update(laptop, id, { title: 'Still none' });
+  await has(phone, id, 'Still none');
+  await sent(laptop);
+  assert.deepEqual([(await cloud(id)).quotes, (await book(phone, id)).quotes], [[], []], 'and does not come back');
+
+  // An older app version, holding a copy without your note and quotes, does not wipe them.
   const kept = await add(phone, { ...FULL, title: 'Kept' });
   await has(laptop, kept, 'Kept');
   await sent(phone);
-  await update(laptop, kept, { title: 'Old copy', notes: '', notesUpdatedAt: null, quotes: [] });
+  const { appVersion, ...copy } = await cloud(kept);
+  assert.match(appVersion, /\+merged$/);
+  await fetch(`${origin}/__libriq_test_api/doc?path=${encodeURIComponent(`users/reader/sync/v1/books/${kept}`)}`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ data: { ...copy, appVersion: '4.8.4', title: 'Old copy', notes: '', notesUpdatedAt: null, quotes: [], updatedAt: new Date().toISOString() } }),
+  });
   await has(phone, kept, 'Old copy');
   const safe = await book(phone, kept);
   assert.deepEqual([safe.notes, safe.quotes.length], ['Mine', 1]);

@@ -41,7 +41,11 @@ Account Sync turns on automatically for signed-in account-mode devices and store
 users/{uid}/sync/v1/books/{bookId}
 ```
 
-It uses timestamp-aware, conservative conflict handling. When timestamps are unclear, local data is retained rather than overwritten. Deleted-book tombstones stop removed records from returning; old tombstones can be pruned while fresh records are retained for at least 30 days.
+Each device keeps a short record of what it and the cloud last agreed on for every book (`frontend/js/services/bookMerge.js`). When both sides changed since then, their changes are combined detail by detail; if both changed the same detail, the later edit wins. Quotes, tags and shelves are combined item by item, so a deleted quote stays deleted and quotes added on two devices are both kept. Uploads run in a transaction that reads the cloud's copy first, and nothing is sent while offline.
+
+A book with no such record yet (the first sync after an update) falls back to timestamps: the newer copy wins, and when timestamps are unclear, local data is retained. Copies written by app versions older than this carry no `+merged` in `appVersion`, and cannot delete quotes, notes or a review.
+
+Deleted-book tombstones stop removed records from returning; old tombstones can be pruned while fresh records are retained for at least 30 days.
 
 Settings exposes everyday sync state and an Advanced diagnostics area with listener state, recent snapshot and write times, device ID, last error, pending books and deletions, tombstone information, eligibility, and the active sync path.
 

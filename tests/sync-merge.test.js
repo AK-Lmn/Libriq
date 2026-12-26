@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { compareTimes, followCleared, keepCleared, mergeBooks } from '../frontend/js/services/syncMerge.js';
+import { compareTimes } from '../frontend/js/services/compareTimes.js';
+import { followCleared, keepCleared, mergeBooks } from '../frontend/js/services/syncMerge.js';
 
 // Simple stand-ins for the sync helpers: content equality by JSON, field merge
 // as a spread, local conversion as a copy.

@@ -24,10 +24,11 @@ export const Storage = (() => {
     CLOUD_BACKUP: 'libriq_cloud_backup_meta',
     SYNC_META: 'libriq_sync_meta',
     SYNC_TOMBSTONES: STORAGE_KEYS.SYNC_DELETE_TOMBSTONES,
+    SYNC_AGREED: 'libriq_sync_agreed',
     ONBOARDING: 'libriq_onboarding',
   };
   const ACTIVE_UID_KEY = STORAGE_KEYS.ACTIVE_ACCOUNT_UID;
-  const SCOPED_DATA_KEYS = new Set(['BOOKS', 'PROFILE', 'STREAK', 'GOALS', 'ACTIVITY', 'BACKUP', 'CLOUD_BACKUP', 'SYNC_META', 'SYNC_TOMBSTONES', 'ONBOARDING']);
+  const SCOPED_DATA_KEYS = new Set(['BOOKS', 'PROFILE', 'STREAK', 'GOALS', 'ACTIVITY', 'BACKUP', 'CLOUD_BACKUP', 'SYNC_META', 'SYNC_TOMBSTONES', 'SYNC_AGREED', 'ONBOARDING']);
   let activeUid = null;
   let scopeInitialized = false;
   let bootstrapped = false;
@@ -619,6 +620,16 @@ export const Storage = (() => {
     return next;
   }
 
+  // Per book, what this device and the cloud last had in common (see services/bookMerge.js).
+  function getSyncAgreed() {
+    const data = _read(_key('SYNC_AGREED'));
+    return data && typeof data === 'object' ? data : {};
+  }
+
+  function saveSyncAgreed(agreed) {
+    return _write(_key('SYNC_AGREED'), agreed);
+  }
+
   function saveStreak(streak) {
     if (!streak || typeof streak !== 'object') return false;
     const normalized = {
@@ -711,7 +722,7 @@ export const Storage = (() => {
     getBackupMeta, saveBackupMeta,
     getCloudBackupMeta, saveCloudBackupMeta,
     getSyncMeta, saveSyncMeta, clearSyncMeta,
-    getSyncTombstones, saveSyncTombstones,
+    getSyncTombstones, saveSyncTombstones, getSyncAgreed, saveSyncAgreed,
     getDeviceId,
     getSyncReadiness,
     getGoals, saveGoals,

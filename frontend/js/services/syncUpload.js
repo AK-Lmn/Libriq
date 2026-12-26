@@ -1,11 +1,12 @@
-// Uploads changed books in Firestore batches, one batch at a time.
-// - Firestore allows 500 writes per batch; 400 leaves headroom.
+// Uploads changed books to Firestore in batches, one batch at a time.
+// - Firestore allows 500 writes at once. Every book is also read first, so batches
+//   are kept small enough to finish on a slow phone connection.
 // - Each batch has a timeout, so a write that never settles can't leave sync
 //   stuck "in flight" until the page reloads.
 // - Progress (which books are uploaded) is saved after every batch, so a
 //   failure part-way through only retries what didn't make it.
 
-export const BATCH_LIMIT = 400;
+export const BATCH_LIMIT = 100;
 export const BATCH_TIMEOUT_MS = 30_000;
 
 export function chunk(items, size = BATCH_LIMIT) {

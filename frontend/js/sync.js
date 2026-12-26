@@ -5,6 +5,8 @@ import { Utils } from './utils.js';
 import { LibriqFirebase } from './firebase-client.js';
 import { LibriqCloudBackup } from './cloudBackup.js';
 import { commitInChunks } from './services/syncUpload.js';
+import { MERGED_WRITER, agreedCopy, mergeThree, sameCopy, withQuoteIds } from './services/bookMerge.js';
+import { compareTimes } from './services/compareTimes.js';
 import { followCleared, keepCleared, mergeBooks, supersededTombstoneIds } from './services/syncMerge.js';
 import { STORAGE_KEYS } from './shared/storageKeys.js';
 import { syncWords } from './features/settings/settingsView.js';
@@ -48,6 +50,7 @@ export const LibriqSyncBeta = (() => {
   let awaitingInitialSnapshot = false;
   let queuedUploadBeforeInitialSnapshot = false;
   let uploadInFlight = false;
+  let uploadAgain = false; // something changed, or asked to upload, while an upload was running
   // A snapshot that arrives while our own upload is in flight is kept here and
   // applied afterwards, instead of being dropped.
   let deferredSnapshot = null;
@@ -486,7 +489,7 @@ export const LibriqSyncBeta = (() => {
           window.setTimeout(() => queueUpload('initial-snapshot-local-change'), 0);
         } else if (wasAwaitingInitialSnapshot && hasPendingLocalChanges) {
           lastRemoteFingerprint = fingerprint;
-          debugLog('initial snapshot preserved because pending sync exists', { listenerPath, changeCount: remoteBooks.length });
+          applyRemoteBooks(remoteBooks);
           window.setTimeout(() => queueUpload('initial-snapshot-pending'), 0);
         } else if (wasAwaitingInitialSnapshot) {
           applyInitialSnapshotSafely(uid, remoteBooks, { fromCache: snapshotFromCache });
@@ -498,6 +501,7 @@ export const LibriqSyncBeta = (() => {
   }
 
   function queueUpload(reason = 'local-change') {
+    if (uploadInFlight) uploadAgain = true;
     if (!enabled || applyingRemoteChanges) return;
     const suppressedFor = suppressWriteUntil - Date.now();
     if (suppressedFor > 0) {
@@ -610,7 +614,7 @@ export const LibriqSyncBeta = (() => {
       tags: Array.isArray(book.tags) ? book.tags : [],
       notes: typeof book.notes === 'string' ? book.notes : '',
       notesUpdatedAt: book.notesUpdatedAt || null,
-      quotes: Array.isArray(book.quotes) ? book.quotes : [],
+      quotes: withQuoteIds(book.quotes),
       createdAt: book.createdAt || book.dateAdded || null,
       dateAdded: book.dateAdded || book.createdAt || null,
       dateStarted: book.dateStarted || null,
@@ -631,7 +635,7 @@ export const LibriqSyncBeta = (() => {
       downloadLinks,
       deviceId: getDeviceId(),
       sourceDeviceId: getDeviceId(),
-      appVersion: LIBRIQ.VERSION,
+      appVersion: LIBRIQ.VERSION + MERGED_WRITER,
     };
   }
 
@@ -705,6 +709,15 @@ export const LibriqSyncBeta = (() => {
       debugLog('sync write blocked for cache owner mismatch', { cacheUid: Storage.getActiveAccountUid?.() || null, authUid: user.uid, reason });
       return;
     }
+    if (uploadInFlight) {
+      uploadAgain = true;
+      return;
+    }
+    if (navigator.onLine === false) {
+      setState(STATUS.PAUSED, 'Saved locally. Will sync when online.');
+      return;
+    }
+    uploadAgain = false;
     const localBooks = Storage.getBooks();
     const books = localBooks.map(normalizeBookForSync).filter(Boolean);
     let tombstones = Object.values(readTombstones()).filter(Boolean);
@@ -728,11 +741,13 @@ export const LibriqSyncBeta = (() => {
       const fingerprints = readFingerprints();
       const userFingerprints = fingerprints[user.uid] || {};
       const nextUserFingerprints = { ...userFingerprints };
+      const agreed = Storage.getSyncAgreed();
       const writes = [];
       const deleteWrites = [];
       for (const book of books) {
         const fp = bookFingerprint(book);
         if (userFingerprints[book.id] === fp) continue;
+        if (agreed[book.id] && sameCopy(agreed[book.id], agreedCopy(_cloudShape(book)))) continue; // as the cloud has it
         writes.push({ id: book.id, data: book, fp });
       }
       for (const tombstone of tombstones) {
@@ -741,15 +756,23 @@ export const LibriqSyncBeta = (() => {
         deleteWrites.push({ id: tombstone.id, data: tombstone, fp });
       }
       if (writes.length || deleteWrites.length) {
-        // One Firestore batch per chunk, committed in order. Fingerprints are
-        // saved after each batch, so a failure only retries what didn't land.
+        // One transaction per chunk, in order. It reads the cloud's copies first and combines
+        // them with ours, and unlike a batch it is never kept and sent later, stale, once the
+        // connection returns. Fingerprints are saved after each chunk, so a failure only
+        // retries what didn't land.
         await commitInChunks([...writes, ...deleteWrites], {
           commitChunk: async (items) => {
-            const batch = LibriqFirebase.writeBatch(db);
-            items.forEach(item => batch.set(LibriqFirebase.doc(db, ...getSyncBooksCollectionSegments(user.uid), item.id), item.data));
-            await batch.commit();
+            await LibriqFirebase.runTransaction(db, async (transaction) => {
+              const refs = items.map(item => LibriqFirebase.doc(db, ...getSyncBooksCollectionSegments(user.uid), item.id));
+              const snapshots = await Promise.all(refs.map(ref => transaction.get(ref)));
+              items.forEach((item, i) => {
+                item.sent = _resolveWrite(item.data, snapshots[i].data() || null, agreed[item.id]);
+                if (item.sent.write) transaction.set(refs[i], item.sent.book);
+              });
+            });
           },
           onCommitted: (items) => {
+            _keepSent(items);
             items.forEach(item => { nextUserFingerprints[item.id] = item.fp; });
             fingerprints[user.uid] = nextUserFingerprints;
             writeFingerprints(fingerprints);
@@ -763,7 +786,7 @@ export const LibriqSyncBeta = (() => {
       setState(STATUS.SYNCED, 'Waiting for changes', { lastSyncedAt });
       debugLog('sync write success', { reason, written: writes.length, deleted: deleteWrites.length, lastWriteAt });
       Storage.saveCloudBackupMeta?.({ syncReady: true });
-      clearPendingSync(lastSyncedAt);
+      if (!uploadAgain) clearPendingSync(lastSyncedAt); // else what changed meanwhile is still unsent
       scheduleSettledBackup();
       applyingRemoteChanges = false;
       uploadInFlight = false;
@@ -787,13 +810,91 @@ export const LibriqSyncBeta = (() => {
         deferredSnapshot = null;
         if (snapshotUid === currentUid) handleSnapshot(snapshotUid, remoteBooks, snapshotFromCache);
       }
+      if (uploadAgain) {
+        uploadAgain = false;
+        queueUpload('changed-during-upload');
+      }
     }
   }
 
+  // A book as it reads back from the cloud, so both sides are compared in one shape.
+  function _cloudShape(book) {
+    return { ...normalizeBookForSync(_toLocalBook(book)), createdAt: book.createdAt || null, dateAdded: book.dateAdded || null, updatedAt: book.updatedAt || null, appVersion: book.appVersion };
+  }
+
+  // Our copy and the cloud's, compared with the one they last agreed on. Null without one.
+  function _combine(local, remote, agreed) {
+    const mine = _cloudShape(normalizeBookForSync(local));
+    const result = mergeThree(mine, _cloudShape(remote), agreed);
+    if (!result?.changed) return result;
+    const book = { ...local, ..._toLocalBook(result.book) };
+    // These two live on this device only.
+    if (result.book.description === mine.description) book.shortDescription = local.shortDescription;
+    if (book.description) delete book.descriptionCleared;
+    else if (mine.description) book.descriptionCleared = true;
+    return { ...result, book };
+  }
+
+  // What to write for a changed book or a delete, given the cloud's copy of it right now.
+  function _resolveWrite(data, remote, agreed) {
+    const cloud = remote && !remote.deletedAt ? _cloudShape(remote) : null;
+    if (data.deletedAt) {
+      // Edited elsewhere after it was deleted here: the edit stays.
+      const editedSince = cloud && compareTimes(cloud.updatedAt, data.deletedAt) > 0 && !(agreed && sameCopy(agreed, agreedCopy(cloud)));
+      return { write: !editedSince, book: data };
+    }
+    if (!cloud) return { write: !(remote && compareTimes(remote.deletedAt, data.updatedAt) >= 0), book: data };
+    const result = mergeThree(_cloudShape(data), cloud, agreed);
+    if (result) return { write: result.upload, book: { ...data, ...result.book, deviceId: data.deviceId, sourceDeviceId: data.sourceDeviceId, appVersion: data.appVersion } };
+    if (compareTimes(remote.updatedAt, data.updatedAt) <= 0) return { write: true, book: data };
+    const merged = normalizeBookForSync(followCleared(_mergeRemoteIntoLocal(data, remote), data, remote, { unsent: true }));
+    return { write: true, book: { ...merged, updatedAt: new Date(new Date(remote.updatedAt).getTime() + 1).toISOString() } };
+  }
+
+  // After a write: this device takes what the cloud now has, keeping edits made meanwhile.
+  function _keepSent(items) {
+    const agreed = Storage.getSyncAgreed();
+    const books = Storage.getBooks();
+    let changed = false;
+    items.forEach(({ id, data, sent }) => {
+      if (data.deletedAt || !sent) {
+        if (sent?.write) delete agreed[id];
+        return;
+      }
+      const at = books.findIndex(book => book.id === id);
+      if (at !== -1) {
+        const result = _combine(books[at], sent.book, agreedCopy(_cloudShape(data)));
+        if (result?.changed) {
+          books[at] = result.book;
+          changed = true;
+        }
+      }
+      if (sent.write || !sent.book.deletedAt) agreed[id] = agreedCopy(_cloudShape(sent.book));
+    });
+    if (changed) {
+      const saved = Storage.saveBooks(books);
+      if (!saved) throw new Error(LOCAL_SAVE_FAILED_MESSAGE);
+      scheduleUiRefresh();
+    }
+    Storage.saveSyncAgreed(agreed);
+  }
+
+  // The cloud's copies are now taken in here, so they are what both sides agree on.
+  function _agreeWith(remoteBooks) {
+    const agreed = Storage.getSyncAgreed();
+    remoteBooks.forEach(book => {
+      if (!book?.id) return;
+      if (book.deletedAt) delete agreed[book.id];
+      else agreed[book.id] = agreedCopy(_cloudShape(book));
+    });
+    Storage.saveSyncAgreed(agreed);
+  }
 
   function applyRemoteBooks(remoteBooks) {
     const localBooks = Storage.getBooks();
     const unsentIds = new Set(Storage.getSyncMeta?.()?.pendingBookIds || []);
+    const agreed = Storage.getSyncAgreed();
+    const tombstones = readTombstones();
     const result = mergeBooks({
       localBooks,
       remoteBooks,
@@ -801,11 +902,17 @@ export const LibriqSyncBeta = (() => {
       normalize: normalizeBookForSync,
       mergeOne: (local, remote) => followCleared(_mergeRemoteIntoLocal(local, remote), local, remote, { unsent: unsentIds.has(local.id) }),
       toLocal: _toLocalBook,
+      combine: (local, remote) => _combine(local, remote, agreed[local.id]),
+      deletedHere: remote => {
+        const deletedAt = tombstones[remote.id]?.deletedAt;
+        return Boolean(deletedAt) && (compareTimes(deletedAt, remote.updatedAt) >= 0 || (agreed[remote.id] && sameCopy(agreed[remote.id], agreedCopy(_cloudShape(remote)))));
+      },
     });
     result.log.forEach(([message, detail]) => debugLog(message, detail));
     if (result.uploadNeeded) queueUpload('local-newer');
     const { changed, conflicts, books: nextBooks } = result;
     if (!changed) {
+      _agreeWith(remoteBooks);
       if (conflicts > 0) setState(STATUS.CONFLICT, 'Some sync conflicts were kept on this device.', { conflictCount: conflicts });
       return;
     }
@@ -820,6 +927,7 @@ export const LibriqSyncBeta = (() => {
       debugLog('remote changes not saved locally', { count: nextBooks.length });
       return;
     }
+    _agreeWith(remoteBooks);
     setState(conflicts > 0 ? STATUS.CONFLICT : STATUS.SYNCED, conflicts > 0 ? 'Some sync conflicts were kept on this device.' : 'Waiting for changes', {
       conflictCount: conflicts,
       lastSyncedAt: new Date().toISOString(),
@@ -847,6 +955,7 @@ export const LibriqSyncBeta = (() => {
       debugLog('initial remote snapshot not saved locally', { uid, count: activeRemoteBooks.length });
       return;
     }
+    _agreeWith(remoteBooks);
     setState(STATUS.SYNCED, activeRemoteBooks.length ? 'Waiting for changes' : 'No synced books yet', {
       conflictCount: 0,
       lastSyncedAt: new Date().toISOString(),
@@ -877,6 +986,7 @@ export const LibriqSyncBeta = (() => {
   function _toLocalBook(remote) {
     return createBook({
       ...remote,
+      quotes: withQuoteIds(remote.quotes),
       coverUrl: remote.cover || remote.coverUrl || null,
       pageCount: remote.pages ?? remote.pageCount ?? 0,
       currentPage: remote.currentPage ?? 0,

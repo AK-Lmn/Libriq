@@ -2,20 +2,18 @@
 // storage, network or status changes; sync.js applies the result. The field
 // helpers are passed in so the rules can be tested on their own.
 
-export function compareTimes(a, b) {
-  const at = new Date(a || 0).getTime();
-  const bt = new Date(b || 0).getTime();
-  if (!Number.isFinite(at) || !Number.isFinite(bt)) return 0;
-  return at === bt ? 0 : (at > bt ? 1 : -1);
-}
+import { compareTimes } from './compareTimes.js';
 
 /**
+ * combine: compares both copies with the one they last agreed on (bookMerge.js), or null when
+ *   there is none; then the newer copy wins, as below.
+ * deletedHere: this device deleted the book and the cloud does not know yet.
  * @returns {{ books: object[], changed: boolean, conflicts: number, uploadNeeded: boolean, log: Array<[string, object]> }}
  *   books: the merged library (inputs are not mutated)
  *   uploadNeeded: a local copy is newer than the remote one and should go up
  *   log: [message, detail] pairs for the sync debug log
  */
-export function mergeBooks({ localBooks, remoteBooks, fingerprint, normalize, mergeOne, toLocal }) {
+export function mergeBooks({ localBooks, remoteBooks, fingerprint, normalize, mergeOne, toLocal, combine = () => null, deletedHere = () => false }) {
   const byId = new Map(localBooks.map(book => [book.id, book]));
   const books = localBooks.map(book => ({ ...book }));
   const log = [];
@@ -43,9 +41,21 @@ export function mergeBooks({ localBooks, remoteBooks, fingerprint, normalize, me
     }
 
     if (!local) {
+      if (deletedHere(remote)) return;
       books.push(toLocal(remote));
       changed = true;
       log.push(['remote book applied', { bookId: remote.id, reason: 'new book from remote', remoteFavorite }]);
+      return;
+    }
+
+    const combined = remote.deletedAt ? null : combine(local, remote);
+    if (combined) {
+      if (combined.upload) uploadNeeded = true;
+      if (combined.changed) {
+        books[indexOf(remote.id)] = combined.book;
+        changed = true;
+        log.push(['remote book applied', { bookId: remote.id, reason: 'combined with the agreed copy', remoteFavorite, localFavorite: Boolean(local.isFavorite) }]);
+      }
       return;
     }
 
@@ -88,8 +98,8 @@ export function mergeBooks({ localBooks, remoteBooks, fingerprint, normalize, me
   return { books, changed, conflicts, uploadNeeded, log };
 }
 
-// Details a reader can empty. Quotes and reviews are left out: they are the reader's own words,
-// and nothing in the record says whether the other device ever had them.
+// For a book with no agreed copy yet (the first sync after an update). Details a reader can
+// empty; quotes and reviews are left out, as nothing says whether the other device had them.
 const CLEARABLE = {
   description: null, coverUrl: null, genres: [], subjects: [], publisher: null, publishYear: null, language: null,
   rating: null, dateStarted: null, dateFinished: null,
