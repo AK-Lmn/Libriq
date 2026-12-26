@@ -147,6 +147,12 @@ button.shelf-mark:focus-visible { outline-color: var(--bar-ink); outline-offset:
 .shelf-search button { position: absolute; right: 18px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #2b2118; cursor: pointer; }
 .bookcase .shelf-search button:focus-visible { outline-color: #2b2118; outline-offset: -4px; }
 .bookcase[data-searching] .shelf-body { padding-top: 16px; }
+.shelf-lines { margin: 20px var(--home-side) 0; }
+.shelf-lines .sheet { max-width: 640px; margin-top: 12px; box-sizing: border-box; }
+.shelf-lines figure { margin: 0; }
+.shelf-lines figure + figure { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--paper-line); }
+.shelf-lines blockquote { margin: 0; padding: 0; border: 0; color: var(--paper-ink); font: 400 17px/1.5 var(--font-serif); overflow-wrap: anywhere; }
+.shelf-lines figcaption { margin-top: 4px; color: var(--paper-soft); font: 400 14px/1.45 var(--font-sans); overflow-wrap: anywhere; }
 .shelf-web { padding: 20px 0; }
 .shelf-web > :is(.shelf-note, .home-link), .shelf-found > :is(.home-shelf-title, .shelf-note) { margin-inline: var(--home-side); }
 .shelf-found + .shelf-found { margin-top: 24px; }
@@ -234,6 +240,8 @@ button.shelf-mark:focus-visible { outline-color: var(--bar-ink); outline-offset:
   .bookcase .shelf-marks { gap: 24px; }
   .shelf-grid :is(.shelf-book, .shelf-gap) { --bh: 176px; }
   .shelf-mine { margin: 0 var(--home-side); }
+  .shelf-lines { margin-top: 28px; }
+  .shelf-lines .shelf-mine { margin: 0; }
   .shelf-found > .home-shelf-title { font-size: 24px; }
   .shelf-web { padding: 28px 0; }
   .shelf--none { min-height: 300px; }

@@ -43,6 +43,14 @@ Your own books answer as you type. Books you don't have follow, each with an Add
 
 ![Searching](search.png)
 
+Lines you saved are found too, under your books. The words can be in any order, and accents and apostrophes don't matter. "See more in Quotes" opens Quotes with the same search.
+
+| Library, phone | Quotes, phone |
+|---|---|
+| ![Quotes found from the Library on a phone](quotes-found-phone.png) | ![The same search in Quotes on a phone](quotes-search-phone.png) |
+
+![Quotes found from the Library on a desktop](quotes-found-desktop.png)
+
 ## No books yet
 
 ![The empty bookcase](empty.png)

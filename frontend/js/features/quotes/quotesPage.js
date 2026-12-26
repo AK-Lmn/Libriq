@@ -1,4 +1,6 @@
 // Quotes: every line you kept, on slips of paper beside the book it came from.
+import { markWords, searchWords } from '../../shared/searchWords.js';
+
 export function aggregateLibraryQuotes(books) {
   const aggregated = [];
   for (const book of Array.isArray(books) ? books : []) {
@@ -28,16 +30,48 @@ export function aggregateLibraryQuotes(books) {
   return aggregated;
 }
 
+// Every key typed looks through every quote, so the plain words of each are worked out once.
+const prepared = new Map();
+function wordsOf(text) {
+  let words = prepared.get(text);
+  if (words === undefined) {
+    if (prepared.size > 20000) prepared.clear();
+    words = searchWords(text);
+    prepared.set(text, words);
+  }
+  return words;
+}
+
 export function filterLibraryQuotes(quotes, { query = '', filter = 'all' } = {}) {
-  const needle = String(query || '').trim().toLocaleLowerCase();
-  return (Array.isArray(quotes) ? quotes : []).filter(quote => {
+  const kept = (Array.isArray(quotes) ? quotes : []).filter(quote => {
     if (filter === 'manual' && quote.source !== 'manual') return false;
     if (filter === 'kindle-highlights' && !(quote.source === 'kindle' && quote.kind === 'highlight')) return false;
     if (filter === 'kindle-notes' && !(quote.source === 'kindle' && quote.kind === 'note')) return false;
-    if (!needle) return true;
-    return [quote.text, quote.note, quote.bookTitle, quote.bookAuthor]
-      .some(value => String(value || '').toLocaleLowerCase().includes(needle));
+    return true;
   });
+  const typed = String(query || '').trim();
+  if (!typed) return kept;
+  const phrase = searchWords(typed);
+  if (!phrase) return kept.filter(quote => `${quote.text} ${quote.note}`.includes(typed)); // only signs, like an emoji
+  const wanted = phrase.split(' ');
+  return phraseFirst(kept.map(quote => [quote, wordsOf(`${quote.text} | ${quote.note} | ${quote.bookTitle} | ${quote.bookAuthor}`)])
+    .filter(([, text]) => wanted.every(word => text.includes(word))), phrase);
+}
+
+function phraseFirst(found, phrase) {
+  const exact = found.filter(([, text]) => text.includes(phrase));
+  return [...exact, ...found.filter(match => !exact.includes(match))].map(([quote]) => quote);
+}
+
+// For Library search, where books come first: only what a line or its note says, by the start of
+// each word, and not for words that are in every line.
+const EVERYWHERE = new Set(['the', 'and', 'for', 'but', 'not', 'you', 'are', 'was', 'his', 'her', 'she', 'him', 'had', 'has', 'that', 'this', 'with', 'from', 'they', 'have']);
+export function quoteLines(quotes, query) {
+  const phrase = searchWords(query);
+  const wanted = phrase.split(' ').filter(Boolean);
+  if (!wanted.some(word => (word.length > 2 && !EVERYWHERE.has(word)) || /[^a-z0-9]/.test(word))) return [];
+  return phraseFirst(quotes.map(quote => [quote, wordsOf(`${quote.text} | ${quote.note}`)])
+    .filter(([, text]) => wanted.every(word => (/^[a-z0-9]+$/.test(word) ? ` ${text}`.includes(` ${word}`) : text.includes(word)))), phrase);
 }
 
 export function createQuotesPage({ storage, utils, actions = {}, clipboard, downloadMarkdown, documentRoot } = {}) {
@@ -45,6 +79,9 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
   let boundMain = null;
   let query = '';
   let filter = 'all';
+  let limit = BATCH; // how many are drawn
+  let ordered = [];
+  let watch = null;
   const getDocument = () => documentRoot || globalThis.document;
 
   function getQuotes() {
@@ -76,6 +113,7 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
           ${kinds.length > 2 ? `<div class="quotes-kinds" id="quotesFilters" role="group" aria-label="Show">${kinds.map(([value, label, count]) => `<button type="button" aria-pressed="${value === filter}" data-action="filter-quotes" data-filter="${value}">${label} <span>${count}</span></button>`).join('')}</div>` : ''}
           <p class="room-said" id="quotesResultsStatus" role="status"></p>
           <div class="quotes-list" id="quotesLibraryList"></div>
+          <button class="home-link" id="quotesMore" type="button" data-action="more-quotes" hidden>Show more quotes</button>
         </div>
       </div>`;
     bindEvents(main);
@@ -88,13 +126,45 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
     const found = filterLibraryQuotes(quotes, { query, filter });
     const status = getDocument()?.getElementById?.('quotesResultsStatus');
     if (status) status.textContent = !quotes.length || (!query && filter === 'all') ? '' : found.length ? `${found.length} of ${quotes.length} quotes` : 'No quotes match. Try another word.';
+    ordered = [];
     if (!quotes.length) {
       list.innerHTML = EMPTY;
       return;
     }
     const books = new Map();
     for (const quote of found) books.set(quote.bookId, [...(books.get(quote.bookId) || []), quote]);
-    list.innerHTML = [...books].map(([id, kept]) => buildBook(storage.getBookById?.(id), kept, utils)).join('');
+    ordered = [...books.values()].flat();
+    list.innerHTML = buildBooks(ordered.slice(0, limit));
+    watchMore();
+  }
+
+  function buildBooks(quotes) {
+    const books = new Map();
+    for (const quote of quotes) books.set(quote.bookId, [...(books.get(quote.bookId) || []), quote]);
+    return [...books].map(([id, kept]) => buildBook(storage.getBookById?.(id), kept, utils, query)).join('');
+  }
+
+  // Thousands of Kindle highlights would freeze the page if they were all drawn on every key.
+  function showMore() {
+    const list = getDocument()?.getElementById?.('quotesLibraryList');
+    const next = ordered.slice(limit, limit + BATCH);
+    if (!list || !next.length) return;
+    const same = next.findIndex(quote => quote.bookId !== ordered[limit - 1].bookId);
+    const rest = same === -1 ? next : next.slice(0, same); // of the book it stopped in
+    if (rest.length) list.querySelector('.quotes-book:last-child .quotes-slips').insertAdjacentHTML('beforeend', buildSlips(rest, utils, query));
+    if (rest.length < next.length) list.insertAdjacentHTML('beforeend', buildBooks(next.slice(rest.length)));
+    limit += BATCH;
+    watchMore();
+  }
+
+  function watchMore() {
+    watch?.disconnect();
+    const button = getDocument()?.getElementById?.('quotesMore');
+    if (!button) return;
+    button.hidden = ordered.length <= limit;
+    if (button.hidden || !globalThis.IntersectionObserver) return;
+    watch = new globalThis.IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) showMore(); }, { rootMargin: '800px 0px' });
+    watch.observe(button);
   }
 
   function bindEvents(main) {
@@ -105,6 +175,7 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
       query = String(event.target.value || '').trim();
       const clear = main.querySelector?.('[data-action="clear-quotes-search"]');
       if (clear) clear.hidden = !query;
+      limit = BATCH;
       renderResults();
     });
     main.addEventListener('click', event => {
@@ -112,15 +183,19 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
       if (!trigger) return;
       if (trigger.dataset.action === 'filter-quotes') {
         filter = trigger.dataset.filter || 'all';
+        limit = BATCH;
         main.querySelectorAll?.('#quotesFilters button').forEach(kind => kind.setAttribute?.('aria-pressed', String(kind === trigger)));
         renderResults();
       } else if (trigger.dataset.action === 'clear-quotes-search') {
         query = '';
+        limit = BATCH;
         const input = getDocument()?.getElementById?.('quotesSearchInput');
         if (input) input.value = '';
         trigger.hidden = true;
         renderResults();
         input?.focus?.();
+      } else if (trigger.dataset.action === 'more-quotes') {
+        showMore();
       } else if (trigger.dataset.action === 'open-library') {
         actions.navigate?.('library');
       } else if (trigger.dataset.action === 'open-kindle-import') {
@@ -157,8 +232,16 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
     }
   }
 
+  // Open on a search, from the Library.
+  render.search = words => {
+    query = String(words || '').trim();
+    filter = 'all';
+    limit = BATCH;
+  };
   return render;
 }
+
+const BATCH = 40;
 
 const KINDS = [['all', 'All'], ['manual', 'Typed by you'], ['kindle-highlights', 'Kindle highlights'], ['kindle-notes', 'Kindle notes']];
 
@@ -169,20 +252,25 @@ const EMPTY = `
               <div class="sheet-buttons"><button class="sheet-btn" type="button" data-action="open-library">Open your library</button><button class="sheet-btn sheet-btn--quiet" type="button" data-action="open-kindle-import">Bring Kindle highlights</button></div>
             </div>`;
 
-function buildBook(book, quotes, utils) {
+function buildBook(book, quotes, utils, query) {
   const esc = utils.sanitize;
+  const mark = value => markWords(value, query, esc);
   const [{ bookId, bookTitle, bookAuthor }] = quotes;
   const cover = book && utils.buildCover?.(book, 'cover-md', { threeD: true });
   return `
             <section class="quotes-book">
               <button class="quotes-source" type="button" data-action="open-quote-book" data-book-id="${esc(bookId)}" aria-label="Details for ${esc(bookTitle)}">
-                ${cover ? `<span class="shelf-book">${cover}</span>` : ''}<span class="quotes-named"><span role="heading" aria-level="2">${esc(bookTitle)}</span><span>${esc(bookAuthor)}</span></span>
+                ${cover ? `<span class="shelf-book">${cover}</span>` : ''}<span class="quotes-named"><span role="heading" aria-level="2">${mark(bookTitle)}</span><span>${mark(bookAuthor)}</span></span>
               </button>
-              <div class="quotes-slips">${quotes.map(quote => buildSlip(quote, esc)).join('')}</div>
+              <div class="quotes-slips">${buildSlips(quotes, utils, query)}</div>
             </section>`;
 }
 
-function buildSlip(quote, esc) {
+function buildSlips(quotes, { sanitize: esc }, query) {
+  return quotes.map(quote => buildSlip(quote, esc, value => markWords(value, query, esc))).join('');
+}
+
+function buildSlip(quote, esc, mark) {
   const isNote = quote.kind === 'note';
   const tag = isNote ? 'p' : 'blockquote';
   const where = [
@@ -193,8 +281,8 @@ function buildSlip(quote, esc) {
   const action = (name, label) => `<button type="button" data-action="${name}" data-quote-key="${esc(quote.key)}">${label}</button>`;
   return `
                 <article class="sheet quote-list-item${isNote ? ' quote-list-item--note' : ''}">
-                  <${tag} class="quote-list-text">${esc(quote.text || quote.note)}</${tag}>
-                  ${quote.text && quote.note ? `<p class="quote-note">${esc(quote.note)}</p>` : ''}
+                  <${tag} class="quote-list-text">${mark(quote.text || quote.note)}</${tag}>
+                  ${quote.text && quote.note ? `<p class="quote-note">${mark(quote.note)}</p>` : ''}
                   ${where ? `<p class="quote-where">${where}</p>` : ''}
                   <div class="quote-list-actions">${action('copy-quote', 'Copy')}${action('copy-quote-citation', 'Copy with source')}${action('export-quote-markdown', 'Save as file')}</div>
                 </article>`;

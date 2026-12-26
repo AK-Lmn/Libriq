@@ -5,6 +5,7 @@ import { knownCoverColor } from '../../shared/coverColor.js';
 import { finishedYear } from '../../shared/finishedDate.js';
 import { colorOrder } from '../../shared/roomColor.js';
 import { customShelves, sortLibraryBooks } from './libraryDesign.js';
+import { searchWords } from '../../shared/searchWords.js';
 
 export const SHELVES_BY = [['status', 'Status'], ['year', 'Year'], ['author', 'Author'], ['own', 'My shelves']];
 export const SHELF_SORTS = [
@@ -86,17 +87,12 @@ export function statusShelf(books, status, { sort = 'recently-added' } = {}) {
   return { key: status, name: STATUS_SHELVES[status], books: sortShelf(on, sort) };
 }
 
-// "R. F. Kuang", "RF Kuang" and "r f kuang" are the same words; so are Garcia and García.
-const words = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ')
-  .reduce((text, word, i, all) => text + (i && !(word.length === 1 && all[i - 1].length === 1) ? ' ' : '') + word, '');
-
 export function matchBooks(books, query) {
-  const wanted = words(query).split(' ').filter(Boolean);
+  const wanted = searchWords(query).split(' ').filter(Boolean);
   if (!wanted.length) return [];
   const isbn = String(query).replace(/[^0-9xX]/g, '').toLowerCase();
   return books.filter(book => {
-    const text = words([book.title, book.author, ...tagsOf(book)].join(' '));
+    const text = searchWords([book.title, book.author, ...tagsOf(book)].join(' '));
     return wanted.every(word => text.includes(word)) || (isbn.length >= 8 && String(book.isbn || '').replace(/-/g, '').toLowerCase().includes(isbn));
   });
 }

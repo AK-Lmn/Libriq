@@ -17,9 +17,12 @@
 .bookcase .quote-list-text { margin: 0; padding: 0; border: 0; color: var(--paper-ink); font: 400 19px/1.5 var(--font-serif); white-space: pre-wrap; overflow-wrap: anywhere; }
 .bookcase .quote-list-item--note .quote-list-text { font: 400 16px/1.5 var(--font-sans); }
 .quotes-page :is(.quote-note, .quote-where) { margin: 10px 0 0; color: var(--paper-soft); font: 400 15px/1.5 var(--font-sans); white-space: pre-wrap; overflow-wrap: anywhere; }
+.quotes-page mark, .shelf-lines mark { padding: 0 1px; border-radius: 2px; background: #f4d58a; color: #2b2118; }
 .quotes-page .quote-where { font-size: 14px; }
 .quotes-page .quote-list-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 18px; margin-top: 4px; }
 .quotes-page .quote-list-actions button { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--paper-soft); font: 500 14px/1 var(--font-sans); text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+#quotesMore { min-height: 44px; margin-top: 20px; }
+#quotesMore[hidden] { display: none; }
 .quotes-empty { max-width: 520px; margin-top: 8px; }
 .quotes-empty h2 { margin: 0 0 6px; color: var(--paper-ink); font: 500 23px/1.3 var(--font-serif); letter-spacing: 0; }
 .quotes-empty p { margin: 0 0 8px; color: var(--paper-soft); font: 400 15px/1.55 var(--font-sans); }

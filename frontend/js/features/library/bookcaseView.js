@@ -2,7 +2,8 @@
 // up, a book taken out, and search. Markup only; bookcase.js brings it to life.
 // On phones a book taken out gets the page to itself. On wider screens (`wide`) it stands on a
 // panel beside the shelves, which stay where they are.
-import { aggregateLibraryQuotes } from '../quotes/quotesPage.js';
+import { aggregateLibraryQuotes, quoteLines } from '../quotes/quotesPage.js';
+import { excerpt, markWords } from '../../shared/searchWords.js';
 import { Utils } from '../../utils.js';
 import { readFraction } from '../../shared/book3d.js';
 import { renderSpine, spineSize } from '../dashboard/homeView.js';
@@ -26,6 +27,7 @@ export function bookcaseModel(books, arrangement, state = {}, now = new Date()) 
   const all = (books || []).filter(Boolean);
   const shelves = groupShelves(all, { ...arrangement, now });
   const wide = Boolean(state.wide);
+  const quotes = aggregateLibraryQuotes(all);
   const searching = !wide && typeof state.query === 'string'; // wide screens type in the sidebar
   const query = typeof state.query === 'string' ? state.query.trim() : '';
   const pulled = all.find(book => book.id === state.pulledId) || null;
@@ -39,7 +41,8 @@ export function bookcaseModel(books, arrangement, state = {}, now = new Date()) 
     told: state.told || 0,
     typed: state.query || '',
     total: all.length,
-    quotes: aggregateLibraryQuotes(all).length,
+    quotes: quotes.length,
+    lines: query ? quoteLines(quotes, query) : [],
     matches: query ? matchBooks([...new Set(shelves.flatMap(shelf => shelf.books))], query) : [],
     found: state.found || { status: 'idle', books: [] },
     limit: state.limit || 0,
@@ -176,12 +179,12 @@ export function foundGroups(matches, found, query) {
 
 const byHand = '<button class="home-link" type="button" data-action="open-manual-entry">Add it by hand</button>';
 
-export function renderFound({ matches, found, query, across }) {
+export function renderFound({ matches, lines, found, query, across }) {
   const { status, books } = found;
   if (status === 'idle' || status === 'busy') return '<p class="shelf-note" role="status">Looking for more books…</p>';
   if (status === 'offline') return `<p class="shelf-note" role="status">You’re offline, so this only looks on your shelves.</p>`;
   if (status === 'failed') return '<p class="shelf-note" role="status">The search for new books didn’t work.</p><button class="home-link" type="button" data-action="retry-search">Try again</button>';
-  if (!books.length) return `<p class="shelf-note" role="status">${matches.length ? 'No other books found.' : `Nothing found for “${esc(query)}”.`}</p>${byHand}`;
+  if (!books.length) return `<p class="shelf-note" role="status">${matches.length ? 'No other books found.' : lines?.length ? 'No books found.' : `Nothing found for “${esc(query)}”.`}</p>${byHand}`;
   return `${foundGroups(matches, books, query).map(group => `
     <section class="shelf-found">
       <h2 class="home-shelf-title">${esc(group.title)}</h2>
@@ -195,6 +198,18 @@ export function renderFound({ matches, found, query, across }) {
     </section>`).join('')}<div class="shelf-end">${byHand}</div>`;
 }
 
+// Lines you kept that say what you searched for: two of them here, the rest in Quotes.
+function renderLines({ lines, query }) {
+  if (!lines.length) return '';
+  const all = lines.length === 1 ? 'See it in Quotes' : lines.length === 2 ? 'See them in Quotes' : 'See more in Quotes';
+  return `<section class="shelf-lines" aria-labelledby="shelfLines">
+      <h2 class="home-shelf-title shelf-mine" id="shelfLines">In your quotes</h2>
+      <div class="sheet">${lines.slice(0, 2).map(quote => `<figure><blockquote>${markWords(excerpt(quote.text && quoteLines([{ text: quote.text }], query).length ? quote.text : quote.note || quote.text, query), query, esc)}</blockquote><figcaption>${esc(quote.bookTitle)}</figcaption></figure>`).join('')}
+        <button class="sheet-btn sheet-btn--quiet" type="button" data-action="open-quotes" data-query="${esc(query)}">${all}</button>
+      </div>
+    </section>`;
+}
+
 function renderSearch(model) {
   const { matches, wide, told, pulled } = model;
   // Too many for words beside them: covers in rows, like an opened shelf.
@@ -203,6 +218,7 @@ function renderSearch(model) {
     : renderShelf({ key: 'matches', name: 'On your shelves', books: matches }, { show: 'covers', opens: false, wide, pulled });
   return `
     ${matches.length ? mine : ''}
+    ${renderLines(model)}
     <div class="shelf-web" id="shelfWeb">${renderFound(model)}</div>`;
 }
 

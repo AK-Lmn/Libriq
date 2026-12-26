@@ -396,6 +396,7 @@ export const Navigation = (() => {
     },
   };
   const libraryFeature = createLibraryPage({ storage: Storage, actions: featureActions });
+  featureActions.openQuotes = words => { quotesFeature.search(words); goTo('quotes'); };
   const quotesFeature = createQuotesPage({ storage: Storage, utils: Utils, actions: { ...featureActions, openKindleImport: () => kindleImportFeature.open() } });
   const kindleImportService = createKindleImportService({
     createBook,

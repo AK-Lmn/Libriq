@@ -199,6 +199,8 @@ try {
         }
         await page.locator('#quotesSearchInput').fill('uncertainty');
         assert.equal(await page.locator('.quote-list-item').count(), 1);
+        assert.deepEqual(await page.locator('.quotes-page mark').allTextContents(), ['uncertainty']);
+        await capture(page, '#quotesPage', `quotes-found-${variant}`, errors, externalRequests, solid);
         await page.locator('[data-action="clear-quotes-search"]').click();
         assert.equal(await page.locator('.quote-list-item').count(), 3);
         assert.ok(await page.locator('#quotesSearchInput').evaluate(el => el === document.activeElement));
