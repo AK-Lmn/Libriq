@@ -360,9 +360,13 @@ export const Storage = (() => {
     return data.filter(Boolean).slice(-500);
   }
 
+  // Kept oldest first, so the 500 at the end are the newest. A sync hands them over the other
+  // way round.
   function saveActivityLog(events) {
     if (!Array.isArray(events)) return false;
-    const result = _write(_key('ACTIVITY'), events.slice(-500));
+    const time = event => new Date(event.timestamp || 0).getTime() || 0;
+    const newest = events.filter(Boolean).sort((a, b) => time(a) - time(b)).slice(-500);
+    const result = _write(_key('ACTIVITY'), newest);
     if (result) _dispatchChange('activity:updated', { count: Math.min(events.length, 500) });
     return result;
   }
@@ -420,13 +424,11 @@ export const Storage = (() => {
   }
 
   function setActivityLog(events) {
-    if (!Array.isArray(events)) return false;
-    return saveActivityLog(events.slice(-500));
+    return saveActivityLog(events);
   }
 
   function replaceActivityLog(events) {
-    if (!Array.isArray(events)) return false;
-    return saveActivityLog(events.slice(-500));
+    return saveActivityLog(events);
   }
 
   function getProfile() {

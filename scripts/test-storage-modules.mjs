@@ -235,6 +235,16 @@ assert.equal(behaviorStorage.getActivityLog().length, 500);
 const duplicate = behaviorStorage.addActivityEvent(behaviorStorage.getActivityLog()[0]);
 assert.equal(behaviorStorage.getActivityLog().length, 500);
 assert.equal(duplicate.id, behaviorStorage.getActivityLog()[0].id);
+// A sync hands the log over newest first. The newest 500 are the ones to keep, then and
+// when the next event is added.
+const minute = n => new Date(Date.UTC(2026, 0, 1, 0, n)).toISOString();
+const newestFirst = Array.from({ length: 600 }, (_, n) => ({ id: `sync-${n}`, type: 'progress_updated', timestamp: minute(n) })).reverse();
+behaviorStorage.replaceActivityLog(newestFirst);
+const kept = () => new Set(behaviorStorage.getActivityLog().map(event => event.id));
+assert.equal(kept().size, 500);
+assert.ok(kept().has('sync-599') && kept().has('sync-100') && !kept().has('sync-99'), 'a sync keeps the newest events');
+behaviorStorage.addActivityEvent({ id: 'just-read', type: 'progress_updated', timestamp: minute(700) });
+assert.ok(kept().has('just-read') && kept().has('sync-599') && !kept().has('sync-100'), 'a new event replaces the oldest one');
 behaviorStorage.clearActivityLog();
 assert.deepEqual(behaviorStorage.getActivityLog(), []);
 

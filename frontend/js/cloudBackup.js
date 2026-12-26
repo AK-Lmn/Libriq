@@ -393,7 +393,7 @@ function applyRestore(docData) {
   Storage.saveProfile(data.profile);
   Storage.saveGoals(data.goals);
   Storage.saveStreak?.(data.streak);
-  Storage.replaceActivityLog?.(data.activity.slice(-500));
+  Storage.replaceActivityLog?.(data.activity);
   saveMeta(backup, data.activity.length);
   Storage.addActivityEvent?.(Storage.buildActivityEvent?.('backup_cloud_restored', null, { itemCount: data.books.length, activityCount: data.activity.length }, 'manual'));
   return { ok: true, backup, bookCount: data.books.length, activityCount: data.activity.length };
