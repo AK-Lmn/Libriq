@@ -5,8 +5,8 @@
 //   srcset="…-M.jpg 180w, …-L.jpg 500w" sizes="auto, 160px"
 // sizes="auto" (lazy images, Chromium) uses the real layout width; browsers
 // without it use the 160px hint, which still picks -L on 2x screens, so no
-// cover gets blurrier than before. Other hosts and the large detail cover are
-// left as they are.
+// cover gets blurrier than before. The large detail cover can take seconds, so the
+// medium one is drawn behind it until it arrives. Other hosts are left as they are.
 const OPEN_LIBRARY_LARGE = /^(https:\/\/covers\.openlibrary\.org\/b\/[a-z]+\/[^/?#]+)-L\.jpg(\?[^#]*)?$/;
 
 export function coverSources(url, sizeClass = 'cover-md') {
@@ -18,9 +18,19 @@ export function coverSources(url, sizeClass = 'cover-md') {
   return { src: medium, srcset: `${medium} 180w, ${url} 500w` };
 }
 
+const SAFE_IN_STYLE = /^[\w:/.?=&%-]+$/; // nothing that could end the url() or the style
+
+function standIn(url, sizeClass) {
+  const small = sizeClass === 'cover-xl' ? coverSources(url).src : '';
+  return small && small !== url && SAFE_IN_STYLE.test(small) ? small : '';
+}
+
 // Attribute string for an <img>; `escape` is the caller's HTML escaper.
 export function coverImgAttrs(url, sizeClass, escape) {
   const { src, srcset } = coverSources(url, sizeClass);
-  if (!srcset) return `src="${escape(src)}"`;
+  if (!srcset) {
+    const small = standIn(url, sizeClass);
+    return `src="${escape(src)}"${small ? ` style="background:url('${escape(small)}') center/cover"` : ''}`;
+  }
   return `src="${escape(src)}" srcset="${escape(srcset)}" sizes="auto, 160px"`;
 }

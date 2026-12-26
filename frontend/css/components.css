@@ -1756,6 +1756,7 @@ html[data-theme] :is(#bookDetailsModal, #addBookModal) .modal-close {
 :is(#bookDetailsModal, #addBookModal) .quote-list-actions { display: flex; grid-column: 1 / -1; align-self: end; justify-content: flex-start; gap: 12px; margin-left: -8px; }
 :is(#bookDetailsModal, #addBookModal) :is(.quote-list-actions button, .book-details-cancel) { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--paper-soft); font: 500 14px/1 var(--font-sans); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 :is(#bookDetailsModal, #addBookModal) :is(.quote-list-item, .book-details-paper) :is(button, input, textarea):focus-visible { outline-color: var(--paper-ink); outline-offset: 1px; }
+#bookQuoteForm:not([hidden]) ~ .book-quotes-list .quote-empty-state { display: none; }
 :is(#bookDetailsModal, #addBookModal) .quote-empty-state { margin: 0; padding: 0; color: var(--room-soft); font: 400 15px/1.5 var(--font-sans); }
 :is(#bookDetailsModal, #addBookModal) .book-details-add { width: 100%; min-height: 48px; margin-top: 14px; padding: 0 18px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--room-ink) 13%, transparent); color: var(--room-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; }
 :is(#bookDetailsModal, #addBookModal) .book-details-add[hidden] { display: none; }

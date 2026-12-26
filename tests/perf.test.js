@@ -57,6 +57,11 @@ test('Open Library covers offer medium and large; the browser picks by layout wi
   const esc = value => String(value).replace(/"/g, '&quot;');
   assert.equal(coverImgAttrs(large, 'cover-md', esc), `src="${medium}" srcset="${medium} 180w, ${large} 500w" sizes="auto, 160px"`);
   assert.equal(coverImgAttrs(google, 'cover-md', esc), `src="${google}"`);
+  // The large cover takes seconds; the medium one stands in its place until then.
+  assert.equal(coverImgAttrs(large, 'cover-xl', esc), `src="${large}" style="background:url('${medium}') center/cover"`);
+  assert.equal(coverImgAttrs(google, 'cover-xl', esc), `src="${google}"`);
+  const breakout = "https://covers.openlibrary.org/b/id/1');color:red;x:url('-L.jpg";
+  assert.doesNotMatch(coverImgAttrs(breakout, 'cover-xl', esc), /style=/, 'a link that could end the style gets none');
 });
 
 test('every cover <img> goes through coverImgAttrs, and error fallbacks clear srcset', async () => {

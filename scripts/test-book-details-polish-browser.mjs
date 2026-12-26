@@ -63,6 +63,15 @@ try {
     }
     await modal.evaluate(el => { el.scrollTop = 0; });
 
+    // Writing your first quote, "None yet" steps aside, and comes back if you cancel.
+    const none = modal.locator('.quote-empty-state');
+    assert.equal(await none.isVisible(), true);
+    await page.locator('#addBookQuoteBtn').click();
+    assert.equal(await none.isVisible(), false, 'not while you write one');
+    await page.screenshot({ path: `artifacts/ux/details-${theme}-${width}-quote.png` });
+    await page.locator('#cancelBookQuoteBtn').click();
+    assert.equal(await none.isVisible(), true);
+
     // Starred here, the page fills in its own stars and keeps a note you are writing.
     await page.locator('#bookNotesTextarea').fill('My notes, longer');
     await page.getByRole('button', { name: 'Rate 4 out of 5' }).click();
