@@ -45,7 +45,10 @@ try {
     const key = (await caches.keys()).find(name => name.endsWith('-shell-v5-complete-glass'));
     return key ? (await (await caches.open(key)).keys()).length : 0;
   });
-  assert.ok(cachedCount > 100, `precache installed (${cachedCount} files)`);
+  const worker = await fs.readFile(path.join(root, 'service-worker.js'), 'utf8');
+  const listed = new Set(worker.match(/^ {2}'\.\/[^']*'/gm)).size;
+  assert.ok(listed > 50, `the worker lists its files (${listed})`);
+  assert.equal(cachedCount, listed, 'every listed file is saved for offline use');
 
   await context.setOffline(true);
   const errors = [];

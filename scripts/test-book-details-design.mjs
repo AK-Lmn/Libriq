@@ -13,7 +13,7 @@ assert.doesNotMatch(css + source, /figma\.com\/api\/mcp\/asset|var\(--gold/);
 assert.match(css, /prefers-reduced-motion/);
 assert.match(css, /max-width: 767px/);
 const assets = await fs.readdir(path.join(root, 'assets/revamp/book-details'));
-assert.equal(assets.length, 5);
+assert.deepEqual(assets, ['check.svg']);
 for (const name of assets) {
   const svg = await fs.readFile(path.join(root, 'assets/revamp/book-details', name), 'utf8');
   assert.match(svg, /<svg[^>]*viewBox="0 0 (6 6|14 14|18 18|20 20)"/);

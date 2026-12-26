@@ -62,7 +62,7 @@ async function render(page, window, state = 'ready') {
       source: 'openlibrary', sourceBadges: ['Open Library', 'Google Books'],
       genres: ['Literary fiction', 'Essays'], tags: ['Weekend reads'], pageCount: state === 'missing' ? 0 : 304, currentPage: 108,
       publishYear: 2024, status: 'reading', rating: 4,
-      coverUrl: state === 'missing' ? null : '/assets/revamp/library/books.svg',
+      coverUrl: state === 'missing' ? null : '/assets/icons/favicon.svg',
       description: state === 'missing' ? '' : long ? 'A thoughtful and unusually long synopsis '.repeat(20) : 'A thoughtful collection about finding wonder in the everyday. Small observations open the door to a richer reading life.',
     };
     Storage.saveBooks(window === 'search' ? [] : [book]);
