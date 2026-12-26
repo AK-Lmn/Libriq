@@ -47,6 +47,21 @@ async function setupPage(context, uid, email) {
   return page;
 }
 
+// Waits for something to happen, for as long as it takes, instead of a fixed time. A check
+// that something does NOT happen still needs SETTLE_MS: there is nothing to wait for.
+const SETTLE_MS = 2500;
+async function until(what, check) {
+  const giveUp = Date.now() + 30000;
+  while (!await check()) {
+    if (Date.now() > giveUp) throw new Error(`[${testName}] waited 30s, but ${what} did not happen`);
+    await delay(100);
+  }
+}
+const hasBook = (page, id, fields = {}) => page.evaluate(({ id, fields }) => window.LibriqE2E.getBooks()
+  .some(book => book.id === id && Object.entries(fields).every(([key, value]) => book[key] === value)), { id, fields });
+const allSent = page => page.evaluate(() => { const { pending, status } = window.LibriqSyncDebug.status(); return !pending && status === 'synced'; });
+const remoteBooks = uid => fetch(`http://127.0.0.1:${port}/__libriq_test_api/collection?path=${encodeURIComponent(`users/${uid}/sync/v1/books`)}`).then(res => res.json());
+
 async function resumePage(page, uid, email) {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await delay(3000);
@@ -150,8 +165,9 @@ async function main() {
       return book.id;
     });
 
-    await delay(6000);
-    assert.equal(await pageB.evaluate((id) => window.LibriqE2E.getBooks().some((book) => book.id === id), bookId), true);
+    await until('the new book reaching the other device', () => hasBook(pageB, bookId));
+    await until('the upload finishing', () => allSent(pageA));
+    await delay(SETTLE_MS);
     // The snapshot echoing our own upload is identical to the local book;
     // it must not be reported as a sync conflict on the uploading device.
     const uploaderStatus = await pageA.evaluate(() => window.LibriqSyncBeta.getState());
@@ -209,7 +225,7 @@ async function main() {
       return book.id;
     });
 
-    await delay(6000);
+    await until('the full book reaching the server', async () => (await remoteBooks(sharedUid)).some(book => book.id === richBookId));
     const remoteRichDocs = await fetch(`http://127.0.0.1:${port}/__libriq_test_api/collection?path=${encodeURIComponent('users/test-user/sync/v1/books')}`).then(res => res.json());
     const remoteRich = remoteRichDocs.find((book) => book.id === richBookId);
     assert.ok(remoteRich);
@@ -251,7 +267,7 @@ async function main() {
     const richContext = await browser.newContext();
     contexts.push(richContext);
     const richPage = await setupPage(richContext, sharedUid, 'a@example.com');
-    await delay(6000);
+    await until('a new device loading the full book', () => hasBook(richPage, richBookId));
     const loadedRich = await richPage.evaluate((id) => window.LibriqE2E.getBooks().find((book) => book.id === id), richBookId);
     assert.ok(loadedRich);
     assert.equal(loadedRich.review, 'Excellent round-trip coverage.');
@@ -265,33 +281,39 @@ async function main() {
     const contextFresh = await browser.newContext();
     contexts.push(contextFresh);
     const pageFresh = await setupPage(contextFresh, sharedUid, 'a@example.com');
-    await delay(6000);
-    assert.equal(await pageFresh.evaluate((id) => window.LibriqE2E.getBooks().some((book) => book.id === id), bookId), true);
+    await until('a new device loading the first book', () => hasBook(pageFresh, bookId));
     await pageFresh.close();
     await contextFresh.close();
 
     await pageB.evaluate((id) => window.LibriqE2E.updateBook(id, { currentPage: 42, status: 'reading' }), bookId);
-    await delay(6000);
-    assert.equal(await pageA.evaluate((id) => window.LibriqE2E.getBooks().some((book) => book.id === id && book.currentPage === 42), bookId), true);
+    await until('the page number reaching the other device', () => hasBook(pageA, bookId, { currentPage: 42 }));
+    await until('that upload finishing', () => allSent(pageB));
 
     await pageA.evaluate((id) => window.LibriqE2E.toggleFavorite(id), bookId);
-    await delay(6000);
-    assert.equal(await pageB.evaluate((id) => window.LibriqE2E.getBooks().some((book) => book.id === id && book.isFavorite === true), bookId), true);
+    await until('the favourite reaching the other device', () => hasBook(pageB, bookId, { isFavorite: true }));
+    await until('that upload finishing', () => allSent(pageA));
     await pageB.evaluate((id) => window.LibriqE2E.toggleFavorite(id), bookId);
-    await delay(6000);
-    assert.equal(await pageA.evaluate((id) => window.LibriqE2E.getBooks().some((book) => book.id === id && book.isFavorite === false), bookId), true);
+    await until('taking the favourite off reaching the other device', () => hasBook(pageA, bookId, { isFavorite: false }));
+    await until('that upload finishing', () => allSent(pageB));
 
     const deleteId = await pageA.evaluate(() => window.LibriqE2E.addBook({ title: 'DELETE E2E TEST', author: 'LibriQ', status: 'wishlist' }).id);
-    await delay(6000);
-    assert.equal(await pageB.evaluate((id) => window.LibriqE2E.getBooks().some((book) => book.id === id), deleteId), true);
+    await until('the second book reaching the other device', () => hasBook(pageB, deleteId));
+    await until('that upload finishing', () => allSent(pageA));
     await pageA.evaluate((id) => window.LibriqE2E.deleteBook(id), deleteId);
-    await delay(6000);
-    assert.equal(await pageB.evaluate((id) => !window.LibriqE2E.getBooks().some((book) => book.id === id), deleteId), true);
+    await until('the delete reaching the other device', async () => !await hasBook(pageB, deleteId));
+    await until('that upload finishing', () => allSent(pageA));
+    // Arriving is not enough: each change has to still be there a moment later.
+    await delay(SETTLE_MS);
+    for (const page of [pageA, pageB]) {
+      assert.equal(await hasBook(page, deleteId), false, 'the deleted book stays deleted');
+      assert.equal(await hasBook(page, bookId, { currentPage: 42, isFavorite: false }), true, 'the earlier edits stay');
+    }
     const tombstoneStatus = await pageA.evaluate(() => window.LibriqSyncDebug.status());
     assert.equal(tombstoneStatus.tombstoneCount >= 1, true);
     await resumePage(pageA, sharedUid, 'a@example.com');
     await resumePage(pageB, sharedUid, 'a@example.com');
-    await delay(6000);
+    await until('both devices syncing again', async () => await allSent(pageA) && await allSent(pageB));
+    await delay(SETTLE_MS); // time for the deleted book to wrongly come back
     assert.equal(await pageA.evaluate((id) => !window.LibriqE2E.getBooks().some((book) => book.id === id), deleteId), true);
     assert.equal(await pageB.evaluate((id) => !window.LibriqE2E.getBooks().some((book) => book.id === id), deleteId), true);
 
@@ -373,7 +395,7 @@ async function main() {
     assert.equal(await offlinePage.evaluate(() => window.LibriqE2E.getBooks().some((book) => book.title === 'OFFLINE SYNC TEST')), true);
     assert.equal(await offlinePage.evaluate(() => window.LibriqStorage.getSyncMeta().pending), true);
     await offlineContext.setOffline(false);
-    await delay(6000);
+    await until('the offline book reaching the server', async () => (await remoteBooks('offline-sync-user')).some(book => book.title === 'OFFLINE SYNC TEST' && book.currentPage === 11));
     const offlineRemote = await fetch(`http://127.0.0.1:${port}/__libriq_test_api/collection?path=${encodeURIComponent('users/offline-sync-user/sync/v1/books')}`).then(res => res.json());
     assert.equal(offlineRemote.some((book) => book.title === 'OFFLINE SYNC TEST' && book.currentPage === 11), true);
     await offlinePage.close();
@@ -396,8 +418,8 @@ async function main() {
       window.LibriqStorage.addActivityEvent(window.LibriqStorage.buildActivityEvent('note_saved', book, { marker: 'user-a-activity' }, 'manual'));
       return book.id;
     });
-    await delay(6000);
-    assert.equal(await pageIsolation.evaluate((id) => window.LibriqE2E.getBooks().some((book) => book.id === id), isolationBookId), true);
+    await until('the first account being saved', async () => (await remoteBooks('isolation-user-a')).some(book => book.id === isolationBookId) && await allSent(pageIsolation));
+    assert.equal(await hasBook(pageIsolation, isolationBookId), true);
 
     await pageIsolation.evaluate(async () => {
       await window.LibriqFirebase.signOut();
@@ -429,8 +451,8 @@ async function main() {
       await window.LibriqFirebase.signOut();
     });
     await signInExistingPage(pageIsolation, 'isolation-user-a', 'isolation-a@example.com');
-    await delay(6000);
-    assert.equal(await pageIsolation.evaluate((id) => window.LibriqE2E.getBooks().some((book) => book.id === id), isolationBookId), true);
+    await until('the first account coming back', () => hasBook(pageIsolation, isolationBookId));
+    await until('it syncing again', () => allSent(pageIsolation));
     const userARestored = await pageIsolation.evaluate(() => ({
       profile: window.LibriqStorage.getProfile(),
       goals: window.LibriqStorage.getGoals(),
@@ -469,7 +491,7 @@ async function main() {
       author: 'LibriQ',
       status: 'reading',
     }).id);
-    await delay(6000);
+    await until('the book to delete reaching the server', async () => (await remoteBooks('deletion-user')).some(book => book.id === deletionBookId) && await allSent(deletionPage));
     await deletionPage.evaluate(async ({ bookId, portValue }) => {
       await fetch(`http://127.0.0.1:${portValue}/__libriq_test_api/doc?path=${encodeURIComponent('users/deletion-user/backups/current')}`, {
         method: 'PUT',

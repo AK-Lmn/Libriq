@@ -164,13 +164,15 @@ async function inspect(page) {
 
 try {
   const targets = ['signin', 'signup', 'reset', 'boot', 'restoring', 'embedded', 'existing-account', 'invalid-credentials', 'auth-submitting', 'reset-invalid', 'reset-sent', 'network-fallback', 'service-fallback', 'discovery-results', 'discovery-empty', 'discovery-error', 'discovery-loading', 'discovery-long', 'install'];
-  for (const [variant, width, theme, solid, noBackdrop] of [
+  const variants = [
     ['desktop-dark', 1440, 'dark', false], ['mobile-dark', 390, 'dark', false],
     ['desktop-light', 1440, 'light', false], ['mobile-light', 390, 'light', false],
     ['desktop-dark-solid', 1440, 'dark', true], ['desktop-light-solid', 1440, 'light', true],
     ['narrow-dark-solid', 320, 'dark', true], ['narrow-light-solid', 320, 'light', true],
     ['desktop-dark-no-backdrop', 1440, 'dark', false, true], ['mobile-light-no-backdrop', 390, 'light', false, true],
-  ]) {
+  ];
+  // Most of the time goes on waiting for each page to go quiet, so three run side by side.
+  const checkVariant = async ([variant, width, theme, solid, noBackdrop]) => {
     const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
     const page = await context.newPage();
     const errors = [];
@@ -314,7 +316,9 @@ try {
       console.log(`${name}: passed`);
     }
     await context.close();
-  }
+  };
+  const queue = [...variants];
+  await Promise.all([1, 2, 3].map(async () => { while (queue.length) await checkVariant(queue.shift()); }));
   await fs.writeFile(path.join(output, 'results.json'), JSON.stringify(results, null, 2));
   console.log(`Session design: ${results.length} renders passed; screenshots in ${output}`);
 } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }

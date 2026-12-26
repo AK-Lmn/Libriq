@@ -41,6 +41,16 @@ export async function discover(dir) {
     .map(name => ({ name, tier: classifyScript(sources.get(name), readSibling) }));
 }
 
+// Started first, slowest at the front. Left to the alphabet they began near the end,
+// and the whole run waited for them. The times printed below say what belongs here.
+export const SLOWEST = ['test-session-design.mjs', 'test-integration-design.mjs', 'test-sync.mjs', 'test-book-dialogs-design.mjs',
+  'test-quotes-kindle-design.mjs', 'test-supporting-page-variants.mjs', 'test-integrated-actions.mjs'];
+
+export function slowestFirst(scripts) {
+  const rank = ({ name }) => (SLOWEST.includes(name) ? SLOWEST.indexOf(name) : SLOWEST.length);
+  return [...scripts].sort((a, b) => rank(a) - rank(b));
+}
+
 function runOnce(file) {
   return new Promise(resolve => {
     let output = '';
@@ -68,6 +78,7 @@ async function main(argv) {
 
   async function runScript(script) {
     const file = path.join(dir, script.name);
+    const scriptStarted = Date.now();
     let result = await runOnce(file);
     let attempts = 1;
     while (!result.ok && attempts <= retries) {
@@ -76,7 +87,7 @@ async function main(argv) {
     }
     if (result.ok && attempts > 1) flaky.push(script.name);
     // Print each script's lines together, when it finishes.
-    let report = `${result.ok ? (attempts > 1 ? 'FLAKY' : 'PASS ') : 'FAIL '} ${script.name}`;
+    let report = `${result.ok ? (attempts > 1 ? 'FLAKY' : 'PASS ') : 'FAIL '} ${script.name} (${Math.round((Date.now() - scriptStarted) / 1000)}s)`;
     if (!result.ok) {
       failed.push(script.name);
       report += '\n' + result.output.trim().split('\n').slice(-25).map(line => `    ${line}`).join('\n');
@@ -84,7 +95,7 @@ async function main(argv) {
     console.log(report);
   }
 
-  const queue = [...scripts];
+  const queue = slowestFirst(scripts);
   const worker = async () => { while (queue.length) await runScript(queue.shift()); };
   await Promise.all(Array.from({ length: Math.min(jobs, scripts.length) }, worker));
 

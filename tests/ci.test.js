@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { classifyScript, selectScripts } from '../scripts/run-tests.mjs';
+import { SLOWEST, classifyScript, selectScripts, slowestFirst } from '../scripts/run-tests.mjs';
 
 const read = file => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
 
@@ -28,6 +28,13 @@ test('test scripts are split into a unit tier and a browser tier', () => {
   assert.deepEqual(selectScripts(scripts, 'unit').map(s => s.name), ['test-a.mjs']);
   assert.deepEqual(selectScripts(scripts, 'browser').map(s => s.name), ['test-b.mjs']);
   assert.equal(selectScripts(scripts, 'all').length, 2);
+});
+
+test('the slowest scripts start first, so none is left running alone at the end', async () => {
+  const scripts = ['test-a.mjs', SLOWEST[1], 'test-b.mjs', SLOWEST[0]].map(name => ({ name }));
+  assert.deepEqual(slowestFirst(scripts).map(s => s.name), [SLOWEST[0], SLOWEST[1], 'test-a.mjs', 'test-b.mjs']);
+  const files = await readdir(new URL('../scripts/', import.meta.url));
+  for (const name of SLOWEST) assert.ok(files.includes(name), `${name} is still a script`);
 });
 
 test('CI runs every test script, not a hand-picked few', async () => {
