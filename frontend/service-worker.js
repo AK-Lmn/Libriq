@@ -158,7 +158,9 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Runtime config (Firebase, App Check, API keys) must reflect the latest deploy.
-  if (isRuntimeConfig(url)) {
+  // So must the icon a phone or browser saves: an update waits for Reload, and until then this
+  // deploy's copy would put the old icon on the home screen, even after adding the app again.
+  if (isRuntimeConfig(url) || isInstallAsset(url)) {
     event.respondWith(networkFirst(request));
     return;
   }
@@ -172,6 +174,11 @@ function isRuntimeConfig(url) {
   return /\/js\/(config|version|version-classic)\.js$/.test(url.pathname);
 }
 
+// The manifest and the icons it and the page name. icon.svg is the logo inside the app.
+function isInstallAsset(url) {
+  return /\/(manifest\.json|assets\/icons\/(icon-\d+|maskable-icon-\d+|apple-touch-icon|favicon[^/]*)\.(png|svg))$/.test(url.pathname);
+}
+
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   try {
@@ -181,7 +188,8 @@ async function networkFirst(request) {
     }
     return response;
   } catch {
-    const cached = await cache.match(request);
+    // Precache keys have no ?v= query.
+    const cached = await cache.match(request) || await cache.match(request, { ignoreSearch: true });
     return cached || Response.error();
   }
 }

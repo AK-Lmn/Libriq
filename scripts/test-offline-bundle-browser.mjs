@@ -17,12 +17,13 @@ import { chromium } from 'playwright';
 const root = path.resolve('frontend');
 const PRODUCTION_PATH = new Set(['/js/boot.js', '/js/app.bundle.js', '/js/localConfigLoader.js', '/service-worker.js']);
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon' };
+const nextDeploy = new Map(); // path -> what a newer deploy serves there
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
   const file = path.resolve(root, `.${pathname === '/' ? '/index.html' : pathname}`);
   if (!file.startsWith(root)) return res.writeHead(403).end();
   try {
-    let content = await fs.readFile(file);
+    let content = nextDeploy.get(pathname) ?? await fs.readFile(file);
     if (PRODUCTION_PATH.has(pathname)) content = String(content).replaceAll('127.0.0.1', '127.0.0.0');
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'text/html' }).end(content);
   } catch { res.writeHead(404).end(); }
@@ -112,6 +113,16 @@ try {
   const before = coverRequests;
   assert.equal(await loadImage(OL), true, 'cover still shows offline');
   assert.equal(coverRequests, before, 'served from the covers cache');
+  // A phone adds the app with the icon the worker hands it. While a newer deploy waits for Reload,
+  // the icon and the manifest must be the website's, not this deploy's; the app's own files stay.
+  await context.setOffline(false);
+  const read = url => page.evaluate(url => fetch(url).then(res => res.text()), url);
+  const APP_ICONS = ['/manifest.json?v=9', '/assets/icons/icon-192.png?v=9', '/assets/icons/maskable-icon-512.png?v=9', '/assets/icons/apple-touch-icon.png?v=9', '/assets/icons/favicon.svg?v=9'];
+  for (const url of [...APP_ICONS, '/assets/icons/icon.svg', '/css/legal.css']) nextDeploy.set(url.split('?')[0], 'next deploy');
+  for (const url of APP_ICONS) assert.equal(await read(url), 'next deploy', `${url} comes from the website`);
+  for (const url of ['/assets/icons/icon.svg', '/css/legal.css']) assert.notEqual(await read(url), 'next deploy', `${url} stays with its deploy`);
+  await context.setOffline(true);
+  for (const url of APP_ICONS) assert.ok((await read(url.replace('v=9', 'v=10'))).length, `${url} still loads offline`);
   console.log('Offline bundle browser test passed');
 } finally {
   await browser.close();
