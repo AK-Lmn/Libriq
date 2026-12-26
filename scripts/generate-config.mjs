@@ -199,8 +199,6 @@ async function bundleCss() {
     'features/book-details.css',
     'features/book-dialogs.css',
     'features/quotes.css',
-    'features/kindle-import.css',
-    'features/goodreads-import.css',
     'features/support-dialogs.css',
     // Last, so the shared header and the room's colours win over older per-page rules.
     'components/page-header.css',

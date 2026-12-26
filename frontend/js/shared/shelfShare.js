@@ -18,7 +18,7 @@ function ensureModal(doc) {
     <div class="modal shelf-share-panel" tabindex="-1">
       <div class="modal-header">
         <h2 class="modal-title" id="shelfShareTitle">Share your shelf</h2>
-        <button class="modal-close" type="button" data-action="close-shelf-share" aria-label="Close">Close</button>
+        <button class="modal-close" type="button" data-action="close-shelf-share" aria-label="Close"><span class="home-icon home-icon--close" aria-hidden="true"></span></button>
       </div>
       <div class="modal-body">
         <div class="shelf-share-preview" id="shelfSharePreview" aria-busy="true"></div>

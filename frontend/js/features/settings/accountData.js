@@ -122,8 +122,6 @@ export async function openCloudRestorePreview() {
       ${_buildRestoreSummaryMarkup('Cloud backup', cloudSummary, [
         ['Backup version', docData.backupVersion ?? 'Unknown'],
         ['App version', docData.appVersion ?? docData.version ?? 'Unknown'],
-        ['Schema', docData.schemaVersion ?? 'Unknown'],
-        ['Device ID', docData.deviceId ?? 'Unknown'],
       ])}
       ${cloudIsOlder ? `<section class="whats-new-item"><div class="whats-new-item-title">Warning</div><p>This cloud backup may be older than your current library.</p></section>` : ''}
     </div>
@@ -189,8 +187,6 @@ export async function openCloudMergePreview() {
       ${_buildRestoreSummaryMarkup('Cloud backup', cloudSummary, [
         ['Backup version', docData.backupVersion ?? 'Unknown'],
         ['App version', docData.appVersion ?? docData.version ?? 'Unknown'],
-        ['Schema', docData.schemaVersion ?? 'Unknown'],
-        ['Device ID', docData.deviceId ?? 'Unknown'],
       ])}
       <section class="whats-new-item">
         <div class="whats-new-item-title">Merge result preview</div>

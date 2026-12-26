@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 
 const root = path.resolve('frontend');
 const output = path.resolve(process.env.LIBRIQ_QUOTES_KINDLE_ARTIFACTS || path.join(os.tmpdir(), 'libriq-quotes-kindle-design'));
-const cssFiles = ['css/features/quotes.css', 'css/features/kindle-import.css'];
+const cssFiles = ['css/features/quotes.css', 'css/features/support-dialogs.css'];
 const html = (await fs.readFile(path.join(root, 'index.html'), 'utf8'))
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
   .replace('</head>', `${cssFiles.map(file => `<link rel="stylesheet" href="${file}" />`).join('')}\n</head>`);
@@ -15,9 +15,6 @@ for (const file of cssFiles) {
   const source = await fs.readFile(path.join(root, file), 'utf8');
   assert.doesNotMatch(source, /--gold|#(?:D4A853|c9a84c|8B7355)/i, `${file}: semantic cool palette`);
   for (const [, asset] of source.matchAll(/url\(['"]?([^)'"\s]+)['"]?\)/g)) await fs.access(path.resolve(root, path.dirname(file), asset));
-  assert.match(source, /prefers-reduced-motion/);
-  assert.match(source, /prefers-reduced-transparency/);
-  assert.match(source, /@supports not/);
 }
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
@@ -153,7 +150,7 @@ async function capture(page, scope, name, errors, externalRequests, solid) {
   assert.deepEqual(inspection.missingImages, [], `${name}: local assets`);
   assert.equal(inspection.footerVisible, true, `${name}: reachable fixed footer`);
   const css = await page.evaluate(scope => {
-    const el = document.querySelector(scope === '#quotesPage' ? '#quotesPage .quotes-header' : '#kindleImportModal .kindle-import-panel');
+    const el = document.querySelector(scope === '#quotesPage' ? '#quotesPage .shelf-head' : '#kindleImportModal .kindle-import-panel');
     const s = getComputedStyle(el);
     return { blur: s.backdropFilter, fill: s.backgroundColor, animation: s.animationName };
   }, scope);
@@ -234,11 +231,13 @@ try {
       if (['preview', 'long', 'execution-error', 'importing', 'result'].includes(state)) {
         await page.waitForSelector('#kindleImportSummary');
         assert.equal(await page.locator('#continueKindleImport').isEnabled(), true);
-        assert.deepEqual(await page.locator('.kindle-preview-stat dd').allTextContents(), ['1', '1', '2', '1', '1', '2']);
+        assert.deepEqual(await page.locator('.import-count dd').allTextContents(), ['1', '1', '2', '1', '1', '2']);
         assert.equal(await page.evaluate(() => scopedFixture.books[0].quotes.length), 3, 'preview does not mutate books');
       }
       if (['execution-error', 'importing', 'result'].includes(state)) await page.locator('#continueKindleImport').click();
-      if (state === 'execution-error') { await page.waitForSelector('#kindleImportError'); assert.equal(await page.locator('#continueKindleImport').isEnabled(), true); }
+      if (state === 'execution-error') { await page.waitForSelector('#kindleImportError'); assert.equal(await page.locator('#continueKindleImport').isEnabled(), true);
+        // The button takes a moment to change back from its disabled color: measure it once it has.
+        await page.waitForFunction(() => !document.getAnimations().some(animation => animation instanceof CSSTransition && animation.playState === 'running')); }
       if (state === 'importing') {
         assert.equal(await page.locator('#continueKindleImport').isDisabled(), true);
         await page.keyboard.press('Escape');

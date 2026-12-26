@@ -44,31 +44,22 @@ export function createKindleImportPage({
     modal.innerHTML = `
       <div class="modal modal--centered kindle-import-panel" tabindex="-1">
         <div class="modal-header">
-          <div class="kindle-import-heading">
-            <span class="kindle-import-eyebrow"><i class="ph ph-book-open" aria-hidden="true"></i> From your Kindle</span>
-            <h2 class="modal-title" id="kindleImportTitle">Import Kindle Clippings</h2>
-            <p class="kindle-import-subtitle" id="kindleImportDescription">Choose My Clippings.txt to build a read-only import preview.</p>
-          </div>
-          <button class="modal-close" type="button" aria-label="Close Kindle import" data-action="cancel-kindle-import">
-            <i class="ph ph-x" aria-hidden="true"></i>
-          </button>
+          <h2 class="modal-title" id="kindleImportTitle">Import from Kindle</h2>
+          <button class="modal-close" type="button" aria-label="Close Kindle import" data-action="cancel-kindle-import"><span class="home-icon home-icon--close" aria-hidden="true"></span></button>
         </div>
         <div class="modal-body">
-          <ol class="kindle-import-steps" aria-label="Import steps"><li><span>01</span> Choose file</li><li><span>02</span> Review preview</li><li><span>03</span> Import</li></ol>
-          <div class="kindle-import-file">
-            <div class="kindle-import-file-icon"><i class="ph ph-file-text" aria-hidden="true"></i></div>
-            <div class="kindle-import-file-fields">
-              <label class="form-label" for="kindleClippingsInput">My Clippings.txt</label>
-              <p id="kindleFileHint">Connect your Kindle by USB, then choose the text file from its documents folder.</p>
-              <input class="form-input" id="kindleClippingsInput" type="file" accept=".txt,text/plain" aria-describedby="kindleFileHint" data-action="select-kindle-file" />
-            </div>
+          <p class="import-lead" id="kindleImportDescription">Bring over your highlights and notes. You see everything before it is added.</p>
+          <div class="import-file">
+            <label for="kindleClippingsInput">My Clippings.txt</label>
+            <p class="import-hint" id="kindleFileHint">Connect your Kindle by USB, then choose the text file in its documents folder.</p>
+            <input id="kindleClippingsInput" type="file" accept=".txt,text/plain" aria-describedby="kindleFileHint" data-action="select-kindle-file" />
           </div>
           <div id="kindleImportPreview" aria-live="polite" aria-atomic="true"></div>
-          <p class="kindle-import-privacy"><i class="ph ph-lock-simple" aria-hidden="true"></i> Your clippings stay in your private library. No Kindle account connection is needed.</p>
+          <p class="import-privacy">The file is read on this device. No Amazon account is needed.</p>
         </div>
         <div class="modal-footer kindle-import-footer">
           <button class="btn btn-secondary" type="button" data-action="cancel-kindle-import">Cancel</button>
-          <button class="btn btn-primary" id="continueKindleImport" type="button" data-action="continue-kindle-import" disabled>Continue Import</button>
+          <button class="btn btn-primary" id="continueKindleImport" type="button" data-action="continue-kindle-import" disabled>Import</button>
         </div>
       </div>`;
   }
@@ -147,7 +138,7 @@ export function createKindleImportPage({
       return;
     }
     setState('reading');
-    renderMessage('Reading your clippings…', 'Building a read-only preview. Nothing has been imported.', 'processing', 'ph-hourglass');
+    renderMessage('Reading your clippings…', 'Building a read-only preview. Nothing has been imported.', 'processing');
     try {
       const text = await file.text();
       if (request !== revision) return;
@@ -195,14 +186,14 @@ export function createKindleImportPage({
       importing = true;
       setContinueEnabled(false);
       setState('importing');
-      renderMessage('Importing your clippings…', 'Adding books and quotes to your library. Please keep this window open.', 'processing', 'ph-hourglass');
+      renderMessage('Importing your clippings…', 'Adding books and quotes to your library. Please keep this window open.', 'processing');
       getDocument()?.getElementById?.('kindleImportModal')?.querySelector?.('.kindle-import-panel')?.focus?.();
       try {
         const result = await actions.continueImport?.(detail);
         if (request !== revision) return;
         importing = false;
         if (result !== false) {
-          renderMessage('Import complete', 'Your clippings have been added to your private library.', 'complete', 'ph-check-circle');
+          renderMessage('Import complete', 'Your clippings have been added to your private library.', 'complete');
           close();
         } else renderExecutionError();
       } catch (error) {
@@ -227,26 +218,26 @@ export function createKindleImportPage({
     ];
     setState('preview');
     preview.innerHTML = `
-      <div class="kindle-preview-summary" id="kindleImportSummary">
-        <div class="kindle-preview-heading"><h3>Import Preview</h3><span><i class="ph ph-eye" aria-hidden="true"></i> Read-only</span></div>
-        <p class="kindle-preview-filename">${escapeHtml(file?.name || 'My Clippings.txt')}</p>
-        <dl class="kindle-preview-counts">
-          ${values.map(([id, label, value]) => `<div class="kindle-preview-stat"><dt>${label}</dt><dd id="${id}">${Number(value) || 0}</dd></div>`).join('')}
+      <div class="import-preview" id="kindleImportSummary">
+        <h3>Ready to import</h3>
+        <p class="import-filename">${escapeHtml(file?.name || 'My Clippings.txt')}</p>
+        <dl class="import-counts">
+          ${values.map(([id, label, value]) => `<div class="import-count"><dt>${label}</dt><dd id="${id}">${Number(value) || 0}</dd></div>`).join('')}
         </dl>
-        <p class="kindle-preview-explanation">Nothing has changed yet. Continue Import adds the planned books and quotes; duplicate quotes are skipped.</p>
+        <p class="import-explanation">Nothing has changed yet. Quotes you already have are skipped.</p>
       </div>`;
   }
 
   function renderInitial() {
-    renderMessage('Preview before you import', 'Choose your clippings file to see matched books, new books, highlights and notes. Nothing changes until you continue.', 'initial', 'ph-eye');
+    const preview = getDocument()?.getElementById?.('kindleImportPreview');
+    if (preview) preview.innerHTML = '';
   }
 
   function renderExecutionError() {
     renderPreview(previewResult);
     const preview = getDocument()?.getElementById?.('kindleImportPreview');
     if (preview) preview.innerHTML = `
-      <div class="kindle-import-message kindle-import-message--error" id="kindleImportError" role="alert">
-        <i class="ph ph-warning-circle" aria-hidden="true"></i>
+      <div class="import-message import-message--error" id="kindleImportError" role="alert">
         <div><h3>Could not complete the import</h3><p>Some changes may already have been applied. Check your library before retrying this import.</p></div>
       </div>${preview.innerHTML}`;
     setState('error');
@@ -261,25 +252,24 @@ export function createKindleImportPage({
     if (input) input.disabled = importing;
     modal?.querySelectorAll?.('[data-action="cancel-kindle-import"]').forEach(button => { button.disabled = importing; });
     const button = getDocument()?.getElementById?.('continueKindleImport');
-    if (button) button.textContent = importing ? 'Importing…' : 'Continue Import';
+    if (button) button.textContent = importing ? 'Importing…' : 'Import';
   }
 
   function renderEmpty() {
     setState('empty');
-    renderMessage('No clippings found', 'The selected file is empty. Choose a populated My Clippings.txt file.', 'empty', 'ph-file-text');
+    renderMessage('No clippings found', 'The selected file is empty. Choose a populated My Clippings.txt file.', 'empty');
   }
 
   function renderError() {
     setState('error');
-    renderMessage('Could not read this clippings file', 'Choose a valid My Clippings.txt file and try again.', 'error', 'ph-warning-circle');
+    renderMessage('Could not read this clippings file', 'Choose a valid My Clippings.txt file and try again.', 'error');
   }
 
-  function renderMessage(title, body, state, icon) {
+  function renderMessage(title, body, state) {
     const preview = getDocument()?.getElementById?.('kindleImportPreview');
     if (!preview) return;
     preview.innerHTML = `
-      <div class="kindle-import-message kindle-import-message--${state}" id="${state === 'error' || state === 'empty' ? 'kindleImportError' : 'kindleImportStatus'}" ${state === 'error' ? 'role="alert"' : ''}>
-        <i class="ph ${icon}" aria-hidden="true"></i>
+      <div class="import-message import-message--${state}" id="${state === 'error' || state === 'empty' ? 'kindleImportError' : 'kindleImportStatus'}" ${state === 'error' ? 'role="alert"' : ''}>
         <div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(body)}</p></div>
         </div>
       `;

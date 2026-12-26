@@ -113,8 +113,10 @@ try {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForLoadState('networkidle');
       const rootSelector = `#${feature}Page`;
+      // Every drawer pulled out, every question open: all of the page is checked.
+      await page.evaluate(() => document.querySelectorAll('#settingsPage .drawer, #helpPage details').forEach(el => { el.open = true; }));
       const geometry = await page.locator(rootSelector).evaluate((root, feature) => {
-        const surface = root.querySelector(feature === 'settings' ? '.settings-panel' : '.help-section');
+        const surface = root.querySelector('.sheet');
         return {
           scroll: document.documentElement.scrollWidth, width: document.documentElement.clientWidth,
           content: root.getBoundingClientRect().toJSON(),
@@ -180,8 +182,8 @@ try {
       await page.screenshot({ path: path.join(output, `${name}.png`), fullPage: true });
       if (width < 768) {
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-        const footerClear = await page.locator(rootSelector).evaluate(root => (root.querySelector('footer') || root.lastElementChild).getBoundingClientRect().bottom <= document.querySelector('.mobile-bottom-nav').getBoundingClientRect().top);
-        assert.ok(footerClear, `${name}: footer clear of sticky navigation`);
+        const footerClear = await page.locator(rootSelector).evaluate(root => root.querySelector('.chest, .help-sheet').getBoundingClientRect().bottom <= document.querySelector('.mobile-bottom-nav').getBoundingClientRect().top);
+        assert.ok(footerClear, `${name}: the end of the page clears the bottom menu`);
       }
       if (state === 'ready') {
         if (feature === 'settings') {
@@ -199,14 +201,13 @@ try {
           assert.deepEqual(await page.evaluate(() => window.savedProfile), { name: 'Updated Fixture', bio: 'Updated fixture biography' });
           assert.deepEqual(await page.locator(rootSelector).evaluate(root => window.fixtureContrast(root)), [], `${name}: expanded profile editor contrast`);
         } else {
-          const section = page.locator('#help-section-1');
-          await section.locator(':scope > summary').click();
-          assert.equal(await section.getAttribute('open'), null);
-          await section.locator(':scope > summary').click();
-          assert.notEqual(await section.getAttribute('open'), null);
-          await page.locator('[data-action="open-search"]').first().click();
-          await page.locator('[data-action="open-library"]').last().click();
-          assert.deepEqual(await page.evaluate(() => window.fixtureCalls), ['search', 'library']);
+          const question = page.locator('.help-question').first();
+          await question.locator('summary').click();
+          assert.equal(await question.getAttribute('open'), null);
+          await question.locator('summary').click();
+          assert.notEqual(await question.getAttribute('open'), null);
+          await page.locator('#helpPage [data-action="open-settings"]').click();
+          assert.deepEqual(await page.evaluate(() => window.fixtureCalls), ['settings']);
         }
       }
       results.push({ name, geometry, contrast: 'all visible normal text >=4.5:1', errors });

@@ -24,7 +24,12 @@ try {
     window.LibriqE2E.enableAccountMode();
     window.LibriqSyncBeta.setEnabled(false);
   }, uid);
-  const openSettings = () => page.evaluate(() => window.LibriqNavigation.goTo('settings'));
+  const openSettings = async () => {
+    await page.evaluate(() => window.LibriqNavigation.goTo('settings'));
+    const account = page.locator('[data-drawer="account"]');
+    await account.waitFor();
+    if (!(await account.evaluate(drawer => drawer.open))) await account.locator('summary').first().click();
+  };
   const toggle = () => page.locator('[data-action="toggle-weekly-digest"]');
   const saved = () => page.evaluate(() => window.LibriqFirebase.readEmailPrefs());
 
@@ -34,7 +39,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('[data-action="toggle-weekly-digest"]')?.disabled);
   assert.match(await toggle().innerText(), /Turn on weekly email/, 'off by default');
   assert.equal((await saved()).weeklyDigest, false, 'nothing is saved until the reader chooses');
-  assert.match(await page.locator('.settings-account-digest-row').innerText(), /reader-a@example\.test/, 'names the address');
+  assert.match(await page.locator('.sheet-row--digest').innerText(), /reader-a@example\.test/, 'names the address');
 
   await toggle().click();
   await page.waitForFunction(() => /Turn off weekly email/.test(document.querySelector('[data-action="toggle-weekly-digest"]')?.textContent || ''));

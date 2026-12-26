@@ -22,7 +22,7 @@ test('theme toggle has a stable name that matches its visible text', async () =>
 });
 
 test('change-email input has an accessible name', async () => {
-  const source = await read('frontend/js/features/settings/settingsPage.js');
+  const source = await read('frontend/js/features/settings/settingsView.js');
   assert.match(source, /id="changeEmailInput"[^>]*aria-label="New email address"/);
 });
 

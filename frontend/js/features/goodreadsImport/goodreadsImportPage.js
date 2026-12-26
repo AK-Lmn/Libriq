@@ -2,6 +2,8 @@ import { escapeHtml } from '../../shared/escapeHtml.js';
 import { AccessibleDialog } from '../../components/ui/dialog.js';
 import { MAX_IMPORT_FILE_BYTES } from '../../services/importExportService.js';
 
+const SHELF_NAMES = { reading: 'Reading', wishlist: 'Want to read', finished: 'Finished', abandoned: 'Did not finish' };
+
 export function createGoodreadsImportPage({
   parseCsv,
   buildImportPlan,
@@ -43,31 +45,22 @@ export function createGoodreadsImportPage({
     modal.innerHTML = `
       <div class="modal modal--centered goodreads-import-panel" tabindex="-1">
         <div class="modal-header">
-          <div class="goodreads-import-heading">
-            <span class="goodreads-import-eyebrow"><i class="ph ph-books" aria-hidden="true"></i> From Goodreads</span>
-            <h2 class="modal-title" id="goodreadsImportTitle">Import Goodreads Library</h2>
-            <p class="goodreads-import-subtitle" id="goodreadsImportDescription">Upload your goodreads_library_export.csv to review your books before importing.</p>
-          </div>
-          <button class="modal-close" type="button" aria-label="Close Goodreads import" data-action="cancel-goodreads-import">
-            <i class="ph ph-x" aria-hidden="true"></i>
-          </button>
+          <h2 class="modal-title" id="goodreadsImportTitle">Import from Goodreads</h2>
+          <button class="modal-close" type="button" aria-label="Close Goodreads import" data-action="cancel-goodreads-import"><span class="home-icon home-icon--close" aria-hidden="true"></span></button>
         </div>
         <div class="modal-body">
-          <ol class="goodreads-import-steps" aria-label="Import steps"><li><span>01</span> Choose CSV</li><li><span>02</span> Review preview</li><li><span>03</span> Import</li></ol>
-          <div class="goodreads-import-file">
-            <div class="goodreads-import-file-icon"><i class="ph ph-file-csv" aria-hidden="true"></i></div>
-            <div class="goodreads-import-file-fields">
-              <label class="form-label" for="goodreadsCsvInput">goodreads_library_export.csv</label>
-              <p id="goodreadsFileHint">In Goodreads, go to My Books &gt; Import and export &gt; Export Library, then select the downloaded CSV file.</p>
-              <input class="form-input" id="goodreadsCsvInput" type="file" accept=".csv,text/csv,text/comma-separated-values" aria-describedby="goodreadsFileHint" data-action="select-goodreads-file" />
-            </div>
+          <p class="import-lead" id="goodreadsImportDescription">Bring over your books, ratings and dates. You see everything before it is added.</p>
+          <div class="import-file">
+            <label for="goodreadsCsvInput">goodreads_library_export.csv</label>
+            <p class="import-hint" id="goodreadsFileHint">In Goodreads, go to My Books, then Import and export, then Export Library. Choose the file it gives you.</p>
+            <input id="goodreadsCsvInput" type="file" accept=".csv,text/csv,text/comma-separated-values" aria-describedby="goodreadsFileHint" data-action="select-goodreads-file" />
           </div>
           <div id="goodreadsImportPreview" aria-live="polite" aria-atomic="true"></div>
-          <p class="goodreads-import-privacy"><i class="ph ph-lock-simple" aria-hidden="true"></i> Your library stays completely private on this device and your LibriQ account. No external connection is made.</p>
+          <p class="import-privacy">The file is read on this device. Nothing is sent to Goodreads.</p>
         </div>
         <div class="modal-footer goodreads-import-footer">
           <button class="btn btn-secondary" type="button" data-action="cancel-goodreads-import">Cancel</button>
-          <button class="btn btn-primary" id="continueGoodreadsImport" type="button" data-action="continue-goodreads-import" disabled>Continue Import</button>
+          <button class="btn btn-primary" id="continueGoodreadsImport" type="button" data-action="continue-goodreads-import" disabled>Import</button>
         </div>
       </div>`;
   }
@@ -146,7 +139,7 @@ export function createGoodreadsImportPage({
       return;
     }
     setState('reading');
-    renderMessage('Reading your Goodreads export…', 'Parsing books, ratings, shelves and reading dates. Nothing has been imported yet.', 'processing', 'ph-hourglass');
+    renderMessage('Reading your Goodreads export…', 'Parsing books, ratings, shelves and reading dates. Nothing has been imported yet.', 'processing');
     try {
       const text = await file.text();
       if (request !== revision) return;
@@ -192,7 +185,7 @@ export function createGoodreadsImportPage({
       importing = true;
       setContinueEnabled(false);
       setState('importing');
-      renderMessage('Importing your Goodreads library…', 'Adding books, ratings and dates to your library. Please keep this window open.', 'processing', 'ph-hourglass');
+      renderMessage('Importing your Goodreads library…', 'Adding books, ratings and dates to your library. Please keep this window open.', 'processing');
       getDocument()?.getElementById?.('goodreadsImportModal')?.querySelector?.('.goodreads-import-panel')?.focus?.();
       try {
         let result;
@@ -204,7 +197,7 @@ export function createGoodreadsImportPage({
         if (request !== revision) return;
         importing = false;
         if (result !== false) {
-          renderMessage('Import complete', 'Your Goodreads books have been added to your private library.', 'complete', 'ph-check-circle');
+          renderMessage('Import complete', 'Your Goodreads books have been added to your private library.', 'complete');
           close();
         } else {
           renderExecutionError();
@@ -238,40 +231,28 @@ export function createGoodreadsImportPage({
 
     setState('preview');
     preview.innerHTML = `
-      <div class="goodreads-preview-summary" id="goodreadsImportSummary">
-        <div class="goodreads-preview-heading">
-          <h3>Import Preview</h3>
-          <span><i class="ph ph-eye" aria-hidden="true"></i> ${escapeHtml(totals.total)} books found</span>
-        </div>
-        <p class="goodreads-preview-filename">${escapeHtml(file?.name || 'goodreads_library_export.csv')}</p>
-        <dl class="goodreads-preview-counts">
+      <div class="import-preview" id="goodreadsImportSummary">
+        <h3>${escapeHtml(totals.total)} books found</h3>
+        <p class="import-filename">${escapeHtml(file?.name || 'goodreads_library_export.csv')}</p>
+        <dl class="import-counts">
           ${stats.map(([id, label, value]) => `
-            <div class="goodreads-preview-stat">
+            <div class="import-count">
               <dt>${label}</dt>
               <dd id="${id}">${Number(value) || 0}</dd>
             </div>
           `).join('')}
         </dl>
         ${sampleBooks.length > 0 ? `
-          <div class="goodreads-preview-samples">
-            <h4>Sample titles:</h4>
-            <ul>
-              ${sampleBooks.map(b => `
-                <li>
-                  <span class="sample-title">${escapeHtml(b.title)}</span>
-                  <span class="sample-author">by ${escapeHtml(b.author)}</span>
-                  <span class="sample-badge sample-badge--${escapeHtml(b.status)}">${escapeHtml(b.status)}</span>
-                </li>
-              `).join('')}
-            </ul>
-          </div>
+          <h4>Some of them</h4>
+          <ul class="import-samples">${sampleBooks.map(b => `<li><span>${escapeHtml(b.title)} by ${escapeHtml(b.author)}</span><span>${SHELF_NAMES[b.status] || ''}</span></li>`).join('')}</ul>
         ` : ''}
-        <p class="goodreads-preview-explanation">Nothing has changed yet. Continue Import creates new books and enriches ratings and notes on existing books without creating duplicate entries.</p>
+        <p class="import-explanation">Nothing has changed yet. Books you already have get their rating and notes, not a second copy.</p>
       </div>`;
   }
 
   function renderInitial() {
-    renderMessage('Preview before you import', 'Choose your Goodreads export CSV to see books, shelves, ratings and dates. Nothing changes until you confirm.', 'initial', 'ph-eye');
+    const preview = getDocument()?.getElementById?.('goodreadsImportPreview');
+    if (preview) preview.innerHTML = '';
   }
 
   function renderExecutionError() {
@@ -279,8 +260,7 @@ export function createGoodreadsImportPage({
     const preview = getDocument()?.getElementById?.('goodreadsImportPreview');
     if (preview) {
       preview.innerHTML = `
-        <div class="goodreads-import-message goodreads-import-message--error" id="goodreadsImportError" role="alert">
-          <i class="ph ph-warning-circle" aria-hidden="true"></i>
+        <div class="import-message import-message--error" id="goodreadsImportError" role="alert">
           <div><h3>Could not complete the import</h3><p>Some books may already have been added. Check your library before retrying.</p></div>
         </div>${preview.innerHTML}`;
     }
@@ -296,25 +276,24 @@ export function createGoodreadsImportPage({
     if (input) input.disabled = importing;
     modal?.querySelectorAll?.('[data-action="cancel-goodreads-import"]').forEach(button => { button.disabled = importing; });
     const button = getDocument()?.getElementById?.('continueGoodreadsImport');
-    if (button) button.textContent = importing ? 'Importing…' : 'Continue Import';
+    if (button) button.textContent = importing ? 'Importing…' : 'Import';
   }
 
   function renderEmpty() {
     setState('empty');
-    renderMessage('No books found', 'The selected file is empty. Choose a populated goodreads_library_export.csv file.', 'empty', 'ph-file-csv');
+    renderMessage('No books found', 'The selected file is empty. Choose a populated goodreads_library_export.csv file.', 'empty');
   }
 
   function renderError(description = 'Choose a valid Goodreads export CSV and try again.') {
     setState('error');
-    renderMessage('Could not read this Goodreads CSV', description, 'error', 'ph-warning-circle');
+    renderMessage('Could not read this Goodreads CSV', description, 'error');
   }
 
-  function renderMessage(title, body, state, icon) {
+  function renderMessage(title, body, state) {
     const preview = getDocument()?.getElementById?.('goodreadsImportPreview');
     if (!preview) return;
     preview.innerHTML = `
-      <div class="goodreads-import-message goodreads-import-message--${state}" id="${state === 'error' || state === 'empty' ? 'goodreadsImportError' : 'goodreadsImportStatus'}" ${state === 'error' ? 'role="alert"' : ''}>
-        <i class="ph ${icon}" aria-hidden="true"></i>
+      <div class="import-message import-message--${state}" id="${state === 'error' || state === 'empty' ? 'goodreadsImportError' : 'goodreadsImportStatus'}" ${state === 'error' ? 'role="alert"' : ''}>
         <div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(body)}</p></div>
       </div>`;
   }

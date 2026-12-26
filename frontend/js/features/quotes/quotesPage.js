@@ -1,4 +1,4 @@
-import { pageHeader } from '../../shared/pageHeader.js';
+// Quotes: every line you kept, on slips of paper beside the book it came from.
 export function aggregateLibraryQuotes(books) {
   const aggregated = [];
   for (const book of Array.isArray(books) ? books : []) {
@@ -56,31 +56,27 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
     const main = root || pageDocument?.getElementById?.('mainContent');
     if (!main) return;
     const quotes = getQuotes();
+    // Only the kinds you have are worth choosing between.
+    const kinds = KINDS.map(([value, label]) => [value, label, filterLibraryQuotes(quotes, { filter: value }).length]).filter(([, , count]) => count);
+    if (!kinds.some(([value]) => value === filter)) filter = 'all';
+    const search = quotes.length > 2;
+    if (!search) query = '';
     main.innerHTML = `
-      <div class="page" id="quotesPage">
-        ${pageHeader({
-          title: 'Quotes',
-          subtitle: 'Passages you have saved from your books.',
-          aside: `<div class="quotes-total"><i class="ph ph-quotes" aria-hidden="true"></i><span><strong>${quotes.length}</strong><span>saved quote${quotes.length !== 1 ? 's' : ''}</span></span></div>`,
-          className: 'quotes-header',
-          headingClass: 'quotes-heading',
-        })}
-        <div class="quotes-tools">
-          <label class="quotes-search-label" for="quotesSearchInput">Find a saved passage</label>
-          <div class="quotes-search-wrap">
-            <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
-            <input type="search" id="quotesSearchInput" class="quotes-search-input" placeholder="Search quotes and notes" value="${utils.sanitize(query)}" autocomplete="off" spellcheck="false" />
-            <button type="button" class="quotes-search-clear" data-action="clear-quotes-search" aria-label="Clear quote search" ${query ? '' : 'hidden'}><i class="ph ph-x" aria-hidden="true"></i></button>
-          </div>
+      <div class="page bookcase quotes-page" id="quotesPage">
+        <header class="shelf-head">
+          <button class="shelf-back quotes-back" type="button" data-action="open-library" aria-label="Back to the Library"><span class="home-icon home-icon--chevron" aria-hidden="true"></span></button>
+          <div class="shelf-heading"><h1 class="shelf-title">Quotes</h1>${quotes.length ? `<span class="shelf-total">${quotes.length} saved</span>` : ''}</div>
+        </header>
+        <div class="quotes-room">
+          ${search ? `<div class="room-search" role="search">
+            <span class="home-icon home-icon--search" aria-hidden="true"></span>
+            <input type="search" id="quotesSearchInput" aria-label="Search quotes and notes" placeholder="Search quotes and notes" value="${utils.sanitize(query)}" autocomplete="off" spellcheck="false" />
+            <button type="button" data-action="clear-quotes-search" aria-label="Clear search" ${query ? '' : 'hidden'}><span class="home-icon home-icon--close" aria-hidden="true"></span></button>
+          </div>` : ''}
+          ${kinds.length > 2 ? `<div class="quotes-kinds" id="quotesFilters" role="group" aria-label="Show">${kinds.map(([value, label, count]) => `<button type="button" aria-pressed="${value === filter}" data-action="filter-quotes" data-filter="${value}">${label} <span>${count}</span></button>`).join('')}</div>` : ''}
+          <p class="room-said" id="quotesResultsStatus" role="status"></p>
+          <div class="quotes-list" id="quotesLibraryList"></div>
         </div>
-        <div class="quotes-filters" id="quotesFilters" role="group" aria-label="Quote source">
-          ${buildFilter('all', 'All', filter, quotes.length)}
-          ${buildFilter('manual', 'Manual', filter, filterLibraryQuotes(quotes, { filter: 'manual' }).length)}
-          ${buildFilter('kindle-highlights', 'Kindle Highlights', filter, filterLibraryQuotes(quotes, { filter: 'kindle-highlights' }).length)}
-          ${buildFilter('kindle-notes', 'Kindle Notes', filter, filterLibraryQuotes(quotes, { filter: 'kindle-notes' }).length)}
-        </div>
-        <p class="quotes-results-status" id="quotesResultsStatus" role="status" aria-live="polite" aria-atomic="true"></p>
-        <div class="quotes-list" id="quotesLibraryList"></div>
       </div>`;
     bindEvents(main);
     renderResults(quotes);
@@ -89,18 +85,16 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
   function renderResults(quotes = getQuotes()) {
     const list = getDocument()?.getElementById?.('quotesLibraryList');
     if (!list) return;
-    const filtered = filterLibraryQuotes(quotes, { query, filter });
+    const found = filterLibraryQuotes(quotes, { query, filter });
     const status = getDocument()?.getElementById?.('quotesResultsStatus');
-    if (status) status.textContent = `${filtered.length} of ${quotes.length} saved quotes${query || filter !== 'all' ? ' match your search and filters' : ''}`;
+    if (status) status.textContent = !quotes.length || (!query && filter === 'all') ? '' : found.length ? `${found.length} of ${quotes.length} quotes` : 'No quotes match. Try another word.';
     if (!quotes.length) {
-      list.innerHTML = buildEmpty('No saved quotes yet', 'Quotes and Kindle clippings saved to books will appear here.');
+      list.innerHTML = EMPTY;
       return;
     }
-    if (!filtered.length) {
-      list.innerHTML = buildEmpty('No matching quotes', 'Try another search or filter.');
-      return;
-    }
-    list.innerHTML = filtered.map(quote => buildQuoteCard(quote, utils)).join('');
+    const books = new Map();
+    for (const quote of found) books.set(quote.bookId, [...(books.get(quote.bookId) || []), quote]);
+    list.innerHTML = [...books].map(([id, kept]) => buildBook(storage.getBookById?.(id), kept, utils)).join('');
   }
 
   function bindEvents(main) {
@@ -118,10 +112,7 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
       if (!trigger) return;
       if (trigger.dataset.action === 'filter-quotes') {
         filter = trigger.dataset.filter || 'all';
-        main.querySelectorAll?.('#quotesFilters .chip').forEach(chip => {
-          chip.classList.toggle('active', chip === trigger);
-          chip.setAttribute?.('aria-pressed', String(chip === trigger));
-        });
+        main.querySelectorAll?.('#quotesFilters button').forEach(kind => kind.setAttribute?.('aria-pressed', String(kind === trigger)));
         renderResults();
       } else if (trigger.dataset.action === 'clear-quotes-search') {
         query = '';
@@ -130,6 +121,10 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
         trigger.hidden = true;
         renderResults();
         input?.focus?.();
+      } else if (trigger.dataset.action === 'open-library') {
+        actions.navigate?.('library');
+      } else if (trigger.dataset.action === 'open-kindle-import') {
+        actions.openKindleImport?.();
       } else if (trigger.dataset.action === 'open-quote-book') {
         actions.showBookDetails?.(trigger.dataset.bookId);
       } else if (['copy-quote', 'copy-quote-citation', 'export-quote-markdown'].includes(trigger.dataset.action)) {
@@ -150,14 +145,14 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
         utils.toast?.('Quote copied', 'success');
       } else if (action === 'copy-quote-citation') {
         await getClipboardAdapter(clipboard).writeText(formatQuoteCitation(quote));
-        utils.toast?.('Quote citation copied', 'success');
+        utils.toast?.('Quote copied with its source', 'success');
       } else {
         const markdown = formatQuoteMarkdown(quote);
         await (downloadMarkdown || downloadMarkdownFile)({ filename: buildQuoteFilename(quote), text: markdown });
-        utils.toast?.('Quote exported as Markdown', 'success');
+        utils.toast?.('Quote saved as a file', 'success');
       }
     } catch (error) {
-      utils.toast?.(action === 'export-quote-markdown' ? 'Could not export quote' : 'Could not copy quote', 'error');
+      utils.toast?.(action === 'export-quote-markdown' ? 'Could not save the file' : 'Could not copy quote', 'error');
       actions.quoteActionError?.(error, action, quote);
     }
   }
@@ -165,31 +160,44 @@ export function createQuotesPage({ storage, utils, actions = {}, clipboard, down
   return render;
 }
 
-function buildFilter(value, label, active, count) {
-  return `<button type="button" class="chip${value === active ? ' active' : ''}" aria-pressed="${value === active}" data-action="filter-quotes" data-filter="${value}">${label}<span class="quotes-filter-count">${count}</span></button>`;
+const KINDS = [['all', 'All'], ['manual', 'Typed by you'], ['kindle-highlights', 'Kindle highlights'], ['kindle-notes', 'Kindle notes']];
+
+const EMPTY = `
+            <div class="sheet quotes-empty">
+              <h2>Keep the lines you love</h2>
+              <p>Open a book you are reading and choose Add a quote. Every line you keep is here, beside its book.</p>
+              <div class="sheet-buttons"><button class="sheet-btn" type="button" data-action="open-library">Open your library</button><button class="sheet-btn sheet-btn--quiet" type="button" data-action="open-kindle-import">Bring Kindle highlights</button></div>
+            </div>`;
+
+function buildBook(book, quotes, utils) {
+  const esc = utils.sanitize;
+  const [{ bookId, bookTitle, bookAuthor }] = quotes;
+  const cover = book && utils.buildCover?.(book, 'cover-md', { threeD: true });
+  return `
+            <section class="quotes-book">
+              <button class="quotes-source" type="button" data-action="open-quote-book" data-book-id="${esc(bookId)}" aria-label="Details for ${esc(bookTitle)}">
+                ${cover ? `<span class="shelf-book">${cover}</span>` : ''}<span class="quotes-named"><span role="heading" aria-level="2">${esc(bookTitle)}</span><span>${esc(bookAuthor)}</span></span>
+              </button>
+              <div class="quotes-slips">${quotes.map(quote => buildSlip(quote, esc)).join('')}</div>
+            </section>`;
 }
 
-function buildQuoteCard(quote, utils) {
-  const primary = quote.text || quote.note;
-  const source = quote.source === 'kindle' ? (quote.kind === 'note' ? 'Kindle note' : 'Kindle highlight') : 'Manual';
-  const details = [
-    quote.page !== null && quote.page !== '' ? `p. ${utils.sanitize(String(quote.page))}` : '',
-    quote.location != null && quote.location !== '' ? `Location ${utils.sanitize(String(quote.location))}` : '',
+function buildSlip(quote, esc) {
+  const isNote = quote.kind === 'note';
+  const tag = isNote ? 'p' : 'blockquote';
+  const where = [
+    quote.page !== null && quote.page !== '' ? `p. ${esc(String(quote.page))}` : '',
+    quote.location != null && quote.location !== '' ? `Location ${esc(String(quote.location))}` : '',
+    quote.source === 'kindle' ? (isNote ? 'Kindle note' : 'Kindle') : '',
   ].filter(Boolean).join(' · ');
-  return `<article class="quote-list-item${quote.kind === 'note' ? ' quote-list-item--note' : ''}">
-    <div class="quote-card-meta"><span class="quote-source"><i class="ph ${quote.source === 'kindle' ? 'ph-book-open' : 'ph-pencil-simple'}" aria-hidden="true"></i>${source}</span>${details ? `<span class="quote-page">${details}</span>` : ''}</div>
-    <div class="quote-list-copy">
-      <${quote.kind === 'note' ? 'p' : 'blockquote'} class="quote-list-text">${utils.sanitize(primary)}</${quote.kind === 'note' ? 'p' : 'blockquote'}>
-      ${quote.text && quote.note ? `<div class="quote-note"><span>Personal note</span><p>${utils.sanitize(quote.note)}</p></div>` : ''}
-      <div class="quote-citation"><i class="ph ph-book-bookmark" aria-hidden="true"></i><span>${utils.sanitize(quote.bookTitle)} · ${utils.sanitize(quote.bookAuthor)}</span></div>
-    </div>
-    <div class="quote-list-actions" role="group" aria-label="Actions for ${utils.sanitize(quote.bookTitle)} quote">
-      <button type="button" class="btn btn-ghost btn-sm" data-action="copy-quote" data-quote-key="${utils.sanitize(quote.key)}">Copy Quote</button>
-      <button type="button" class="btn btn-ghost btn-sm" data-action="copy-quote-citation" data-quote-key="${utils.sanitize(quote.key)}">Copy + Citation</button>
-      <button type="button" class="btn btn-ghost btn-sm" data-action="export-quote-markdown" data-quote-key="${utils.sanitize(quote.key)}">Export Markdown</button>
-      <button type="button" class="btn btn-ghost btn-sm" data-action="open-quote-book" data-book-id="${utils.sanitize(quote.bookId)}">View Book</button>
-    </div>
-  </article>`;
+  const action = (name, label) => `<button type="button" data-action="${name}" data-quote-key="${esc(quote.key)}">${label}</button>`;
+  return `
+                <article class="sheet quote-list-item${isNote ? ' quote-list-item--note' : ''}">
+                  <${tag} class="quote-list-text">${esc(quote.text || quote.note)}</${tag}>
+                  ${quote.text && quote.note ? `<p class="quote-note">${esc(quote.note)}</p>` : ''}
+                  ${where ? `<p class="quote-where">${where}</p>` : ''}
+                  <div class="quote-list-actions">${action('copy-quote', 'Copy')}${action('copy-quote-citation', 'Copy with source')}${action('export-quote-markdown', 'Save as file')}</div>
+                </article>`;
 }
 
 export function getQuoteContent(quote) {
@@ -241,12 +249,4 @@ async function downloadMarkdownFile({ filename, text }) {
   } finally {
     urlApi.revokeObjectURL(url);
   }
-}
-
-function buildEmpty(title, body) {
-  return `<div class="empty-state quote-empty-state grid-full-width">
-    <div class="empty-state-icon"><i class="ph ph-quotes" aria-hidden="true"></i></div>
-    <div class="empty-state-title">${title}</div>
-    <div class="empty-state-body">${body}</div>
-  </div>`;
 }

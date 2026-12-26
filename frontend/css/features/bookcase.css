@@ -1,6 +1,6 @@
 /* The Library: oak shelves on the same wall as Home (dashboard.css has the room's colours and
    the spines). Phones first; wider screens at the end. Markup: js/features/library/bookcaseView.js. */
-html[data-theme] body :is(#libraryPage, #statsPage).bookcase {
+html[data-theme] body :is(#libraryPage, #statsPage, #settingsPage, #helpPage, #recommendationsPage, #quotesPage).bookcase {
   --across: 3; /* covers to a row; set on the page on wide screens */
   --home-side: 20px;
   --stand: 126px; /* the wall a shelf's books stand against */
@@ -195,7 +195,7 @@ button.shelf-mark:focus-visible { outline-color: var(--bar-ink); outline-offset:
 /* Wider screens: longer shelves between two uprights. Nothing scrolls sideways (bookcase.js
    leaves out what doesn't fit), so spines can carry their label above the row. */
 @media (min-width: 769px) {
-  html[data-theme] body :is(#libraryPage, #statsPage).bookcase { --home-side: 52px; --panel: clamp(300px, 30vw, 430px); --stand: 184px; min-height: 100dvh; padding-bottom: 40px; background: radial-gradient(70% 640px at 40% 240px, color-mix(in srgb, var(--room-glow) 50%, transparent), transparent); }
+  html[data-theme] body :is(#libraryPage, #statsPage, #settingsPage, #helpPage, #recommendationsPage, #quotesPage).bookcase { --home-side: 52px; --panel: clamp(300px, 30vw, 430px); --stand: 184px; min-height: 100dvh; padding-bottom: 40px; background: radial-gradient(70% 640px at 40% 240px, color-mix(in srgb, var(--room-glow) 50%, transparent), transparent); }
   .shelf-head { min-height: 96px; padding-top: 18px; }
   .bookcase .shelf-title, .bookcase[data-view="open"] .shelf-title { font-size: 34px; }
   .shelf-total { font-size: 15px; }
@@ -280,7 +280,7 @@ button.shelf-mark:focus-visible { outline-color: var(--bar-ink); outline-offset:
 
   /* Narrow windows: the panel lies over the shelves instead of squeezing them. */
   @media (max-width: 1099px) {
-    html[data-theme] body :is(#libraryPage, #statsPage).bookcase { --panel: 350px; }
+    html[data-theme] body :is(#libraryPage, #statsPage, #settingsPage, #helpPage, #recommendationsPage, #quotesPage).bookcase { --panel: 350px; }
     .bookcase[data-pulled] :is(.shelf-body, .shelf-head) { margin-right: 0; }
     .bookcase[data-pulled][data-scene] .shelf-body :is(.shelf-top, .shelf-edge) { margin-right: 0; padding-right: 0; }
     .shelf-panel { box-shadow: -18px 0 40px rgba(0, 0, 0, 0.34); }

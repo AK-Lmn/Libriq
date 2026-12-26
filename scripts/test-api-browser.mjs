@@ -180,12 +180,9 @@ try {
   await page.waitForFunction(() => !document.querySelector('#bookDetailsModal')?.hasAttribute('hidden'));
   await page.evaluate(() => Library.closeDetailsModal());
   await page.evaluate(() => Navigation.goTo('recommendations'));
-  await page.waitForSelector('.recommendations-page');
-  assert.ok(await page.locator('.recommendation-card-grid').count() > 0);
-  await page.waitForSelector('#subjectDiscoveryRoot .recommendation-card');
+  await page.waitForSelector('#recommendationsPage');
+  await page.waitForSelector('#subjectDiscoveryRoot [data-action="open-recommendation"]');
   assert.ok((await page.locator('#subjectDiscoveryRoot').textContent()).includes('Subject Smoke Book'));
-  await page.locator('[data-filter="gutenberg-classics"]').click();
-  await page.waitForSelector('#subjectDiscoveryRoot .recommendation-card');
   assert.ok((await page.locator('#subjectDiscoveryRoot').textContent()).includes('Gutenberg'));
   await page.evaluate(() => Navigation.goTo('profile'));
   await page.waitForSelector('#settingsPage .profile-editor');

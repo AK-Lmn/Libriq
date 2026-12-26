@@ -66,7 +66,7 @@
 .bookcase .ins-best .shelf-row { min-height: 0; gap: 20px; }
 .ins-best .shelf-row > li { display: flex; flex: 0 0 150px; flex-direction: column-reverse; align-items: flex-start; gap: 14px; }
 .ins-best .shelf-row .shelf-book { --bh: 140px; margin: 0; }
-.ins-beside { margin-bottom: auto; min-width: 0; max-width: 100%; }
+.ins-beside { margin-bottom: auto; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .ins-beside p { margin: 2px 0 0; color: var(--room-soft); font: 400 14px/1.4 var(--font-sans); }
 .ins-beside p:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 0; overflow: hidden; color: var(--room-ink); font: 500 17px/1.25 var(--font-serif); }
 .ins-beside p:nth-child(n + 3) { color: var(--room-ink); }
@@ -127,7 +127,6 @@
 }
 
 /* Your shelf as an image to share. */
-.shelf-share-panel { width: min(560px, calc(100vw - 32px)); }
 .shelf-share-preview {
   display: grid;
   place-items: center;
@@ -137,10 +136,8 @@
   aspect-ratio: 4 / 5;
   margin-inline: auto;
   overflow: hidden;
-  border-radius: var(--r-md);
-  background: var(--glass-fill-2);
+  border-radius: 3px;
+  background: var(--paper-tint);
 }
 .shelf-share-image { display: block; width: 100%; height: 100%; object-fit: contain; }
-.shelf-share-status { min-height: 1.4em; margin: var(--space-3) 0 0; color: var(--text-secondary); font-size: 14px; text-align: center; }
-.shelf-share-footer { display: flex; justify-content: flex-end; }
-.shelf-share-footer .btn { min-height: 44px; }
+.shelf-share-status { min-height: 1.4em; margin: var(--space-3) 0 0; color: var(--paper-soft); font-size: 14.5px; text-align: center; }

@@ -31,7 +31,7 @@ try {
       const quote = n => ({ id: `q${n}`, text: `A saved passage number ${n}, long enough to wrap onto a second line when the column is narrow.`, page: n, createdAt: new Date().toISOString() });
       window.LibriqE2E.addBook({
         title: 'Layout Book', author: 'A. Writer', status: 'reading', pageCount: 300, currentPage: 40,
-        description: 'A long description. '.repeat(60), quotes: [quote(1), quote(2)], notes: 'A note.',
+        description: 'A long description. '.repeat(60), quotes: [quote(1), quote(2), quote(3)], notes: 'A note.',
       });
     });
     return { context, page, errors };
@@ -41,11 +41,11 @@ try {
   for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
     const { context, page, errors } = await openApp({ viewport });
     await page.evaluate(() => window.LibriqNavigation.goTo('quotes'));
-    await page.waitForSelector('#quotesPage .page-header');
+    await page.waitForSelector('#quotesPage .shelf-head');
     const m = await page.evaluate(() => {
-      const header = document.querySelector('#quotesPage .page-header');
-      const title = header.querySelector('.page-title');
-      const total = header.querySelector('.quotes-total');
+      const header = document.querySelector('#quotesPage .shelf-head');
+      const title = header.querySelector('.shelf-title');
+      const total = header.querySelector('.shelf-total');
       const h = header.getBoundingClientRect();
       const t = title.getBoundingClientRect();
       const c = total.getBoundingClientRect();

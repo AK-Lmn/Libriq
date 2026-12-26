@@ -272,20 +272,13 @@ async function captureDesktop(browser, baseUrl) {
     await page.locator('#bookDetailsModal .modal-close').click();
 
     await page.evaluate(() => Navigation.goTo('help'));
-    await page.waitForFunction(() => {
-      const title = document.querySelector('#helpPage .page-title');
-      const intro = document.querySelector('#helpPage .help-intro-card');
-      return title?.textContent?.trim() === 'Help & Guide Center' && !!intro;
-    });
+    await page.waitForSelector('#helpPage .help-question');
     await page.screenshot({ path: path.join(screenshotsDir, 'help-guide-desktop.png'), fullPage: true });
 
     await page.evaluate(() => Navigation.goTo('settings'));
-    await page.waitForFunction(() => {
-      const titles = Array.from(document.querySelectorAll('#mainContent .page-title'));
-      return titles.some(el => el.textContent?.trim() === 'Settings');
-    });
-    await page.getByText('Export library', { exact: true }).waitFor();
-    await page.getByText('Import library', { exact: true }).waitFor();
+    await page.waitForSelector('#settingsPage .drawer');
+    await page.locator('[data-drawer="data"] summary').first().click();
+    await page.locator('[data-action="export-data"]').waitFor();
     await page.screenshot({ path: path.join(screenshotsDir, 'settings-backup-desktop.png'), fullPage: true });
   } finally {
     await context.close();
@@ -307,12 +300,7 @@ async function captureMobile(browser, baseUrl) {
     await page.screenshot({ path: path.join(screenshotsDir, 'library-mobile.png'), fullPage: true });
 
     await page.evaluate(() => Navigation.goTo('help'));
-    await page.waitForFunction(() => {
-      const title = document.querySelector('#helpPage .page-title');
-      const intro = document.querySelector('#helpPage .help-intro-card');
-      return title?.textContent?.trim() === 'Help & Guide Center'
-        && !!intro;
-    });
+    await page.waitForSelector('#helpPage .help-question');
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: path.join(screenshotsDir, 'help-guide-mobile.png') });
   } finally {

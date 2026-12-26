@@ -57,13 +57,13 @@ test('a finished book is fully shaded and a wishlist book is not', () => {
   assert.match(Utils.buildCover({ ...book, status: 'wishlist' }, 'cover-md', { threeD: true }), /--b3d-read:\s*0(;|")/);
 });
 
-test('the Library, Home and book details opt in; other callers stay flat', async () => {
+test('the Library, Home, book details, Discover and Quotes opt in; search stays flat', async () => {
   assert.match(await read('frontend/js/features/library/bookcaseView.js'), /Utils\.buildCover\(book, [^{}]*\{ threeD: true \}\)/);
   assert.match(await read('frontend/js/features/dashboard/homeView.js'), /class="home-book"[\s\S]*?Utils\.buildCover\(book, [^{}]*\{ threeD: true \}\)/);
   assert.match(await read('frontend/js/features/bookDetails/bookDetailsView.js'), /[Uu]tils\.buildCover\(book, 'cover-xl', \{ threeD: true, spineText: true \}\)/);
-  for (const file of ['frontend/js/search.js', 'frontend/js/features/recommendations/recommendationsPage.js']) {
-    assert.doesNotMatch(await read(file), /threeD/, `${file} stays flat for now`);
-  }
+  assert.match(await read('frontend/js/features/recommendations/recommendationsPage.js'), /buildCover\(book, 'cover-md', \{ threeD: true \}\)/);
+  assert.match(await read('frontend/js/features/quotes/quotesPage.js'), /buildCover\?\.\(book, 'cover-md', \{ threeD: true \}\)/);
+  assert.doesNotMatch(await read('frontend/js/search.js'), /threeD/, 'search stays flat for now');
 });
 
 test('fluid sizing is done in container units, and the front face resets the flat cover chrome', async () => {

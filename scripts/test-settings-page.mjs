@@ -70,30 +70,30 @@ render();
 assert.match(main.innerHTML, /id="settingsPage"/);
 assert.match(main.innerHTML, /Test Reader/);
 assert.match(main.innerHTML, /reader@example\.com/);
-assert.match(main.innerHTML, /Sync status: On/);
+assert.match(main.innerHTML, /<span class="drawer-value">On<\/span>[\s\S]*id="syncStatusText">Your books are the same on every device/);
 assert.match(main.innerHTML, /Device ID/);
 assert.match(main.innerHTML, /device-1/);
-assert.match(main.innerHTML, /Import Goodreads CSV/);
-assert.match(main.innerHTML, /Import Kindle Clippings/);
-assert.match(main.innerHTML, /Library snapshot[\s\S]*9 books/);
-assert.match(main.innerHTML, /Account required/);
+assert.match(main.innerHTML, /Import from Goodreads/);
+assert.match(main.innerHTML, /Import from Kindle/);
+assert.match(main.innerHTML, /The copy has 9 books/);
 assert.match(main.innerHTML, /LibriQ requires an account/);
 assert.match(main.innerHTML, /data-theme-choice="dark" aria-pressed="true"/);
 assert.match(main.innerHTML, /data-theme-choice="light" aria-pressed="false"/);
 assert.doesNotMatch(main.innerHTML, /optional account|accounts are optional|works without an account|Alex Morgan|2\.4 MB|200 OK/i);
 assert.doesNotMatch(main.innerHTML, /onclick=|onchange=/);
-const panelHtml = name => main.innerHTML.match(new RegExp(`<section[^>]*settings-panel-${name}\\b[\\s\\S]*?</section>`))?.[0] || "";
+const panelHtml = name => main.innerHTML.split('<details class="drawer ').find(part => part.startsWith(`drawer--${name}"`)) || '';
+assert.deepEqual([...main.innerHTML.matchAll(/data-drawer="(\w+)"/g)].map(found => found[1]), ['look', 'account', 'sync', 'data', 'privacy', 'about', 'danger'], 'deleting comes last');
+assert.doesNotMatch(main.innerHTML, /data-drawer="\w+" open/, 'every drawer starts closed');
 assert.doesNotMatch(panelHtml("data"), /data-action="delete-(library|account)"/, "Export / Import must not hold the delete buttons");
 const danger = panelHtml("danger");
-assert.match(danger, /data-action="delete-library"/, "Delete library lives in its own danger card");
-assert.match(danger, /data-action="delete-account"/, "Delete account lives in its own danger card");
-assert.match(danger, /<h2[^>]*>[\s\S]*Danger zone/, "Danger card has its own heading");
-assert.ok(main.innerHTML.lastIndexOf("settings-panel-danger") > main.innerHTML.lastIndexOf("settings-panel-about"), "Danger card comes last");
+assert.match(danger, /data-action="delete-library"/, "Delete library lives in its own drawer");
+assert.match(danger, /data-action="delete-account"/, "Delete account lives in its own drawer");
+assert.match(danger, /<h2[^>]*>Delete my data/, 'the drawer says what it is');
 
 assert.match(main.innerHTML, /data-action="remove-device-data"[^>]*>\s*Sign out and remove/, "signed-in readers can sign out and remove this device's copy");
-assert.doesNotMatch(danger, /remove-device-data/, 'removing the device copy is not in the danger zone: the cloud copy stays');
+assert.doesNotMatch(danger, /remove-device-data/, 'removing the device copy is not with the delete buttons: the cloud copy stays');
 
-// The weekly email is an opt-in row in the Account panel, off by default.
+// The weekly email is an opt-in row in the Account drawer, off by default.
 assert.match(main.innerHTML, /data-action="toggle-weekly-digest" data-weekly-digest="0"[^>]*>\s*Turn on weekly email/);
 assert.match(main.innerHTML, /Weekly reading email/);
 assert.match(main.innerHTML, /reader@example\.com/, 'says which address it goes to');
@@ -143,6 +143,6 @@ render();
 assert.match(main.innerHTML, /Loading account status/);
 firebaseState = { initialized: true, available: true, user: null };
 render();
-assert.match(main.innerHTML, /Sign in to your required LibriQ account/);
+assert.match(main.innerHTML, /Sign in to your LibriQ account/);
 
 console.log('Settings page tests passed');

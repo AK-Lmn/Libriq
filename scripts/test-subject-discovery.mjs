@@ -36,7 +36,7 @@ context.window = context;
 vm.runInNewContext(
   [
     extract('function _buildSubjectDiscoveryState(books) {', 'function _subjectCandidatesFromBook(book) {'),
-    extract('function _subjectCandidatesFromBook(book) {', 'function _buildRecommendationState(books) {'),
+    extract('function _subjectCandidatesFromBook(book) {', 'function _waitingBooks(books) {'),
   ].join('\n'),
   context,
   { filename: 'navigation-subject-snippet.js' }
@@ -62,7 +62,7 @@ const render = createRecommendationsPage({
   bookApi: {
     ...context.bookApi, buildSourceBadgeData: () => ({}),
     searchBySubject: async (subject, options) => {
-      assert.equal(options.limit, 6);
+      assert.equal(options.limit, 12, 'enough for Show others');
       return [{ id: 'alpha', title: 'Alpha', author: 'Author' }, { id: 'alpha-copy', title: 'Alpha', author: 'Author' }, saved];
     },
     searchCuratedClassics: async () => [],
@@ -82,5 +82,7 @@ const subjectList = context._subjectCandidatesFromBook({
   isFavorite: true,
 });
 assert.equal(JSON.stringify(subjectList), JSON.stringify(['Fantasy', 'Adventure']));
+
+assert.equal(JSON.stringify(context._subjectCandidatesFromBook({ subjects: ['nyt:hardcover-fiction=2020', 'award:hugo', '1900-1950', 'Magic'] })), JSON.stringify(['Magic']), 'catalogue codes do not name a shelf');
 
 console.log('subject discovery test passed');

@@ -39,6 +39,8 @@ try {
   assert.ok(readerBKeys.length > 0, 'reader B has data on the device');
 
   await page.evaluate(() => window.LibriqNavigation.goTo('settings'));
+  await page.waitForSelector('#settingsPage .drawer');
+  await page.evaluate(() => document.querySelectorAll('#settingsPage .drawer').forEach(drawer => { drawer.open = true; }));
   await page.locator('[data-action="remove-device-data"]').click();
   await page.locator('#actionConfirmationModal').waitFor();
   assert.match(await page.locator('#actionConfirmationModal').innerText(), /cloud/i, 'the dialog says the cloud copy stays');
@@ -53,6 +55,8 @@ try {
   await signInAs('reader-a');
   await page.evaluate(() => window.LibriqE2E.addBook({ title: 'A again', author: 'A', status: 'reading' }));
   await page.evaluate(() => window.LibriqNavigation.goTo('settings'));
+  await page.waitForSelector('#settingsPage .drawer');
+  await page.evaluate(() => document.querySelectorAll('#settingsPage .drawer').forEach(drawer => { drawer.open = true; }));
   await page.locator('[data-action="remove-device-data"]').click();
   await page.locator('#actionConfirmationCancel').click();
   assert.equal(await page.evaluate(() => window.LibriqFirebase.getState().user?.uid), 'reader-a', 'still signed in');

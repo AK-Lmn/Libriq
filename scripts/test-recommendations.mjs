@@ -28,29 +28,12 @@ assert.equal(fs.existsSync(path.join(root, 'api/gemini/recommendations.js')), fa
 assert.match(source, /bookApi\.searchBySubject/);
 assert.match(source, /bookApi\.searchCuratedClassics/);
 
-const context = {
-  constants: { STATUS: { READING: 'reading', FINISHED: 'finished', WISHLIST: 'wishlist' } },
-  Date,
-  Map,
-};
+const context = { Map };
 vm.runInNewContext(
-  extract('function _buildRecommendationState(books) {', 'function bindRecommendationActions(main) {'),
+  extract('function buildRecommendationCard(book) {', 'function _buildSubjectDiscoveryState(books) {') + extract('function _resolveSavedBook(book) {', 'function _prepareRecommendationBook(book) {'),
   context,
-  { filename: 'navigation-recommendations-snippet.js' },
+  { filename: 'recommendation-card-snippet.js' },
 );
-
-assert.deepEqual(
-  JSON.parse(JSON.stringify(context._buildRecommendationState([]))),
-  { hasSignal: false, groups: [] },
-);
-
-const localState = context._buildRecommendationState([
-  { id: '1', title: 'Dune', author: 'Frank Herbert', genres: ['Science Fiction'], rating: 5, isFavorite: true, status: 'finished' },
-  { id: '2', title: 'Dune Messiah', author: 'Frank Herbert', genres: ['Science Fiction'], status: 'wishlist' },
-  { id: '3', title: 'Neuromancer', author: 'William Gibson', genres: ['Science Fiction'], rating: 4, status: 'reading' },
-]);
-assert.equal(localState.hasSignal, true);
-assert.ok(localState.groups.some(group => group.books.length > 0));
 
 context.bookApi = { buildSourceBadgeData: () => ({}) };
 context.window = context;
@@ -58,17 +41,16 @@ context.globalThis = context.window;
 context.storage = { getBookById: id => id === 'saved' ? { id } : null };
 context.library = {};
 context.recommendationBooks = new Map();
+context.esc = value => String(value ?? '');
 context.utils = {
   sanitize: value => String(value ?? ''),
-  statusLabel: status => status,
-  statusBadgeClass: () => 'badge-status',
   buildCover: () => '<span>cover</span>',
 };
-const savedCard = context.buildRecommendationCard({ id: 'saved', title: 'Saved', author: 'Author', status: 'reading' }, '');
-const addableCard = context.buildRecommendationCard({ id: 'new', title: 'New', author: 'Author' }, '');
+const savedCard = context.buildRecommendationCard({ id: 'saved', title: 'Saved', author: 'Author', status: 'reading' });
+const addableCard = context.buildRecommendationCard({ id: 'new', title: 'New', author: 'Author' });
 assert.match(savedCard, /data-action="open-recommendation"/);
 assert.match(savedCard, /data-book-saved="1"/);
 assert.match(addableCard, /data-book-saved="0"/);
-assert.match(addableCard, /Add to Library/);
+assert.match(addableCard, /aria-label="Add New to your library"/);
 
 console.log('recommendations regression test passed');

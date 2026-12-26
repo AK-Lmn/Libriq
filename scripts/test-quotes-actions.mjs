@@ -85,9 +85,9 @@ function createHarness({ failClipboard = false } = {}) {
 }
 
 const harness = createHarness();
-assert.match(harness.list.innerHTML, /Copy Quote/);
-assert.match(harness.list.innerHTML, /Copy \+ Citation/);
-assert.match(harness.list.innerHTML, /Export Markdown/);
+assert.match(harness.list.innerHTML, /data-action="copy-quote"[^>]*>Copy</);
+assert.match(harness.list.innerHTML, />Copy with source</);
+assert.match(harness.list.innerHTML, />Save as file</);
 assert.doesNotMatch(harness.list.innerHTML, /onclick\s*=/i);
 
 await harness.click('copy-quote', highlight.key);
@@ -96,7 +96,7 @@ assert.deepEqual(harness.toasts.at(-1), { message: 'Quote copied', type: 'succes
 
 await harness.click('copy-quote-citation', highlight.key);
 assert.equal(harness.clipboardWrites[1], formatQuoteCitation(highlight));
-assert.deepEqual(harness.toasts.at(-1), { message: 'Quote citation copied', type: 'success' });
+assert.deepEqual(harness.toasts.at(-1), { message: 'Quote copied with its source', type: 'success' });
 
 await harness.click('copy-quote', note.key);
 assert.equal(harness.clipboardWrites[2], 'Kindle note only');
@@ -106,7 +106,7 @@ assert.deepEqual(harness.downloads[0], {
   filename: 'cien-anos-de-soledad-quote.md',
   text: formatQuoteMarkdown(highlight),
 });
-assert.deepEqual(harness.toasts.at(-1), { message: 'Quote exported as Markdown', type: 'success' });
+assert.deepEqual(harness.toasts.at(-1), { message: 'Quote saved as a file', type: 'success' });
 
 const failure = createHarness({ failClipboard: true });
 await failure.click('copy-quote', manual.key);

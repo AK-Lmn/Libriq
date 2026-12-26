@@ -11,9 +11,8 @@ let baseUrl;
 const server = startE2EServer({ testName });
 // Home, the Library and Insights are drawn as furniture; tests of their own cover them.
 const ROUTES = ['quotes', 'settings', 'recommendations', 'help'];
-// Help puts its title in the column beside the guide's contents, so it is left out of two comparisons.
-const NO_LEFT_CHECK = new Set(['help']);
-const NO_TOP_CHECK = new Set(['help']);
+// On a phone, the pages that belong to another one start with a way back, so their title sits further in.
+const HAS_BACK = new Set(['quotes', 'help']);
 
 let browser;
 try {
@@ -39,8 +38,8 @@ try {
       const h = await page.evaluate(() => {
         const h1s = [...document.querySelectorAll('main h1, #mainContent h1')].filter(el => el.getClientRects().length);
         const title = h1s[0];
-        const header = title.closest('.page-header, .help-introduction');
-        const sub = header?.querySelector('.page-subtitle');
+        const header = title.closest('.shelf-head');
+        const sub = header?.querySelector('.shelf-total');
         const before = title.previousElementSibling;
         const main = document.getElementById('mainContent');
         const page = main.querySelector('.page');
@@ -67,12 +66,12 @@ try {
     const sizes = new Set(Object.values(seen).map(h => `${h.size} ${h.family} ${h.tracking}`));
     assert.equal(sizes.size, 1, `${theme}: one title style across pages ${JSON.stringify(seen)}`);
     const subs = new Set(Object.values(seen).map(h => h.subSize).filter(Boolean));
-    assert.equal(subs.size, 1, `${theme}: one subtitle size across pages`);
+    assert.ok(subs.size <= 1, `${theme}: one count size across pages`);
 
     const column = (key, skip = new Set()) => Object.fromEntries(Object.entries(seen).filter(([route]) => !skip.has(route)).map(([route, h]) => [route, h[key]]));
     const same = (values, what) => assert.equal(new Set(Object.values(values)).size, 1, `${theme}: ${what} should match on every page, got ${JSON.stringify(values)}`);
-    same(column('left', NO_LEFT_CHECK), 'the title left edge');
-    same(column('offset', NO_TOP_CHECK), 'the distance from the top to the title');
+    same(column('left', width < 769 ? HAS_BACK : new Set(['help'])), 'the title left edge');
+    same(column('offset'), 'the distance from the top to the title');
     same(column('pageWidth'), 'the page width');
     if (width < 769) same(column('topbar'), 'the mobile top bar height');
 

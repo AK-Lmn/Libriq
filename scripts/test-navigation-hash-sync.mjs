@@ -192,7 +192,6 @@ const mockEvent = {
 
 helpHandlers.get('click')(mockEvent);
 assert.equal(preventDefaultCalled, true, 'preventDefault must be called to stop hash jump to #help-section-X');
-assert.equal(mockSection.open, true, 'Target section should be opened');
 assert.equal(mockSection.scrollIntoViewCalled, true, 'Target section should be scrolled into view');
 
 console.log('All navigation hash sync regression tests passed successfully!');

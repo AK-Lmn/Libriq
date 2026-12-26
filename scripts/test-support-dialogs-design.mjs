@@ -153,8 +153,6 @@ async function inspect(page) {
 export async function runSupportDesignTests() {
   const css = await fs.readFile(path.join(root, 'css/features/support-dialogs.css'), 'utf8');
   assert.doesNotMatch(css, /var\(--gold|figma\.com|193,\s*156,\s*88/);
-  assert.match(css, /prefers-reduced-transparency/);
-  assert.match(css, /@supports not/);
   for (const match of css.matchAll(/url\(['"]?([^)'"\s]+)/g)) assert.ok((await fs.stat(path.resolve(root, 'css/features', match[1]))).size);
   const output = process.env.LIBRIQ_SUPPORT_ARTIFACTS;
   if (output) await fs.mkdir(output, { recursive: true });
@@ -180,12 +178,13 @@ export async function runSupportDesignTests() {
         const result = await inspect(page);
         if (output) await page.screenshot({ path: path.join(output, `${name}.png`) });
         assert.deepEqual(result.contrast, [], `${name}: AA text and placeholder contrast`);
+        assert.ok(!result.background.startsWith('rgba') && result.backdrop === 'none', `${name}: solid paper`);
         assert.equal(result.overflow, false, `${name}: no horizontal overflow`);
         assert.equal(result.inside, true, `${name}: panel within viewport`);
         assert.ok(result.actions.every(action => action.width >= 43.5 && action.height >= 43.5 && action.reachable), `${name}: reachable touch targets ${JSON.stringify(result.actions)}`);
         assert.equal(result.animation, 'none', `${name}: reduced motion`);
         assert.ok(result.icons.every(mask => mask.includes('assets/revamp/')), `${name}: local icons`);
-        if (solid) { assert.ok(['none', 'blur(0px)'].includes(result.backdrop), `${name}: no blur`); assert.ok(!result.background.startsWith('rgba'), `${name}: opaque panel`); }
+       
         report.push({ name, ...result });
         if (kind.startsWith('danger-') || ['remove', 'quote', 'restore', 'merge', 'export-first'].includes(kind)) {
           await page.keyboard.press('Escape');

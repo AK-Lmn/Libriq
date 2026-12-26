@@ -1,89 +1,19 @@
-.toast-container {
-  position: fixed;
-  bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
-  right: calc(var(--space-6) + env(safe-area-inset-right));
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-2);
-  width: min(380px, calc(100% - var(--space-12) - env(safe-area-inset-left) - env(safe-area-inset-right)));
-  max-height: calc(100dvh - var(--space-12) - env(safe-area-inset-bottom));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  pointer-events: none;
-}
-
-.toast {
-  --toast-accent: var(--indigo);
-  display: flex;
-  flex: 0 0 auto;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-height: 52px;
-  padding: var(--space-4);
-  background: var(--glass-fill-4);
-  border: 1px solid var(--glass-border);
-  border-top-color: var(--glass-highlight);
-  border-left: 3px solid var(--toast-accent);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(var(--glass-blur-card));
-  -webkit-backdrop-filter: blur(var(--glass-blur-card));
-  font: var(--weight-medium) 13px/1.6 var(--font-sans);
-  color: var(--text-strong);
-  pointer-events: auto;
-  animation: toastIn var(--duration-slow) var(--ease-out) both;
-}
-
-.toast.removing {
-  animation: toastOut var(--duration-base) var(--ease-in) both;
-}
-
-.toast > span { min-width: 0; overflow-wrap: anywhere; }
-.toast > span { flex: 1 1 auto; }
-.toast-dismiss {
-  flex: 0 0 auto;
-  min-height: 44px;
-  margin: calc(var(--space-3) * -1) calc(var(--space-2) * -1) calc(var(--space-3) * -1) 0;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--text-strong);
-  font: var(--weight-semi) 13px/1 var(--font-sans);
-  cursor: pointer;
-}
-.toast-dismiss:hover { background: var(--glass-fill-2); }
-.toast-action { text-decoration: underline; text-underline-offset: 3px; }
-.toast-action + .toast-dismiss { margin-left: calc(var(--space-3) * -1); }
-.toast-dismiss:focus-visible { outline: 2px solid var(--toast-accent); outline-offset: 2px; }
-.toast i { display: block; width: 20px; height: 20px; margin-top: 1px; flex: 0 0 auto; background: var(--toast-accent); mask: var(--toast-icon) center / contain no-repeat; -webkit-mask: var(--toast-icon) center / contain no-repeat; }
+/* A message: a slip of paper above the bar (phones) or in the corner. Colours: features/room.css. */
+.toast-container { position: fixed; right: calc(24px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 1000; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100% - 48px)); max-height: calc(100dvh - 48px - env(safe-area-inset-bottom)); padding-bottom: 8px; overflow: hidden auto; overscroll-behavior: contain; pointer-events: none; }
+.toast { --toast-icon: url('../../assets/revamp/account/18-4308-info.svg'); display: flex; flex: none; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 3px; background: var(--paper); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3); color: var(--paper-ink); font: 500 15px/1.45 var(--font-sans); pointer-events: auto; animation: toastIn var(--duration-slow) var(--ease-out) both; }
+.toast.removing { animation: toastOut var(--duration-base) var(--ease-in) both; }
+.toast > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.toast i { flex: none; width: 20px; height: 20px; margin-top: 1px; background: currentColor; mask: var(--toast-icon) center / contain no-repeat; -webkit-mask: var(--toast-icon) center / contain no-repeat; }
 .toast i::before { content: none; }
-.toast { --toast-icon: url('../../assets/revamp/account/18-4308-info.svg'); }
 .toast-success { --toast-icon: url('../../assets/revamp/account/23-5548-circle-check.svg'); }
 .toast-error { --toast-icon: url('../../assets/revamp/library/x.svg'); }
 .toast-warning { --toast-icon: url('../../assets/revamp/library/alert.svg'); }
-.toast-success { --toast-accent: var(--teal); }
-.toast-error { --toast-accent: var(--color-danger); }
-.toast-info { --toast-accent: var(--indigo); }
-.toast-warning { --toast-accent: var(--color-warning); }
+.toast:is(.toast-error, .toast-warning) i { background: var(--paper-red); }
+.toast-dismiss { flex: none; min-width: 44px; min-height: 44px; margin: -11px -10px -11px 0; padding: 0 10px; border: 0; background: none; color: var(--paper-ink); font: 600 15px/1 var(--font-sans); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+html[data-theme] .toast-dismiss:focus-visible { outline: 2px solid var(--paper-ink); outline-offset: -4px; }
 
 @media (max-width: 768px) {
-  .toast-container {
-    left: calc(var(--space-4) + env(safe-area-inset-left));
-    right: calc(var(--space-4) + env(safe-area-inset-right));
-    bottom: calc(var(--bar-height) + var(--space-4) + env(safe-area-inset-bottom));
-    width: auto;
-    max-height: calc(100dvh - 152px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  }
-  .toast { background: var(--glass-solid-3); backdrop-filter: none; -webkit-backdrop-filter: none; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .toast { background: var(--glass-solid-3); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .toast { background: var(--glass-solid-3); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+  .toast-container { right: calc(16px + env(safe-area-inset-right)); bottom: calc(var(--bar-height) + 12px + env(safe-area-inset-bottom)); left: calc(16px + env(safe-area-inset-left)); width: auto; max-height: calc(100dvh - 152px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .toast, .toast.removing { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }

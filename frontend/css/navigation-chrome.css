@@ -7,10 +7,3 @@
 html .mobile-search-btn i { width: 24px; height: 24px; }
 .mobile-search-btn { --chrome-icon: url('../assets/revamp/library/search.svg'); }
 .theme-toggle { --chrome-icon: url('../assets/revamp/account/23-5548-moon.svg'); }
-
-@media (max-width: 768px) {
-  .modal-overlay, .modal-footer, .session-fallback-modal {
-    -webkit-backdrop-filter: blur(min(6px, var(--glass-blur-modal)));
-    backdrop-filter: blur(min(6px, var(--glass-blur-modal)));
-  }
-}

@@ -68,27 +68,28 @@ function createPageHarness(libraryBooks) {
 
 const page = createPageHarness(books);
 assert.match(page.main.innerHTML, /id="quotesPage"/);
-assert.match(page.main.innerHTML, /Passages you have saved from your books./);
-assert.match(page.main.innerHTML, /for="quotesSearchInput"/);
+assert.match(page.main.innerHTML, /<h1 class="shelf-title">Quotes<\/h1><span class="shelf-total">4 saved/);
+assert.match(page.main.innerHTML, /aria-label="Search quotes and notes"/);
 assert.match(page.main.innerHTML, /aria-pressed="true"/);
-assert.equal(page.status.textContent, '4 of 4 saved quotes');
+assert.equal(page.status.textContent, '', 'nothing to say until you search or choose');
 // Short enough for a phone: the longer wording was cut off mid-word at 390px.
 assert.match(page.main.innerHTML, /placeholder="Search quotes and notes"/);
 assert.match(page.list.innerHTML, /Fear is the mind-killer\./);
 assert.match(page.list.innerHTML, /Compare this with chapter two\./);
-assert.match(page.list.innerHTML, /Dune · Frank Herbert/);
+assert.equal((page.list.innerHTML.match(/class="quotes-book"/g) || []).length, 2, 'quotes stand with their book');
+assert.match(page.list.innerHTML, /Dune<\/span><span>Frank Herbert/);
 assert.match(page.list.innerHTML, /p\. 42/);
-assert.match(page.list.innerHTML, /Kindle highlight/);
+assert.match(page.list.innerHTML, /p\. 42 · Kindle</);
 assert.match(page.list.innerHTML, /Kindle note/);
 assert.match(page.list.innerHTML, /百年孤独 — memoria 📚/u);
 assert.match(page.list.innerHTML, /<blockquote class="quote-list-text">/);
-assert.match(page.list.innerHTML, /Personal note/);
+assert.match(page.list.innerHTML, /<p class="quote-note">Opening line/);
 assert.doesNotMatch(page.main.innerHTML + page.list.innerHTML, /onclick\s*=/i);
 
 page.listeners.input({ target: { id: 'quotesSearchInput', value: 'not present anywhere' } });
-assert.match(page.list.innerHTML, /No matching quotes/);
+assert.equal(page.list.innerHTML, '');
 assert.equal(page.clear.hidden, false);
-assert.equal(page.status.textContent, '0 of 4 saved quotes match your search and filters');
+assert.equal(page.status.textContent, 'No quotes match. Try another word.');
 
 page.listeners.input({ target: { id: 'quotesSearchInput', value: 'garcía márquez' } });
 assert.match(page.list.innerHTML, /Cien años de soledad/);
@@ -107,7 +108,7 @@ assert.equal(page.clear.hidden, true);
 page.listeners.click({ target: { closest: () => page.chips[3] }, preventDefault() {} });
 assert.match(page.list.innerHTML, /Compare this with chapter two/);
 assert.doesNotMatch(page.list.innerHTML, /Fear is the mind-killer/);
-assert.equal(page.status.textContent, '1 of 4 saved quotes match your search and filters');
+assert.equal(page.status.textContent, '1 of 4 quotes');
 assert.deepEqual(page.chips.map(chip => chip.attributes['aria-pressed']), ['false', 'false', 'false', 'true']);
 page.render();
 assert.match(page.main.innerHTML, /aria-pressed="true" data-action="filter-quotes" data-filter="kindle-notes"/);
@@ -119,7 +120,12 @@ assert.match(escaped.list.innerHTML, /p\. 0/);
 assert.match(escaped.list.innerHTML, /Location 12–19/);
 
 const emptyPage = createPageHarness([]);
-assert.match(emptyPage.list.innerHTML, /No saved quotes yet/);
+assert.match(emptyPage.list.innerHTML, /Keep the lines you love/);
+assert.match(emptyPage.list.innerHTML, /data-action="open-library"[\s\S]*data-action="open-kindle-import"/, 'an empty page says how to fill it');
+assert.doesNotMatch(emptyPage.main.innerHTML, /quotesSearchInput|quotesFilters|saved</, 'nothing to search or count yet');
+// A handful of quotes from one place needs no search and no choices.
+const few = createPageHarness([{ id: 'one', title: 'One', author: 'A', quotes: [{ id: 'a', text: 'Line' }] }]);
+assert.doesNotMatch(few.main.innerHTML, /quotesSearchInput|quotesFilters/);
 
 const navigationSource = fs.readFileSync('frontend/js/navigation.js', 'utf8');
 assert.match(navigationSource, /createQuotesPage/);

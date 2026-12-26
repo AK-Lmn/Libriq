@@ -29,7 +29,6 @@
 .btn:active { transform: scale(0.95); }
 
 .btn:focus-visible,
-.chip:focus-visible,
 .star:focus-visible,
 .shelf-item:focus-visible {
   outline: 2px solid var(--gold);
@@ -125,121 +124,16 @@
 .badge-wishlist { border-color: var(--gold-12); }
 .badge-dnf { border-color: rgba(155,94,94,0.24); }
 
-.chip {
-  min-height: 32px;
-  background: rgba(255,255,255,0.02);
-  border-color: var(--border-soft);
-  color: var(--text-body);
-  transition:
-    background var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.chip:hover {
-  background: var(--gold-04);
-  border-color: var(--gold-18);
-  color: var(--text-primary);
-}
-
-.chip.active,
-.chip[aria-pressed="true"] {
-  background: var(--gold-12);
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
-.chip:active { transform: scale(0.97); }
-
-.reading-card,
-.goal-widget,
-.book-preview {
-  background: var(--surface-2);
-  border-color: var(--border-hairline);
-}
-
-.reading-card:hover,
-.goal-widget:hover {
-  border-color: var(--gold-18);
-  box-shadow: var(--shadow-card);
-}
-
-.settings-header {
-  align-items: end;
-}
-
-.settings-page .goal-widget {
-  transition: border-color var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out);
-}
-
-.reading-card-actions .btn-ghost {
-  background: var(--bg-elevated);
-  border-color: var(--border-soft);
-  color: var(--text-body);
-}
-
-.reading-card-actions .btn-ghost:hover {
-  background: var(--gold-08);
-  border-color: var(--gold-18);
-  color: var(--text-strong);
-}
-
-.progress-bar {
-  height: 3px;
-  background: rgba(255,255,255,0.06);
-  border-radius: var(--r-pill);
-}
-
-.progress-fill {
-  background: linear-gradient(90deg, var(--gold-strong), var(--gold));
-  box-shadow: var(--glow-gold);
-}
-
-.progress-fill.complete {
-  background: linear-gradient(90deg, var(--green-deep), var(--green));
-  box-shadow: var(--glow-green);
-}
-
-.progress-pct {
-  color: var(--gold);
-  font-weight: var(--weight-semi);
-}
-
-.empty-state {
-  border: 1px dashed var(--gold-12);
-  border-radius: var(--radius-lg);
-  background: var(--gold-04);
-}
-
-.empty-state-icon {
-  color: var(--text-faint);
-  opacity: 1;
-}
-
-.empty-state-title { color: var(--text-dim); }
-.empty-state-body { color: var(--text-faint); }
-
-.page,
-.dashboard-grid {
+.page {
   min-width: 0;
-}
-
-@media (max-width: 768px) {
-
-  .goal-widget,
-  .reading-card {
-    min-width: 0;
-  }
 }
 
 @media (max-width: 430px) {
 
   .btn,
-  .btn-sm,
-  .btn-icon,
-  .btn-icon.btn-sm,
-  .chip {
+.btn-sm,
+.btn-icon,
+.btn-icon.btn-sm {
     min-height: 44px;
   }
 }

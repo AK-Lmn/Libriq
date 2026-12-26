@@ -583,6 +583,6 @@ test('the cron points at a real route and the privacy policy describes the email
   const privacy = await readFile(new URL('../frontend/privacy.html', import.meta.url), 'utf8');
   assert.match(privacy, /weekly reading email/i);
   assert.match(privacy, /off by default/i);
-  const settings = await readFile(new URL('../frontend/js/features/settings/settingsPage.js', import.meta.url), 'utf8');
+  const settings = await readFile(new URL('../frontend/js/features/settings/settingsView.js', import.meta.url), 'utf8');
   assert.match(settings, /Weekly reading email/);
 });

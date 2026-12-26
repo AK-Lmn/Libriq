@@ -40,6 +40,9 @@ try {
   }, { method });
 
   const startDelete = async () => {
+    // It sits at the back of its own drawer.
+    await page.waitForSelector('#settingsPage .drawer');
+    await page.evaluate(() => document.querySelectorAll('#settingsPage .drawer').forEach(drawer => { drawer.open = true; }));
     await page.locator('[data-action="delete-account"]').click();
     await page.locator('#dangerConfirmInput').fill('DELETE ACCOUNT');
     await page.locator('#dangerConfirmAction').click();

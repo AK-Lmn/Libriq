@@ -62,7 +62,7 @@ export function createProfileSection({ storage, utils, actions = {}, documentRoo
             <label class="form-label" for="profileBio">Bio <span>(optional)</span></label>
             <textarea id="profileBio" name="bio" class="form-input form-textarea" placeholder="A few words about your reading life" maxlength="${BIO_MAX}" rows="3" aria-describedby="profileBioCounter">${sanitize(bio)}</textarea>
             <p class="profile-counter" id="profileBioCounter">${bio.length} / ${BIO_MAX}</p>
-            <button type="submit" class="btn btn-primary">Save profile</button>
+            <button type="submit" class="home-btn">Save profile</button>
           </form>
         </details>
       </section>`;

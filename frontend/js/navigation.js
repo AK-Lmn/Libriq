@@ -396,7 +396,7 @@ export const Navigation = (() => {
     },
   };
   const libraryFeature = createLibraryPage({ storage: Storage, actions: featureActions });
-  const quotesFeature = createQuotesPage({ storage: Storage, utils: Utils, actions: featureActions });
+  const quotesFeature = createQuotesPage({ storage: Storage, utils: Utils, actions: { ...featureActions, openKindleImport: () => kindleImportFeature.open() } });
   const kindleImportService = createKindleImportService({
     createBook,
     createId: () => crypto.randomUUID(),
@@ -553,11 +553,9 @@ export const Navigation = (() => {
       console.error(`[LibriQ] Failed to render ${name} page:`, error);
       if (root) {
         root.innerHTML = `
-          <div class="page" id="${name}Page">
-            <div class="page-header">
-              <h1 class="page-title">${Utils.sanitize(name.charAt(0).toUpperCase() + name.slice(1))}</h1>
-              <p class="page-subtitle">This page could not finish rendering.</p>
-            </div>
+          <div class="page bookcase" id="${name}Page">
+            <header class="shelf-head"><div class="shelf-heading"><h1 class="shelf-title">This page did not open</h1></div></header>
+            <p class="room-said">Reload LibriQ to try again.</p>
           </div>`;
       }
     },

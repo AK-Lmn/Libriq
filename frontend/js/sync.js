@@ -7,6 +7,7 @@ import { LibriqCloudBackup } from './cloudBackup.js';
 import { commitInChunks } from './services/syncUpload.js';
 import { mergeBooks, supersededTombstoneIds } from './services/syncMerge.js';
 import { STORAGE_KEYS } from './shared/storageKeys.js';
+import { syncWords } from './features/settings/settingsView.js';
 
 export const LibriqSyncBeta = (() => {
   const STORAGE_KEY = STORAGE_KEYS.SYNC_BETA_ENABLED;
@@ -285,19 +286,9 @@ export const LibriqSyncBeta = (() => {
   function updateSettingsStatus() {
     if (Navigation.currentPage !== 'settings') return;
     const statusEl = document.getElementById('syncStatusText');
-    const conflictEl = document.getElementById('syncConflictText');
-    const secondaryEl = document.getElementById('syncSecondaryText');
     const lastSyncedEl = document.getElementById('syncLastSyncedText');
-    const listenerEl = document.getElementById('syncListenerText');
-    if (statusEl) statusEl.textContent = enabled ? 'Your books sync automatically across signed-in devices.' : (isAccountMode() ? 'Account sync is turned off on this device.' : 'Offline mode: books stay on this device.');
-    if (secondaryEl) secondaryEl.textContent = message;
-    if (lastSyncedEl) lastSyncedEl.textContent = lastSyncedAt ? `Last synced: ${Utils.formatDate(lastSyncedAt)}` : 'Last synced: Not yet';
-    if (listenerEl) listenerEl.textContent = listenerAttached ? `Listener: connected (${listenerPath || 'books'})` : 'Listener: not connected';
-    if (conflictEl) {
-      conflictEl.textContent = conflictCount
-        ? 'Some sync conflicts were kept on this device.'
-        : 'No sync conflicts kept on this device yet.';
-    }
+    if (statusEl) statusEl.textContent = syncWords({ enabled, pending: Storage.getSyncMeta?.()?.pending, offline: !isAccountMode() });
+    if (lastSyncedEl && lastSyncedAt) lastSyncedEl.textContent = `Last synced: ${Utils.formatDate(lastSyncedAt)}`;
   }
 
   function setState(nextStatus, nextMessage = message, extra = {}) {

@@ -8,11 +8,6 @@
   to   { opacity: 1; transform: none; }
 }
 
-@keyframes fillGrow {
-  from { transform: scaleX(0); }
-  to   { transform: scaleX(1); }
-}
-
 @keyframes overlayIn {
   from { opacity: 0; }
   to   { opacity: 1; }
@@ -86,10 +81,6 @@
    default; reduced-motion shortens every duration to near zero in reset.css. */
 .page.is-entering {
   animation: pageFadeIn var(--duration-base) var(--ease-out) both;
-}
-.page.is-entering .progress-fill {
-  transform-origin: left center;
-  animation: fillGrow 650ms var(--ease-out) 180ms both;
 }
 
 /* Covers: while an image is still arriving the cover shows a quiet shimmer instead of an

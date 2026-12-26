@@ -1,38 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { pageHeader } from '../frontend/js/shared/pageHeader.js';
 
 const read = file => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
 
-test('pageHeader renders one h1, an optional subtitle and an optional aside', () => {
-  const html = pageHeader({ title: 'Quotes', subtitle: 'Saved passages', aside: '<button>Add</button>' });
-  assert.match(html, /^<header class="page-header">/);
-  assert.equal(html.match(/<h1 class="page-title">Quotes<\/h1>/g).length, 1);
-  assert.match(html, /<p class="page-subtitle">Saved passages<\/p>/);
-  assert.match(html, /<\/div><button>Add<\/button><\/header>$/);
-  assert.doesNotMatch(pageHeader({ title: 'Goals' }), /page-subtitle/);
-});
-
-test('pageHeader keeps page-specific hooks for layout and scripts', () => {
-  const html = pageHeader({ title: 'Reading', className: 'status-header', headingClass: 'status-heading', afterTitle: '<span class="note">DNF</span>' });
-  assert.match(html, /<header class="page-header status-header"><div class="page-heading status-heading"><h1 class="page-title">Reading<\/h1><span class="note">DNF<\/span>/);
-});
-
-// Home, the Library and Insights have a look of their own (home-view, bookcase-view and insights tests). Every other signed-in page opens with the shared header and no label above the
-// title, so headers look and read the same from page to page.
-test('app pages use the shared header and no eyebrow label', async () => {
-  const pages = [
-    'frontend/js/features/recommendations/recommendationsPage.js',
-    'frontend/js/features/quotes/quotesPage.js',
-    'frontend/js/features/settings/settingsPage.js',
-  ];
-  for (const file of pages) {
-    const source = await read(file);
-    assert.match(source, /pageHeader\(\{/, `${file} uses pageHeader`);
-    assert.doesNotMatch(source, /class="[^"]*eyebrow[^"]*"/, `${file} has no eyebrow`);
+// Every page is drawn as furniture in the same room, so each one opens with the same
+// kind of heading and no label above the title.
+test('app pages open with the room heading and no eyebrow label', async () => {
+  for (const file of ['quotes/quotesPage.js', 'settings/settingsView.js', 'recommendations/recommendationsPage.js', 'help/helpPage.js']) {
+    const source = await read(`frontend/js/features/${file}`);
+    assert.match(source, /<header class="shelf-head/, `${file} opens with the room heading`);
+    assert.doesNotMatch(source, /class="[^"]*eyebrow[^"]*"|class="page-header/, `${file} has no eyebrow or old header`);
   }
-  assert.doesNotMatch(await read('frontend/js/features/help/helpPage.js'), /help-eyebrow/);
 });
 
 // One frame around every page: the same width, side gutter and top padding, set in one
@@ -58,9 +37,4 @@ test('the shell no longer varies by route: one top bar height, and the page owns
   const rules = [...base.matchAll(/\.main-content\s*\{[^}]*\}/g)].map(m => m[0]);
   assert.ok(rules.length > 0);
   assert.ok(rules.every(rule => !/padding-top:\s*var\(--space-[24]\)/.test(rule)), 'main has no top padding of its own');
-});
-
-test('Recommendations no longer draws its own title block', async () => {
-  const recs = await read('frontend/js/features/recommendations/recommendationsPage.js');
-  assert.doesNotMatch(recs, /discover-title|discover-state-row|discover-introduction/);
 });

@@ -82,10 +82,10 @@ const feature = createGoodreadsImportPage({
 
 assert.equal(feature.open(), true);
 assert.equal(modal.hidden, false);
-assert.match(modal.innerHTML, /Import Goodreads Library/);
-assert.match(modal.innerHTML, /Continue Import/);
+assert.match(modal.innerHTML, /Import from Goodreads/);
+assert.match(modal.innerHTML, />Import</);
 assert.match(modal.innerHTML, /aria-describedby="goodreadsFileHint"/);
-assert.match(preview.innerHTML, /Preview before you import/);
+assert.match(modal.innerHTML, /You see everything before it is added/);
 assert.equal(continueButton.disabled, true);
 assert.doesNotMatch(modal.innerHTML, /onclick\s*=/i);
 
@@ -93,7 +93,7 @@ assert.doesNotMatch(modal.innerHTML, /onclick\s*=/i);
 const validFile = { name: 'goodreads_library_export.csv', text: async () => 'Book Id,Title,Author...' };
 await modal.emit('change', { target: { matches: selector => selector.includes('select-goodreads-file'), files: [validFile] } });
 assert.deepEqual({ parse: calls.parse, plan: calls.plan, preview: calls.preview }, { parse: 1, plan: 1, preview: 1 });
-assert.match(preview.innerHTML, /Import Preview/);
+assert.match(preview.innerHTML, /2 books found/);
 assert.match(preview.innerHTML, /goodreadsBooksToCreate">1</);
 assert.match(preview.innerHTML, /goodreadsBooksMatched">1</);
 assert.match(preview.innerHTML, /goodreadsBooksFinished">1</);

@@ -140,7 +140,6 @@ h4, .h4 {
   color: var(--text-secondary);
 }
 
-.section-label,
 .eyebrow {
   font-size: var(--t-eyebrow);
   font-weight: var(--weight-semi);
@@ -216,10 +215,6 @@ h1[tabindex="-1"]:focus { outline: none; }
 .gap-4 { gap: var(--space-4); }
 
 .mobile-topbar {
-  display: none;
-}
-
-.desktop-topbar {
   display: none;
 }
 
@@ -315,53 +310,20 @@ html, body {
 }
 
 @media (max-width: 768px) {
-  .section-header,
-  .goal-header,
-  .page-header,
-  .library-tools,
-  .modal-header,
-  .modal-footer {
+  .page-header {
     gap: var(--space-3);
     flex-wrap: wrap;
   }
 
-  .page-header,
-  .section-header,
-  .goal-header,
-  .library-tools {
+  .page-header {
     align-items: flex-start;
-  }
-
-  .dashboard-grid,
-  .recommendation-card-grid,
-  .help-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .reading-card,
-  .goal-widget,
-  .help-card {
-    width: 100%;
-  }
-
-  .reading-card-actions,
-  .help-next-step-actions,
-  .settings-cloud-actions {
-    flex-wrap: wrap;
-  }
-
-  .reading-card-actions .btn,
-  .help-next-step-actions .btn,
-  .settings-cloud-actions .btn {
-    width: 100%;
   }
 }
 
 /* AGENTS.md: thumb-friendly 44px targets on phones. These controls are sized
    for a pointer on desktop and grow below the tablet breakpoint. */
 @media (max-width: 768px) {
-  .skip-link, .section-action, .chip, .help-pill, .view-switch-btn {
+  .skip-link {
     min-height: 44px;
   }
-  .section-action, .help-pill { display: inline-flex; align-items: center; }
 }

@@ -340,7 +340,7 @@
           <p class="whats-new-subtitle">Better discovery, synced activity, and a smoother cloud-first experience.</p>
         </div>
         <button class="modal-close" id="closeWhatsNew" aria-label="Close release notes">
-          <i class="ph ph-x" aria-hidden="true"></i>
+          <span class="home-icon home-icon--close" aria-hidden="true"></span>
         </button>
       </div>
       <div class="modal-body" id="whatsNewBody" tabindex="0" role="region" aria-label="Release notes">
@@ -370,9 +370,9 @@
           This release stays backward-compatible with older saved books and keeps search, sync, and library behavior intact.
         </div>
       </div>
-      <div class="modal-footer whats-new-footer">
+      <div class="modal-footer">
         <button class="btn btn-primary" id="whatsNewContinue" type="button">
-          <i class="ph ph-check" aria-hidden="true"></i> Got it
+          Got it
         </button>
       </div>
     </div>
@@ -386,11 +386,11 @@
           <p class="whats-new-subtitle" id="backupImportSubtitle">Review the backup before choosing how to apply it.</p>
         </div>
         <button class="modal-close" id="closeBackupImport" aria-label="Close import preview">
-          <i class="ph ph-x" aria-hidden="true"></i>
+          <span class="home-icon home-icon--close" aria-hidden="true"></span>
         </button>
       </div>
       <div class="modal-body" id="backupImportBody" tabindex="0" role="region" aria-label="Backup details"></div>
-      <div class="modal-footer whats-new-footer">
+      <div class="modal-footer">
         <button class="btn btn-secondary" id="backupImportCancel" type="button">Cancel</button>
         <button class="btn btn-secondary" id="backupImportMerge" type="button">Merge with current library</button>
         <button class="btn btn-danger" id="backupImportReplace" type="button">Replace local library</button>
@@ -401,29 +401,20 @@
   <div class="modal-overlay" id="dangerConfirmModal" role="dialog" aria-modal="true" aria-labelledby="dangerConfirmTitle" aria-describedby="dangerConfirmBody" hidden>
     <div class="modal modal--centered whats-new-modal">
       <div class="modal-header">
-        <div>
-          <h2 class="modal-title" id="dangerConfirmTitle">Delete?</h2>
-          <p class="whats-new-subtitle" id="dangerConfirmBody">This action cannot be undone.</p>
-        </div>
+        <h2 class="modal-title" id="dangerConfirmTitle">Delete?</h2>
         <button class="modal-close" id="closeDangerConfirm" aria-label="Close confirmation">
-          <i class="ph ph-x" aria-hidden="true"></i>
+          <span class="home-icon home-icon--close" aria-hidden="true"></span>
         </button>
       </div>
       <div class="modal-body" id="dangerConfirmContent">
-        <div class="modal-danger-panel">
-          <div class="modal-danger-icon" aria-hidden="true"><i class="ph ph-warning" aria-hidden="true"></i></div>
-          <div>
-            <div class="modal-danger-copy" id="dangerConfirmBodyCopy">This action cannot be undone.</div>
-            <div class="modal-warning-note" style="margin-top: var(--space-3);">Typed confirmation is required before this action can run.</div>
-          </div>
-        </div>
+        <p class="modal-danger-copy" id="dangerConfirmBody">This action cannot be undone.</p>
         <div id="dangerConfirmError" class="modal-inline-error" hidden></div>
         <label class="form-field">
           <span id="dangerConfirmPrompt">Type DELETE to continue</span>
           <input id="dangerConfirmInput" class="form-input" type="text" autocomplete="off" spellcheck="false" />
         </label>
       </div>
-      <div class="modal-footer whats-new-footer">
+      <div class="modal-footer">
         <button class="btn btn-secondary" id="dangerConfirmCancel" type="button">Cancel</button>
         <button class="btn btn-danger" id="dangerConfirmAction" type="button" disabled>Delete</button>
       </div>

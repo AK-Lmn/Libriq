@@ -1,5 +1,5 @@
 // Insights, Settings and Help layout rules, measured in a real page:
-// - Settings columns end at about the same height instead of leaving a void under one of them.
+// - Settings is one chest of drawers beside you, all of it shut on the first look.
 // - Help has no 01-07 section numbers and no closing call-to-action card.
 // - None of the three pages scrolls sideways on a phone.
 import assert from 'node:assert/strict';
@@ -31,22 +31,23 @@ try {
   const desktop = await open(baseUrl, { width: 1440, height: 900 });
 
   await desktop.evaluate(() => window.LibriqNavigation.goTo('settings'));
-  await desktop.waitForSelector('#settingsPage .settings-column');
-  const columns = await desktop.evaluate(() => [...document.querySelectorAll('#settingsPage .settings-column')].map(c => Math.round(c.getBoundingClientRect().height)));
-  assert.equal(columns.length, 2);
-  assert.ok(Math.abs(columns[0] - columns[1]) / Math.max(...columns) <= 0.15, `settings columns should end close together, got ${columns.join(' vs ')}`);
+  await desktop.waitForSelector('#settingsPage .chest');
+  const chest = await desktop.evaluate(() => ({ drawers: document.querySelectorAll('#settingsPage .drawer').length, open: document.querySelectorAll('#settingsPage .drawer[open]').length, height: document.documentElement.scrollHeight }));
+  assert.equal(chest.drawers, 7);
+  assert.equal(chest.open, 0, 'every drawer starts shut');
+  assert.ok(chest.height <= 900, `all of Settings fits one desktop screen, got ${chest.height}`);
   assert.equal(await desktop.evaluate(() => Boolean(document.querySelector('#settingsPage .settings-footer'))), false, 'the settings footer repeated the About text');
 
   await desktop.evaluate(() => window.LibriqNavigation.goTo('help'));
   await desktop.waitForSelector('#helpPage');
   const guide = await desktop.evaluate(() => ['.help-reading-column', '.help-contents'].map(name => document.querySelector(`#helpPage ${name}`).getBoundingClientRect().width));
   assert.ok(guide[0] > guide[1] * 2, `the guide is the wide column, its contents the narrow one (${guide})`);
-  await desktop.waitForSelector('#helpPage .help-section');
+  await desktop.waitForSelector('#helpPage [id^="help-section-"]');
   const help = await desktop.evaluate(() => ({
     numbers: document.querySelectorAll('#helpPage .help-section-number').length,
     contentsNumbers: [...document.querySelectorAll('#helpPage .help-contents a')].filter(a => /^\d{2}\b/.test(a.textContent.trim())).length,
     returnCards: document.querySelectorAll('#helpPage .help-return-card').length,
-    sections: document.querySelectorAll('#helpPage .help-section').length,
+    sections: document.querySelectorAll('#helpPage [id^="help-section-"]').length,
   }));
   assert.equal(help.numbers, 0, 'no 01-07 numbers on the sections');
   assert.equal(help.contentsNumbers, 0, 'no numbers in the contents list');

@@ -67,10 +67,10 @@ const feature = createKindleImportPage({
 
 assert.equal(feature.open(), true);
 assert.equal(modal.hidden, false);
-assert.match(modal.innerHTML, /Import Kindle Clippings/);
-assert.match(modal.innerHTML, /Continue Import/);
+assert.match(modal.innerHTML, /Import from Kindle/);
+assert.match(modal.innerHTML, />Import</);
 assert.match(modal.innerHTML, /aria-describedby="kindleFileHint"/);
-assert.match(preview.innerHTML, /Preview before you import/);
+assert.match(modal.innerHTML, /You see everything before it is added/);
 assert.equal(continueButton.disabled, true);
 assert.doesNotMatch(modal.innerHTML, /onclick\s*=/i);
 
@@ -151,7 +151,7 @@ await modal.emit('change', { target: { matches: () => true, files: [{ text: asyn
 assert.match(preview.innerHTML, /Could not read this clippings file/);
 assert.equal(continueButton.disabled, true);
 await modal.emit('change', { target: { matches: () => true, files: [] } });
-assert.match(preview.innerHTML, /Preview before you import/);
+assert.equal(preview.innerHTML, '', 'no file chosen, nothing to say');
 assert.equal(feature.getSelectedFile(), null);
 
 let settleImport;
@@ -177,7 +177,7 @@ settleImport(false);
 await importing;
 assert.match(preview.innerHTML, /Could not complete the import/);
 assert.match(preview.innerHTML, /Some changes may already have been applied/);
-assert.match(preview.innerHTML, /Import Preview/);
+assert.match(preview.innerHTML, /Ready to import/);
 assert.equal(continueButton.disabled, false);
 assert.ok(guarded.getPreview());
 

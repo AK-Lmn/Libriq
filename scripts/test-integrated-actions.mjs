@@ -26,6 +26,7 @@ try {
       results.push({ name, width, theme, solid, ...result });
     };
     const settled = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const openDrawers = () => page.evaluate(() => document.querySelectorAll('#settingsPage .drawer').forEach(drawer => { drawer.open = true; }));
     const fingerprint = () => page.evaluate(() => JSON.stringify(integrationFixture.Storage.getBooks()));
     const closeConfirmation = async () => { await page.keyboard.press('Escape'); await settled(); assert.equal(await page.locator('#actionConfirmationModal').count(), 0); };
 
@@ -55,7 +56,10 @@ try {
       await render(page, 'settings', theme, 'ready');
       original = await fingerprint();
       if (action === 'clear-local-cache') await page.evaluate(() => { integrationFixture.pendingClear = integrationFixture.Navigation.clearLocalCache(); });
-      else await page.locator(`[data-action="${action}"]`).click();
+      else {
+        await openDrawers();
+        await page.locator(`[data-action="${action}"]`).click();
+      }
       assert.equal(await page.locator('#dangerConfirmCancel').evaluate(el => document.activeElement === el), true);
       assert.equal(await page.locator('#dangerConfirmAction').isDisabled(), true);
       await page.locator('#dangerConfirmInput').fill(phrase.toLowerCase());
@@ -83,6 +87,7 @@ try {
         Navigation.renderCurrentPage();
       });
       for (const stage of [1, 2]) {
+        await openDrawers();
         await page.locator(`[data-action="${mode}-cloud"]`).click();
         await page.locator('#backupImportModal').waitFor({ state: 'visible' });
         assert.equal(await page.locator('#backupImportCancel').evaluate(el => document.activeElement === el), true);
@@ -133,9 +138,9 @@ try {
     await page.locator('[data-action="export-quote-markdown"]').first().click();
     const download = await downloading;
     assert.match(await fs.readFile(await download.path(), 'utf8'), /Fixture author/);
-    await page.locator('[data-action="filter-quotes"][data-filter="kindle-notes"]').click();
-    assert.equal(await page.locator('[data-action="copy-quote"]').count(), 0);
-    await audit('quotes-filter-empty');
+    await page.locator('#quotesPage input[type="search"]').fill('no quote says this');
+    await page.waitForFunction(() => !document.querySelector('[data-action="copy-quote"]'));
+    await audit('quotes-search-empty');
 
     for (const [state, text] of [['invalid', 'not clippings'], ['empty', ' '], ['valid', 'Integrated Kindle Book (Fixture Author)\n- Your Highlight on page 12 | Location 121-125 | Added on Monday, October 12, 2026\n\nAn integrated private clipping.\n==========']]) {
       await render(page, 'kindle', theme, 'ready');
@@ -160,6 +165,7 @@ try {
     }
 
     await render(page, 'profile', theme, 'ready');
+    await openDrawers();
     await page.locator('.profile-editor summary').click();
     await page.locator('#profileName').fill('Integrated Reader');
     await page.locator('#profileBio').fill('Private café 日本語 biography');

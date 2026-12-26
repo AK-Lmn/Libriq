@@ -1,314 +1,48 @@
-/* Static IDs remain the integration contract for supporting windows. */
-html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) {
-  align-items: center;
-  padding: max(var(--space-6), env(safe-area-inset-top)) var(--space-4) max(var(--space-6), env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
+/* What goes on the paper of each dialog. The paper, its buttons and fields: components/dialog.css. */
+.modal :is(.modal-danger-copy, .modal-warning-note, .whats-new-subtitle, .whats-new-note, .whats-new-item p, .import-lead, .import-hint, .import-privacy) { margin: 0; color: var(--paper-soft); font: 400 15px/1.55 var(--font-sans); white-space: pre-line; }
+.modal .modal-body .modal-danger-copy { color: var(--paper-ink); font-size: 16px; }
+.modal .modal-body .modal-warning-note { margin-top: 8px; }
+.modal .modal-body .modal-inline-error:not([hidden]) { margin: 14px 0 0; color: var(--paper-red); font: 600 15px/1.5 var(--font-sans); }
+.modal .modal-header .whats-new-subtitle { margin-top: 4px; }
+.modal .whats-new-item { padding: 14px 0; border-top: 1px solid var(--paper-line); }
+.modal .whats-new-item:first-child { border-top: 0; }
+.modal .whats-new-item-title { margin: 0 0 2px; color: var(--paper-ink); font: 600 15.5px/1.4 var(--font-sans); letter-spacing: 0; }
+.modal .modal-body .whats-new-note { padding: 14px 0 4px; border-top: 1px solid var(--paper-line); }
 
-html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) > .modal {
-  width: 100%;
-  max-width: 720px;
-  max-height: min(860px, calc(100dvh - var(--space-12)));
-  border-radius: var(--r-xl);
-  border-color: var(--glass-highlight);
-  background: linear-gradient(var(--glass-fill-2), var(--glass-fill-2)), var(--bg);
-}
+/* Numbers to check before you say yes: a backup, or an import. */
+.modal .backup-review-context { display: flex; flex-wrap: wrap; gap: 0 14px; color: var(--paper-soft); font: 400 14px/1.6 var(--font-sans); }
+.modal .backup-review-context > span { min-width: 0; }
+.modal :is(.backup-review-summary, .import-counts) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin: 4px 0 0; }
+.modal .backup-review-metadata { margin: 0; }
+.modal :is(.backup-review-summary, .backup-review-metadata, .import-counts) > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0; font: 400 14.5px/1.45 var(--font-sans); }
+.modal :is(.backup-review-summary, .backup-review-metadata, .import-counts) dt { color: var(--paper-soft); }
+.modal :is(.backup-review-summary, .backup-review-metadata, .import-counts) dd { min-width: 0; margin: 0; color: var(--paper-ink); text-align: right; }
+.modal :is(.backup-review-summary, .import-counts) dd { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* When merging, the merge is the main button; keeping a copy is the quiet one. */
+#backupImportModal:is([data-backup-mode="local"], [data-backup-mode="cloud-merge"]) #backupImportMerge { background: var(--paper-ink); color: var(--paper); }
+#backupImportModal[data-backup-mode="cloud-merge"] #backupImportReplace { background: var(--paper-tint); color: var(--paper-ink); }
 
-html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) .modal-header {
-  align-items: flex-start;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  padding: var(--space-6);
-  background: transparent;
-  border-color: var(--glass-border);
-}
-
-html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) .modal-title {
-  color: var(--text-strong);
-  font: 400 28px/1.3 var(--font-display);
-  overflow-wrap: anywhere;
-}
-
-html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) .whats-new-subtitle {
-  margin-top: var(--space-2);
-  color: var(--text-body);
-  font: 400 13px/1.65 var(--font-ui);
-  overflow-wrap: anywhere;
-}
-
-html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) .modal-body {
-  padding: var(--space-6);
-  color: var(--text-body);
-  background: transparent;
-  scrollbar-gutter: stable;
-  overflow-wrap: anywhere;
-}
-
-html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) .modal-footer {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-6);
-  background: var(--glass-fill-1);
-  border-color: var(--glass-border);
-}
-
-html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) .btn {
-  min-height: 44px;
-  min-width: 0;
-  height: auto;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: center;
-  line-height: 1.45;
-  padding: var(--space-3) var(--space-4);
-}
-
-html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) :is(button, input):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-html[data-theme] :is(#whatsNewModal, #backupImportModal) .whats-new-list {
-  gap: var(--space-3);
-  counter-reset: release-note;
-}
-
-html[data-theme] :is(#whatsNewModal, #backupImportModal) .whats-new-item {
-  min-width: 0;
-  padding: var(--space-5);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-md);
-  background: var(--glass-fill-1);
-}
-
-html[data-theme] :is(#whatsNewModal, #backupImportModal) .whats-new-item-title {
-  margin: 0 0 var(--space-2);
-  color: var(--text-strong);
-  font: 500 15px/1.45 var(--font-ui);
-}
-
-html[data-theme] :is(#whatsNewModal, #backupImportModal) .whats-new-item p {
-  color: var(--text-body);
-  font: 400 13px/1.75 var(--font-ui);
-}
-
-html[data-theme] #whatsNewModal .whats-new-item {
-  position: relative;
-  padding-left: calc(var(--space-12) + var(--space-5));
-  counter-increment: release-note;
-}
-
-html[data-theme] #whatsNewModal .whats-new-item::before {
-  content: counter(release-note, decimal-leading-zero);
-  position: absolute;
-  top: var(--space-5);
-  left: var(--space-4);
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-sm);
-  background: var(--indigo-10);
-  color: var(--text-strong);
-  font: 500 11px/1 var(--font-mono);
-}
-
-html[data-theme] #whatsNewModal .whats-new-note {
-  margin-top: var(--space-5);
-  padding: var(--space-4);
-  background: var(--indigo-08);
-  border: 1px solid var(--glass-border);
-  border-left: 3px solid var(--teal);
-  color: var(--text-body);
-  font: 400 12px/1.75 var(--font-ui);
-}
-
-html[data-theme] #backupImportModal .whats-new-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-html[data-theme] #backupImportModal .whats-new-item:last-child {
-  grid-column: 1 / -1;
-  border-left: 3px solid var(--accent);
-}
-
-html[data-theme] #backupImportModal .modal-footer .btn { flex: 1 1 160px; }
-
-html[data-theme] #backupImportModal .backup-review-context {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  color: var(--text-strong);
-  font: 500 11px/1.6 var(--font-mono);
-}
-
-html[data-theme] #backupImportModal .backup-review-context > span {
-  max-width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-pill);
-  background: var(--indigo-08);
-}
-
-html[data-theme] #backupImportModal .backup-review-summary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: var(--space-3) 0;
-}
-
-html[data-theme] #backupImportModal .backup-review-summary > div {
-  min-width: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-sm);
-  background: var(--glass-fill-1);
-}
-
-html[data-theme] #backupImportModal .backup-review-summary dt,
-html[data-theme] #backupImportModal .backup-review-metadata dt {
-  color: var(--text-body);
-  font: 400 12px/1.6 var(--font-ui);
-}
-
-html[data-theme] #backupImportModal .backup-review-summary dd {
-  margin: var(--space-2) 0 0;
-  color: var(--text-strong);
-  font: 500 24px/1.25 var(--font-mono);
-}
-
-html[data-theme] #backupImportModal .backup-review-metadata { margin: 0; }
-html[data-theme] #backupImportModal .backup-review-metadata > div { margin-top: var(--space-3); }
-html[data-theme] #backupImportModal .backup-review-metadata dd {
-  margin: var(--space-1) 0 0;
-  color: var(--text-strong);
-  font: 400 12px/1.65 var(--font-mono);
-}
-
-html[data-theme] :is(#dangerConfirmModal, .action-confirmation) > .modal { max-width: 560px; }
-
-html[data-theme] :is(#dangerConfirmModal, .action-confirmation) .modal-danger-panel {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  margin-bottom: var(--space-5);
-  border: 1px solid var(--glass-border);
-  border-left: 3px solid var(--color-danger);
-  border-radius: var(--r-md);
-  background: var(--color-danger-dim);
-}
-
-html[data-theme] :is(#dangerConfirmModal, .action-confirmation) .modal-danger-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 40px;
-  height: 40px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-sm);
-  color: var(--text-strong);
-  background: var(--glass-fill-1);
-  font-size: 22px;
-}
-
-html[data-theme] :is(#dangerConfirmModal, .action-confirmation) .modal-danger-copy {
-  color: var(--text-strong);
-  font: 500 14px/1.7 var(--font-ui);
-  white-space: pre-line;
-}
-
-html[data-theme] :is(#dangerConfirmModal, .action-confirmation) .modal-warning-note {
-  color: var(--text-body);
-  font: 400 12px/1.75 var(--font-ui);
-  white-space: pre-line;
-}
-
-html[data-theme] #passwordConfirmationModal .modal-danger-copy { margin-bottom: var(--space-4); }
-
-html[data-theme] :is(#dangerConfirmModal, #passwordConfirmationModal) .form-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  color: var(--text-strong);
-  font: 500 13px/1.6 var(--font-ui);
-}
-
-html[data-theme] :is(#dangerConfirmModal, #passwordConfirmationModal) .form-input {
-  width: 100%;
-  min-width: 0;
-  min-height: 48px;
-  background: var(--glass-fill-1);
-  border: 1px solid var(--glass-border);
-  color: var(--text-strong);
-  font: 400 13px/1.6 var(--font-mono);
-}
-
-html[data-theme] #dangerConfirmModal .form-input::placeholder { color: var(--text-body); opacity: 1; }
-html[data-theme] #dangerConfirmModal .modal-inline-error:not([hidden]) {
-  margin-bottom: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--glass-border);
-  border-left: 3px solid var(--color-danger);
-  border-radius: var(--r-sm);
-  background: var(--color-danger-dim);
-  color: var(--text-strong);
-  font: 400 13px/1.7 var(--font-ui);
-}
-
-html[data-theme] .action-confirmation[data-tone="default"] .modal-danger-panel {
-  border-left-color: var(--accent);
-  background: var(--indigo-08);
-}
-
-html[data-theme] .action-confirmation .modal-danger-panel { margin-bottom: 0; }
-html[data-theme] .action-confirmation .modal-warning-note { margin-top: var(--space-3); }
-
-html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) :is(.ph-x, .ph-check, .ph-warning, .ph-info) {
-  display: inline-block;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  background: currentColor;
-  mask: var(--support-icon) center / contain no-repeat;
-  -webkit-mask: var(--support-icon) center / contain no-repeat;
-}
-html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) :is(.ph-x, .ph-check, .ph-warning, .ph-info)::before { content: none; }
-html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) .ph-x { --support-icon: url('../../assets/revamp/book-details/close.svg'); }
-html[data-theme] #whatsNewModal .ph-check { --support-icon: url('../../assets/revamp/book-details/check.svg'); }
-html[data-theme] :is(#dangerConfirmModal, .action-confirmation) .ph-warning { --support-icon: url('../../assets/revamp/book-details/delete.svg'); }
-html[data-theme] .action-confirmation .ph-info { --support-icon: url('../../assets/revamp/account/18-4308-info.svg'); }
+/* Goodreads and Kindle */
+.import-file { margin-top: 16px; padding: 16px; border: 1.5px dashed var(--paper-soft); border-radius: 9px; }
+.import-file label { display: block; color: var(--paper-ink); font: 600 15.5px/1.4 var(--font-sans); overflow-wrap: anywhere; }
+.modal .modal-body .import-hint { margin: 2px 0 12px; font-size: 14.5px; }
+.import-file input[type="file"] { width: 100%; min-height: 44px; color: var(--paper-soft); font: 400 14.5px/44px var(--font-sans); cursor: pointer; }
+.import-file input::file-selector-button { min-height: 44px; margin: 0 12px 0 0; padding: 0 16px; border: 0; border-radius: 9px; background: var(--paper-tint); color: var(--paper-ink); font: 600 14.5px/44px var(--font-sans); cursor: pointer; }
+.modal .modal-body .import-privacy { margin-top: 16px; font-size: 14px; }
+.import-message, .import-preview { margin-top: 18px; }
+.import-message h3, .import-preview :is(h3, h4) { margin: 0; color: var(--paper-ink); font: 600 15.5px/1.4 var(--font-sans); letter-spacing: 0; overflow-wrap: anywhere; }
+:is(.import-message, .import-preview) p { margin: 2px 0 0; color: var(--paper-soft); font: 400 14.5px/1.5 var(--font-sans); overflow-wrap: anywhere; }
+.import-message--error h3 { color: var(--paper-red); }
+.import-preview h4 { margin-top: 14px; }
+.import-preview .import-explanation { margin-top: 14px; }
+.import-samples { margin: 4px 0 0; padding: 0; list-style: none; }
+.import-samples li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--paper-line); color: var(--paper-ink); font: 400 14.5px/1.4 var(--font-sans); }
+.import-samples li:first-child { border-top: 0; }
+.import-samples li > span { min-width: 0; overflow-wrap: anywhere; }
+.import-samples li > span:last-child { flex: none; color: var(--paper-soft); }
 
 @media (max-width: 640px) {
-  html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) {
-    padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-3), env(safe-area-inset-right)) max(var(--space-3), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
-  }
-  html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) > .modal {
-    max-height: calc(100dvh - max(var(--space-3), env(safe-area-inset-top)) - max(var(--space-3), env(safe-area-inset-bottom)));
-    border-radius: var(--r-lg);
-  }
-  html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) :is(.modal-header, .modal-body) { padding: var(--space-4); }
-  html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) .modal-title { font-size: 23px; }
-  html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) .modal-footer { padding: var(--space-3) var(--space-4); }
-  html[data-theme] :is(#dangerConfirmModal, .action-confirmation) .modal-footer .btn { flex: 1 1 100px; }
-  html[data-theme] #backupImportModal .whats-new-list { grid-template-columns: minmax(0, 1fr); }
-  html[data-theme] #backupImportModal .modal-footer .btn { flex-basis: 100%; }
-  html[data-theme] :is(#whatsNewModal, #backupImportModal) .whats-new-item { padding: var(--space-4); }
-  html[data-theme] #whatsNewModal .whats-new-item { padding-left: var(--space-16); }
-  html[data-theme] #whatsNewModal .whats-new-item::before { top: var(--space-4); left: var(--space-3); }
-  html[data-theme] :is(#dangerConfirmModal, .action-confirmation) .modal-danger-panel { gap: var(--space-3); padding: var(--space-4); }
-  html[data-theme] :is(#dangerConfirmModal, .action-confirmation) .modal-danger-icon { flex-basis: 32px; height: 32px; }
+  #backupImportModal .modal-footer .btn { flex-basis: 100%; }
+  .modal :is(.backup-review-summary, .import-counts) { gap: 0 18px; }
 }
-
-@media (prefers-reduced-transparency: reduce) {
-  html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) > .modal { background: var(--glass-solid-2); box-shadow: none; }
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html[data-theme] :is(#whatsNewModal, #backupImportModal, #dangerConfirmModal, .action-confirmation) > .modal { background: var(--glass-solid-2); box-shadow: none; }
-}
+@media (max-width: 380px) { .modal :is(.backup-review-summary, .import-counts) { grid-template-columns: minmax(0, 1fr); } }

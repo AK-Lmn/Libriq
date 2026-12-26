@@ -77,8 +77,8 @@ try {
 
   assert.equal(await page.evaluate(() => window.LibriqCloudBackup.runBackup('manual-browser-test', false)), true);
   await page.evaluate(() => window.LibriqNavigation.goTo('settings'));
-  await page.waitForSelector('#settingsCloudBackupCard');
-  assert.match(await page.locator('#cloudBackupStatusText').textContent(), /backup|backed/i);
+  await page.waitForSelector('#settingsCloudBackupCard', { state: 'attached' });
+  assert.match(await page.locator('#cloudBackupStatusText').textContent(), /back(ing|ed)?.?up/i);
 
   const previewMutationSafe = await page.evaluate(() => {
     const Storage = window.LibriqStorage;

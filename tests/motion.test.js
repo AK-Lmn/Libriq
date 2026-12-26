@@ -18,8 +18,6 @@ test('motion is off for reduced-motion users and for automation', () => {
 test('the entry animations hang off .is-entering, never off every page render', async () => {
   const css = await read('frontend/css/animations.css');
   assert.match(css, /\.page\.is-entering\s*\{[^}]*pageFadeIn/);
-  assert.match(css, /\.page\.is-entering \.progress-fill\s*\{[^}]*fillGrow/s);
-  assert.match(css, /@keyframes fillGrow\s*\{\s*from \{ transform: scaleX\(0\)/);
   const base = await read('frontend/css/base.css');
   assert.doesNotMatch(base.match(/\.page\s*\{[^}]*\}/)?.[0] || '', /animation/, '.page must not animate on every re-render');
 });

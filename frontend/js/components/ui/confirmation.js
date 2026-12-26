@@ -82,27 +82,20 @@ export function confirmAction(message, options = {}) {
   heading.id = 'actionConfirmationTitle';
   const close = button('modal-close', '');
   close.setAttribute('aria-label', 'Close confirmation');
-  const closeIcon = element('i', 'ph ph-x');
+  const closeIcon = element('span', 'home-icon home-icon--close');
   closeIcon.setAttribute('aria-hidden', 'true');
   close.append(closeIcon);
   header.append(heading, close);
 
   const body = element('div', 'modal-body');
-  const notice = element('div', 'modal-danger-panel');
-  const icon = element('div', 'modal-danger-icon');
-  icon.setAttribute('aria-hidden', 'true');
-  icon.append(element('i', tone === 'default' ? 'ph ph-info' : 'ph ph-warning'));
-  const copy = element('div', 'confirmation-copy');
   const description = element('p', 'modal-danger-copy', message);
   description.id = 'actionConfirmationDescription';
-  copy.append(description);
+  body.append(description);
   if (detail) {
     const note = element('p', 'modal-warning-note', detail);
     note.id = 'actionConfirmationDetail';
-    copy.append(note);
+    body.append(note);
   }
-  notice.append(icon, copy);
-  body.append(notice);
   const footer = element('div', 'modal-footer');
   const cancel = button('btn btn-secondary', cancelLabel);
   cancel.id = 'actionConfirmationCancel';
@@ -150,7 +143,7 @@ export function requestPassword({ title = 'Confirm it’s you', message, email =
   heading.id = 'passwordConfirmationTitle';
   const close = button('modal-close', '');
   close.setAttribute('aria-label', 'Close');
-  const closeIcon = element('i', 'ph ph-x');
+  const closeIcon = element('span', 'home-icon home-icon--close');
   closeIcon.setAttribute('aria-hidden', 'true');
   close.append(closeIcon);
   header.append(heading, close);
@@ -220,19 +213,17 @@ export function confirmTypedAction({ title, body, prompt, expected, actionLabel,
   const overlay = document.getElementById('dangerConfirmModal');
   const heading = document.getElementById('dangerConfirmTitle');
   const description = document.getElementById('dangerConfirmBody');
-  const copy = document.getElementById('dangerConfirmBodyCopy');
   const label = document.getElementById('dangerConfirmPrompt');
   const input = document.getElementById('dangerConfirmInput');
   const accept = document.getElementById('dangerConfirmAction');
   const cancel = document.getElementById('dangerConfirmCancel');
   const close = document.getElementById('closeDangerConfirm');
   const error = document.getElementById('dangerConfirmError');
-  if (![overlay, heading, description, copy, label, input, accept, cancel, close, error].every(Boolean)) {
+  if (![overlay, heading, description, label, input, accept, cancel, close, error].every(Boolean)) {
     return Promise.resolve(false);
   }
   heading.textContent = title;
-  description.textContent = 'Review the consequences before confirming.';
-  copy.textContent = body;
+  description.textContent = body;
   label.textContent = prompt;
   input.value = '';
   input.placeholder = prompt;
@@ -250,7 +241,7 @@ export function confirmTypedAction({ title, body, prompt, expected, actionLabel,
     accept.disabled = !canAccept();
   };
   input.addEventListener('input', onInput);
-  return presentConfirmation({ overlay, panel: overlay.firstElementChild, heading, description: copy,
+  return presentConfirmation({ overlay, panel: overlay.firstElementChild, heading, description,
     cancel, close, accept, trigger, signal, canAccept,
     cleanup: () => { input.removeEventListener('input', onInput); accept.disabled = true; } });
 }

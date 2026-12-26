@@ -1,4 +1,4 @@
-// Privacy is said once where it matters: the sidebar line, the Settings "Privacy / Data" panel,
+// Privacy is said once where it matters: the sidebar line, the Settings Privacy drawer,
 // the import pages and the pre-sign-in screen. Signed-in pages do not repeat it in their own
 // footers and subtitles. These guards stop the repeats from creeping back.
 import { test } from 'node:test';
@@ -24,7 +24,7 @@ for (const [file, pattern] of REPEATS) {
 
 test('the places that should say it still do', async () => {
   assert.match(await read('frontend/index.html'), /no ads and no social feed/);
-  assert.match(await read('frontend/js/features/settings/settingsPage.js'), /Privacy \/ Data/);
+  assert.match(await read('frontend/js/features/settings/settingsView.js'), /Only you can see your library/);
   assert.match(await read('frontend/js/features/session/sessionView.js'), /No ads, no feed, no public profile/);
-  assert.match(await read('frontend/js/features/kindleImport/kindleImportPage.js'), /kindle-import-privacy/);
+  assert.match(await read('frontend/js/features/kindleImport/kindleImportPage.js'), /import-privacy/);
 });

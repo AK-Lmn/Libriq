@@ -41,7 +41,7 @@ test('privacy and terms pages exist and name every processor', async () => {
 test('policies are linked from sign-in, Settings and email footers', async () => {
   const links = /href="[^"]*privacy\.html"[\s\S]*href="[^"]*terms\.html"|href="[^"]*terms\.html"[\s\S]*href="[^"]*privacy\.html"/;
   assert.match((await read('frontend/js/navigation.js')) + (await read('frontend/js/features/session/sessionView.js')), links);
-  assert.match(await read('frontend/js/features/settings/settingsPage.js'), links);
+  assert.match(await read('frontend/js/features/settings/settingsView.js'), links);
   assert.match(await read('emails/mobile-poll.html'), /https:\/\/libriq\.app\/privacy\.html/);
   assert.match(await read('emails/template.js'), /https:\/\/libriq\.app\/privacy\.html/);
 });

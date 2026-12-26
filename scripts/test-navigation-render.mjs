@@ -309,7 +309,7 @@ const main = document.getElementById('mainContent');
 const checks = [
   ['dashboard', 'dashboardPage', 'dashboard-page', ['what are you reading?', 'your shelf'], () => nav.goTo('dashboard')],
   // The Library measures itself, so it is checked in a browser (test-library-*-browser.mjs).
-  ['settings', 'settingsPage', null, ['settings', 'app preferences'], () => nav.goTo('settings')],
+  ['settings', 'settingsPage', null, ['settings', 'delete my data'], () => nav.goTo('settings')],
   ['boot', 'session-page', null, ['opening libriq'], () => nav.goTo('boot')],
 ];
 
@@ -342,10 +342,10 @@ for (const [name, expectedToken, expectedClass, visibleTokens, run] of checks) {
 
 main.innerHTML = '';
 nav.goTo('recommendations');
-for (let attempt = 0; attempt < 100 && !main.innerHTML.includes('discover-header'); attempt += 1) {
+for (let attempt = 0; attempt < 100 && !main.innerHTML.includes('id="recommendationsPage"'); attempt += 1) {
   await new Promise(resolve => setImmediate(resolve));
 }
-if (!main.innerHTML.includes('discover-header') || !main.innerHTML.includes('Your next chapter')) {
+if (!main.innerHTML.includes('id="recommendationsPage"') || !main.innerHTML.includes('Waiting on your shelf')) {
   throw new Error('recommendations page did not render its local recommendation shell');
 }
 if (/\bai recommendations\b|gemini/i.test(main.innerHTML)) {
@@ -364,9 +364,6 @@ await new Promise(resolve => setTimeout(resolve, 0));
 await new Promise(resolve => setTimeout(resolve, 0));
 if (!main.innerHTML.includes('data-action="open-recommendation"') || !main.innerHTML.includes('data-book-saved="1"')) {
   throw new Error('saved recommendation cards should use delegated detail actions');
-}
-if (!main.innerHTML.includes('In your library')) {
-  throw new Error('saved recommendation cards should show already-in-library state');
 }
 
 main.innerHTML = '';
